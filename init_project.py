@@ -76,11 +76,11 @@ def prompt(question: str, options: dict[str, str] | None, default: str) -> str:
 
 
 def ask_design(args: argparse.Namespace, ans: dict[str, str], interactive: bool) -> None:
-    """Accent, neutrals, corners and font (Next.js only); they become tokens.css and DESIGN.md."""
+    """Accent, neutrals, corners and font, for any UI; they become DESIGN.md (and tokens.css for Next.js)."""
     ans["accent"] = design.DEFAULT_ACCENT
     for key, _, _, default in design.QUESTIONS:
         ans[key] = default
-    if ans["frontend"] != "nextjs":
+    if ans["frontend"] == "none":
         return
     accent = args.accent or (prompt("Accent colour (hex)", None, design.DEFAULT_ACCENT) if interactive else design.DEFAULT_ACCENT)
     while not design.HEX.match(accent):
@@ -133,6 +133,8 @@ def collect(args: argparse.Namespace) -> dict[str, str]:
 
 def packs_for(ans: dict[str, str]) -> list[str]:
     packs = []
+    if ans["frontend"] in ("nextjs", "other"):
+        packs.append("design-system")  # DESIGN.md: every project with a UI has one
     if ans["frontend"] == "nextjs":
         packs.append("frontend-nextjs")
     if ans["backend"] == "fastapi":
@@ -159,13 +161,15 @@ def flags_for(ans: dict[str, str]) -> set[str]:
             flags.add(f"{key}=other")
         elif value != "none":
             flags |= {key, f"{key}={value}"}
+    if ans["frontend"] != "none":
+        flags.add("ui")  # any UI, Next.js or not: DESIGN.md and the designer
     return flags
 
 
 def tokens_for(ans: dict[str, str], extra_tasks: list[str]) -> dict[str, str]:
     chosen = [f"{k}: {ans.get(k + '_other') or LABELS.get(ans[k], ans[k])}" for k, *_ in QUESTIONS if ans[k] not in ("none", "no")]
     look = design.design_tokens(accent=ans["accent"], neutral=ans["neutral"], corners=ans["corners"], font=ans["font"])
-    if ans["frontend"] == "nextjs":
+    if ans["frontend"] != "none":
         chosen.append(f"look: {ans['accent']} accent, {ans['neutral']} neutrals, {ans['corners']} corners, {look['FONT_NAME']}, light theme")
     return look | {
         "PROJECT_NAME": ans["name"],

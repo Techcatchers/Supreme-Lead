@@ -14,7 +14,7 @@
 
 ## How we work
 1. **Cross-cutting change, or a new module, integration or schema:** the `architect` writes an ADR in `docs/adr/`.
-@@IF frontend@@
+@@IF ui@@
 2. **Big UI change:** the `designer` makes an HTML artifact in `docs/design/`. **Stop for the user's approval.**
 @@ENDIF@@
 3. **Build:**

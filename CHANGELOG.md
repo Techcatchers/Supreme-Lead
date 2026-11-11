@@ -42,6 +42,9 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - the same footprint as the real component;
   - `aria-hidden`, and no shimmer under reduced motion.
 
+- **Every project with a UI** (Next.js or `other`) gets `DESIGN.md`, `docs/design/` and the `designer` subagent, from a new `design-system` pack. A new `ui` flag drives this. The look questions are asked for any UI.
+- **The README and the Claude setup guide** list what every project contains and the subagents by project type. They explain why `CLAUDE.md`, `AGENTS.md`, `DESIGN.md` and `PRODUCT.md` sit at the root, and that `.claude/` is committed apart from its personal and generated pieces.
+
 ### Fixed
 - The Azure Front Door header rule uses azurerm 5.x `modify_response_header`.
 - `--selftest` now checks agent frontmatter, and moved to `selftest.py` (with `design.py`, it keeps `init_project.py` under 400 lines).

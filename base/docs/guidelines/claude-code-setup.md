@@ -6,18 +6,34 @@ The facts here were checked against code.claude.com on 7 Nov 2026.
 | Path | Purpose | Committed? |
 |---|---|---|
 | `CLAUDE.md` | Lean instructions (under 200 lines). Imports `AGENTS.md` and `docs/HANDOFF.md`. Claude Code reads `AGENTS.md` natively only when there's no `CLAUDE.md`. | Yes |
+| `AGENTS.md` | The rules every coding agent reads (Claude Code through the import; Codex, Cursor, Gemini and Copilot directly) | Yes |
+| `DESIGN.md` · `PRODUCT.md` | The design system and the product brief. The `designer` and Impeccable read them. `DESIGN.md` exists whenever the project has a UI. | Yes |
+| `docs/SELF_REVIEW.md` | The checklist run before every handover | Yes |
 | `.claude/settings.json` | Shared permissions (deny → ask → allow, first match wins) and hooks. Identical hooks across settings files run once. | Yes |
 | `.claude/settings.local.json` · `CLAUDE.local.md` | Personal overrides | No |
 | `.claude/agents/` | Team subagents (below) | Yes |
 | `.claude/rules/` | Must-follow rules that load only when matching paths are touched | Yes |
 | `.claude/skills/` · `skills-lock.json` | Only third-party skills that aren't installed globally (below). No project-authored skills: guidance lives in rules and guidelines. | Yes (Impeccable: no) |
 
+**Why these files sit at the root.** Claude Code also accepts `.claude/CLAUDE.md`. But other tools expect their files at the root:
+- other coding agents read `AGENTS.md` there;
+- Impeccable reads `PRODUCT.md` and `DESIGN.md` from the project root.
+
+So `CLAUDE.md` stays beside them, and `@AGENTS.md` resolves without a path.
+
+**`.claude/` is committed.** Agents, rules, `settings.json` and the vendored skills are team config. Only the personal and generated pieces are gitignored:
+- `settings.local.json` and `CLAUDE.local.md`;
+- `worktrees/`;
+- Impeccable's local install (when chosen).
+
 ## Subagents
 | Agent | Use for |
 |---|---|
 | `architect` | ADRs for cross-cutting changes. Edits `docs/` only. |
-@@IF frontend@@
+@@IF ui@@
 | `designer` | HTML design artifacts for the design gate; maintaining `DESIGN.md` and `PRODUCT.md` |
+@@ENDIF@@
+@@IF frontend@@
 | `ui-dev` | `web/`, built from approved designs |
 @@ENDIF@@
 @@IF backend@@

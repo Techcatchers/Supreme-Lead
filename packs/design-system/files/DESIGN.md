@@ -70,7 +70,7 @@ components:
 
 # Design System: @@PROJECT_NAME@@
 
-> **Status:** v0 **seed**, a proposal for the design gate. It's mirrored in `web/design-system/tokens.css`. Every text token reaches at least 4.5:1 contrast on canvas, surface and surface-muted; `border-strong` and the focus ring reach at least 3:1; the text on the accent reaches 4.5:1. `init_project.py` computed and checked these from the answers given at setup. Refine it with the `designer`, then run `/impeccable document` once there are screens.
+> **Status:** v0 **seed**, a proposal for the design gate. @@IF frontend=nextjs@@It's mirrored in `web/design-system/tokens.css`. @@ENDIF_INLINE@@Every text token reaches at least 4.5:1 contrast on canvas, surface and surface-muted; `border-strong` and the focus ring reach at least 3:1; the text on the accent reaches 4.5:1. `init_project.py` computed and checked these from the answers given at setup. Refine it with the `designer`@@IF design@@, then run `/impeccable document` once there are screens@@ENDIF_INLINE@@.
 
 ## Overview
 **Creative North Star:** ⟨name one with the designer⟩. Light, minimal and calm: a white canvas, neutral greys and **one** accent, flat by default, with @@FONT_NAME@@ type.

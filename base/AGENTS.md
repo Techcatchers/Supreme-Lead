@@ -18,7 +18,7 @@
 | Infrastructure (`infra/`) | `docs/guidelines/infrastructure.md` |
 @@ENDIF@@
 | Logging and debugging | `docs/guidelines/logging-and-debugging.md` |
-| Product facts and design system | `PRODUCT.md`@@IF frontend@@ · `DESIGN.md`@@ENDIF_INLINE@@ |
+| Product facts and design system | `PRODUCT.md`@@IF ui@@ · `DESIGN.md`@@ENDIF_INLINE@@ |
 | Claude setup, subagents, workflow, commits | `docs/guidelines/claude-code-setup.md` |
 | Versioning and changelog | `docs/guidelines/versioning.md` |
 | **Before handing over any change** | `docs/SELF_REVIEW.md`. **Mandatory.** |

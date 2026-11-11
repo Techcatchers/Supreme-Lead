@@ -85,6 +85,31 @@ There's no Next.js server anywhere. `next build` writes `web/out/`, and the CDN 
 
 **Local dev:** `make up`. Compose runs the API, Postgres and `next dev`, which proxies `/api/*` to the API.
 
+## What every project contains
+
+**Root files:**
+
+| File | When |
+|---|---|
+| `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `CHANGELOG.md`, `README.md` | Always |
+| `DESIGN.md` | Whenever there's a UI (Next.js or `other`) |
+| `docs/SELF_REVIEW.md` | Always: the checklist run before every handover |
+
+**Why they're at the root.** Claude Code would also read `.claude/CLAUDE.md`. But other coding agents read `AGENTS.md` at the root, and Impeccable reads `PRODUCT.md` and `DESIGN.md` there, so `CLAUDE.md` stays beside them.
+
+**`.claude/` is committed:** agents, rules, `settings.json`, and any vendored skills with `skills-lock.json`. Only `settings.local.json`, `CLAUDE.local.md`, `worktrees/` and Impeccable's local install are gitignored.
+
+**Subagents, by project type:**
+
+| Agent | Next.js | `other` frontend | API only |
+|---|---|---|---|
+| `architect` (ADRs) | ✓ | ✓ | ✓ |
+| `designer` (design artifacts, `DESIGN.md`) | ✓ | ✓ | |
+| `ui-dev` (`web/`) | ✓ | (set up from the frontend ADR) | |
+| `backend-dev` (`app/`) | with FastAPI | with FastAPI | ✓ |
+| `qa-tester` | ✓ | ✓ | ✓ |
+| `code-reviewer` (read-only) | ✓ | ✓ | ✓ |
+
 ## Skills
 
 Projects have **no skills of their own**. Guidance lives in `.claude/rules/` and `docs/guidelines/`. Three third-party skills are used, each from your global install (`~/.claude/skills/`) if you have one, otherwise from a copy in the project:

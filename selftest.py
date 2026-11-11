@@ -36,7 +36,10 @@ def check_output(out: Path, packs: list[str]) -> list[str]:
         head = agent.read_text(encoding="utf-8").split("---")[1].strip().splitlines()
         if not head or any(not re.match(r"^([a-zA-Z]+:.*|  - \S.*)$", line) for line in head):
             problems.append(f"bad frontmatter in .claude/agents/{agent.name}")
-    for required in ("AGENTS.md", "CLAUDE.md", "CHANGELOG.md", "Makefile", ".claude/settings.json", "docs/SELF_REVIEW.md"):
+    required_files = ["AGENTS.md", "CLAUDE.md", "PRODUCT.md", "CHANGELOG.md", "Makefile", ".claude/settings.json", "docs/SELF_REVIEW.md"]
+    if (out / ".template.json").exists() and json.loads((out / ".template.json").read_text())["answers"]["frontend"] != "none":
+        required_files.append("DESIGN.md")
+    for required in required_files:
         if not (out / required).exists():
             problems.append(f"missing {required}")
     for pack in packs:
