@@ -1,21 +1,51 @@
-/* Design tokens, seeded from DESIGN.md (v0, pending approval). Tailwind v4 turns them into utilities: bg-canvas, text-ink, text-display, rounded-md… */
-@theme {
-  --color-canvas: #ffffff;
-  --color-surface: #fafafa;
-  --color-surface-muted: #f4f4f5;
-  --color-hairline: #e4e4e7;
-  --color-border-strong: #84848c;
-  --color-ink: #18181b;
-  --color-ink-muted: #52525b;
-  --color-ink-subtle: #68686f;
-  --color-accent: #2563eb;
-  --color-accent-strong: #1d4ed8;
-  --color-accent-tint: #eff6ff;
-  --color-success: #15803d;
-  --color-warning: #b45309;
-  --color-danger: #b91c1c;
+/* Design tokens, seeded from DESIGN.md (v0, pending approval) and the answers given at setup. Light only: there is no dark theme,
+   and nothing switches on prefers-color-scheme (docs/guidelines/frontend.md §2). */
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+/* 1. HeroUI's base colours, set from DESIGN.md. HeroUI derives its hover and soft shades from these
+   and turns them into utilities: bg-background, text-foreground, bg-surface, text-muted,
+   border-border, bg-accent, text-danger, … Unlayered, so they win over HeroUI's defaults. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: @@INK@@;
+  --surface: @@SURFACE@@;
+  --surface-secondary: @@SURFACE_MUTED@@;
+  --muted: @@INK_MUTED@@;
+  --border: @@HAIRLINE@@;
+  --separator: @@HAIRLINE@@;
+  --accent: @@ACCENT@@;
+  --accent-foreground: @@ACCENT_FG@@;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --danger: #b91c1c;
+  --danger-foreground: #ffffff;
+  --focus: @@FOCUS@@;
+  --field-background: #ffffff;
+  --field-border: @@HAIRLINE@@;
+  --field-border-width: 1px; /* house style: fields show a hairline (HeroUI's are borderless) */
+  --radius: @@RADIUS_MD@@;
+}
+
+/* 2. Our names for the same values, and the tokens HeroUI doesn't have. Tailwind v4 turns them into
+   utilities: bg-canvas, text-ink, text-display, rounded-md… */
+@theme inline {
+  --color-canvas: var(--background);
+  --color-ink: var(--foreground);
+  --color-ink-muted: var(--muted);
+  --color-hairline: var(--border);
+  --color-surface-muted: var(--surface-secondary);
+}
+
+@theme {
+  --color-border-strong: @@BORDER_STRONG@@;
+  --color-ink-subtle: @@INK_SUBTLE@@;
+  --color-accent-strong: @@ACCENT_STRONG@@;
+  --color-accent-tint: @@ACCENT_TINT@@;
+
+  --font-sans: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
   --text-display: 1.75rem;
   --text-headline: 1.25rem;
   --text-title: 1rem;
@@ -23,7 +53,7 @@
   --text-meta: 0.75rem;
   --text-tag: 0.6875rem;
 
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-sm: @@RADIUS_SM@@;
+  --radius-md: @@RADIUS_MD@@;
+  --radius-lg: @@RADIUS_LG@@;
 }

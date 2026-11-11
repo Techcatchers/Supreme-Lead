@@ -4,6 +4,14 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+- **Design questions for Next.js projects:** accent colour (`#rrggbb`), neutral palette, corners and font. They become `tokens.css`, the `DESIGN.md` seed, the layout's `next/font` import and `ATTRIBUTIONS.md`. `design.py` derives the rest:
+  - the hover shade and tint;
+  - the text colour on the accent;
+  - the focus ring;
+  - contrast-safe neutral shades (text at least 4.5:1, borders at least 3:1).
+- **Git choice:** `commit` (default) makes a first setup commit after `make setup`, with the hooks running on it; `init` runs `git init` only; `none`. Flag: `--git`.
+
 ### Changed
 - **The project name is asked first.** Projects are created in `~/<project-name>` after a confirmation, and `make setup` then runs (`--no-setup` skips it).
 - **The Next.js site is a static export** (`web/out/`), served by the cloud's CDN:
@@ -17,20 +25,27 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - `security-audit` (Cloudflare) and `web-design-guidelines` (Vercel) are required: your global copy is used, otherwise a copy is added to the project (`skills-lock.json`).
   - Impeccable follows the same rule.
   - The subagents preload these skills.
-- **`web/ui/` holds every shared component, and the guidelines, rules and agents now say so.** It's the design system's facade:
-  - Radix, cva, `cn`, lucide, react-hook-form and recharts are imported only there (ESLint `FACADES`);
-  - `components.json` points `shadcn add` at `ui/`;
-  - knip treats `ui/` as public API, and compound components may export their parts from one file.
+- **`web/ui/` holds every shared component, and the guidelines, rules and agents now say so.**
+- **HeroUI v3 is the component library** (replacing shadcn), installed as a package and wrapped in `web/ui/` with a house style:
+  - `Button`, `Chip` and `Card` get squarer corners than HeroUI's pills, hairline borders instead of shadows, and a top highlight on solid buttons;
+  - `Skeleton` is re-exported as is;
+  - `providers.tsx` wires HeroUI links into the Next.js router.
+  - The `DESIGN.md` tokens set HeroUI's base colours in `tokens.css`.
+  - UI libraries are imported only from `ui/` (ESLint `FACADES`), and `components.json` is gone.
+- **Light theme only:**
+  - `data-theme="light"` and `color-scheme: light`;
+  - no dark styles, theme provider or toggle.
+- **The caps apply to imported code** (ported or copy-pasted). That's why the component library is a package.
 - **Skeletons and loading states** get their own guideline section, adapted from a production project:
   - co-located `X.skeleton.tsx`;
   - one `ui/skeleton` primitive and no hub;
   - the same footprint as the real component;
-  - `aria-hidden` and `motion-safe`.
-- **The caps apply to imported code:** code ported from another repo and files written by `shadcn add`. The frontend guideline records which shadcn components pass as-is. `sonner` and `next-themes` join the `ui/**` facades, and shadcn hooks go to `ui/hooks`.
+  - `aria-hidden`, and no shimmer under reduced motion.
 
 ### Fixed
 - The Azure Front Door header rule uses azurerm 5.x `modify_response_header`.
-- `--selftest` now checks agent frontmatter.
+- `--selftest` now checks agent frontmatter, and moved to `selftest.py` (with `design.py`, it keeps `init_project.py` under 400 lines).
+- `ATTRIBUTIONS.md` is a list, so a substituted font name can't break Prettier's table alignment.
 - `web/vitest.setup.ts` runs Testing Library's cleanup after each test. Without Vitest globals, rendered trees leaked into the next test.
 
 ## [0.1.0-dev.1] - 2026-11-08

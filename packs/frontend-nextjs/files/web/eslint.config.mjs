@@ -11,18 +11,16 @@ const FACADES = {
   "date-fns": ["lib/dates.ts"],
   "@casl/*": ["lib/auth/**"],
   // ui/ is the design system's facade: every UI library is imported only there (§3).
-  "radix-ui": ["ui/**"],
-  "@radix-ui/*": ["ui/**"],
-  "class-variance-authority": ["ui/**"],
-  cn: ["ui/**"],
-  clsx: ["ui/**"],
-  "tailwind-merge": ["ui/**"],
+  "@heroui/react": ["ui/**"],
+  "@heroui/styles": ["ui/**"],
+  "react-aria-components": ["ui/**"],
+  "react-aria": ["ui/**"],
+  "@internationalized/date": ["ui/**"],
+  "tailwind-variants": ["ui/**"],
   "lucide-react": ["ui/**"],
   "react-hook-form": ["ui/**"],
   "@hookform/resolvers": ["ui/**"],
   recharts: ["ui/**"],
-  sonner: ["ui/**"],
-  "next-themes": ["ui/**"],
 };
 
 const restrict = (allowed = []) => [

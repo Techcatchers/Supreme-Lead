@@ -3,49 +3,49 @@ name: @@PROJECT_NAME@@
 description: "Design system v0 seed (PROPOSAL, pending approval). A light, minimal default to refine."
 colors:
   canvas: "#FFFFFF"
-  surface: "#FAFAFA"
-  surface-muted: "#F4F4F5"
-  hairline: "#E4E4E7"
-  border-strong: "#84848C"
-  ink: "#18181B"
-  ink-muted: "#52525B"
-  ink-subtle: "#68686F"
-  accent: "#2563EB"
-  accent-strong: "#1D4ED8"
-  accent-tint: "#EFF6FF"
+  surface: "@@SURFACE@@"
+  surface-muted: "@@SURFACE_MUTED@@"
+  hairline: "@@HAIRLINE@@"
+  border-strong: "@@BORDER_STRONG@@"
+  ink: "@@INK@@"
+  ink-muted: "@@INK_MUTED@@"
+  ink-subtle: "@@INK_SUBTLE@@"
+  accent: "@@ACCENT@@"
+  accent-strong: "@@ACCENT_STRONG@@"
+  accent-tint: "@@ACCENT_TINT@@"
   success: "#15803D"
   warning: "#B45309"
   danger: "#B91C1C"
 typography:
   display:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "@@FONT_NAME@@, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.75rem"
     fontWeight: 600
     lineHeight: 1.2
   headline:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "@@FONT_NAME@@, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: 1.3
   title:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "@@FONT_NAME@@, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 600
     lineHeight: 1.4
   body:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "@@FONT_NAME@@, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
   meta:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "@@FONT_NAME@@, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: 1.4
 rounded:
-  sm: "0.375rem"
-  md: "0.5rem"
-  lg: "0.75rem"
+  sm: "@@RADIUS_SM@@"
+  md: "@@RADIUS_MD@@"
+  lg: "@@RADIUS_LG@@"
   full: "9999px"
 spacing:
   "1": "0.25rem"
@@ -56,7 +56,7 @@ spacing:
 components:
   button-primary:
     backgroundColor: "{colors.accent}"
-    textColor: "{colors.canvas}"
+    textColor: "@@ACCENT_FG@@"
     rounded: "{rounded.md}"
     padding: "0.5rem 0.875rem"
   button-primary-hover:
@@ -70,10 +70,10 @@ components:
 
 # Design System: @@PROJECT_NAME@@
 
-> **Status:** v0 **seed**, a proposal for the design gate. It's mirrored in `web/design-system/tokens.css`. Every text token reaches at least 4.5:1 contrast on canvas, surface and surface-muted, and `border-strong` reaches at least 3.38:1. Refine it with the `designer`, then run `/impeccable document` once there are screens.
+> **Status:** v0 **seed**, a proposal for the design gate. It's mirrored in `web/design-system/tokens.css`. Every text token reaches at least 4.5:1 contrast on canvas, surface and surface-muted; `border-strong` and the focus ring reach at least 3:1; the text on the accent reaches 4.5:1. `init_project.py` computed and checked these from the answers given at setup. Refine it with the `designer`, then run `/impeccable document` once there are screens.
 
 ## Overview
-**Creative North Star:** ⟨name one with the designer⟩. Light, minimal and calm: a white canvas, neutral greys and **one** accent, flat by default, with Geist type.
+**Creative North Star:** ⟨name one with the designer⟩. Light, minimal and calm: a white canvas, neutral greys and **one** accent, flat by default, with @@FONT_NAME@@ type.
 
 ## Colors
 - **Accent** (#2563EB): interaction and selection only.
@@ -83,7 +83,7 @@ components:
 **The One Accent Rule.** The accent covers at most about 10% of any screen.
 
 ## Typography
-Geist throughout.
+@@FONT_NAME@@ throughout.
 
 | Role | Size |
 |---|---|

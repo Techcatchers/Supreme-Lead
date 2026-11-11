@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { @@FONT_IMPORT@@ } from "next/font/google";
 import type { ReactNode } from "react";
+
+import { UiProviders } from "@/ui/providers";
 
 import "./globals.css";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
+const font = @@FONT_IMPORT@@({ subsets: ["latin"], variable: "--font-brand" });
 
 export const metadata: Metadata = {
   title: "@@PROJECT_NAME@@",
@@ -13,8 +15,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className={geist.variable}>
-      <body>{children}</body>
+    <html lang="en" className={font.variable} data-theme="light">
+      <body>
+        <UiProviders>{children}</UiProviders>
+      </body>
     </html>
   );
 }

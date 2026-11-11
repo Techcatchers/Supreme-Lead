@@ -9,7 +9,7 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 - CI;
 - a CHANGELOG with SemVer;
 - Docker and Terraform;
-- **`web/ui/`, the one home for shared components:** the design system's facade, which shadcn writes into (`docs/guidelines/frontend.md` §3);
+- **`web/ui/`, the one home for shared components:** HeroUI v3 with our house style on top (`docs/guidelines/frontend.md` §3), light theme only;
 - **a Claude Code setup:** `CLAUDE.md`, `AGENTS.md`, subagents, path rules, `DESIGN.md` (with a frontend) and the self-review.
 
 ```sh
@@ -17,17 +17,19 @@ python3 ~/project-template/init_project.py      # asks the project name first, t
 ```
 
 **What it does:**
-1. Asks for the **project name**, then the questions below.
+1. Asks for the **project name**, then the stack, the **look** (for Next.js) and **git**.
 2. Shows a summary and asks for confirmation.
-3. Creates the project in **`~/<project-name>`**, then `git init` (no commit).
+3. Creates the project in **`~/<project-name>`**, then `git init -b main`.
 4. Makes sure the required skills are available (see Skills).
 5. Runs **`make setup`**: dependencies, the design skill and the git hooks.
+6. Makes the **first commit**, `chore: project setup (…)`, listing the choices. It's the default, and the pre-commit hooks run on it.
 
 After that, `cd ~/<project-name> && make check`, then `claude`.
 
 **Non-interactive:**
 - `--name "Acme" --yes` takes the defaults for the rest.
-- `--out <dir>`, `--no-setup` and `--no-git` override the steps above.
+- `--out <dir>`, `--no-setup` and `--git commit|init|none` (`--no-git` is the same as `none`) override the steps above.
+- `--accent '#7c3aed' --neutral slate --corners round --font inter` set the look.
 - Every question has a flag (`--help`).
 - `--selftest` renders every combination and checks it.
 
@@ -35,7 +37,7 @@ After that, `cd ~/<project-name> && make check`, then `claude`.
 
 | Question | Options | Default |
 |---|---|---|
-| Frontend | `nextjs`: a Next.js 16 **static export** (React 19, Tailwind 4) · `none` · `other` | `nextjs` |
+| Frontend | `nextjs`: a Next.js 16 **static export** (React 19, Tailwind 4, HeroUI v3, light theme) · `none` · `other` | `nextjs` |
 | Backend | `fastapi` (Python 3.14, uv) · `none` · `other` | `fastapi` |
 | AI agents (FastAPI only) | `adk` (Google ADK) · `langgraph` · `none` · `other`. Both frameworks come with the LiteLLM model facade and evals. | `adk` |
 | Design skill (Next.js only) | `impeccable` (4.8.0, with hooks) · `none` | `impeccable` |
@@ -43,7 +45,29 @@ After that, `cd ~/<project-name> && make check`, then `claude`.
 | IaC (if there's a cloud) | `terraform` · `none` · `other` | `terraform` |
 | Docker | `yes`: an API image, and compose for local dev with `next dev` · `no`. It's forced on with Terraform. | `yes` |
 
-It then asks for the region, the cloud account, the GitHub repo and the env-var prefix.
+**The look (Next.js only)** goes into `web/design-system/tokens.css`, `DESIGN.md`, the layout's font and `ATTRIBUTIONS.md`:
+
+| Question | Options | Default |
+|---|---|---|
+| Accent colour | Any `#rrggbb` | `#2563eb` |
+| Neutral palette | `zinc` (cool) · `slate` (blue-grey) · `stone` (warm) · `neutral` | `zinc` |
+| Corners | `soft` (0.5rem) · `sharp` (0.25rem) · `round` (0.75rem) | `soft` |
+| Font | `geist` · `inter` · `manrope` · `dm-sans` (all SIL OFL, variable) | `geist` |
+
+`design.py` derives the rest:
+- the accent's hover shade and tint;
+- the text colour on the accent (4.5:1);
+- a focus ring of at least 3:1;
+- neutral shades nudged until text reaches 4.5:1 and borders 3:1 on every surface.
+
+The theme is always light.
+
+It then asks for the region, the cloud account, the GitHub repo, the env-var prefix and **git**:
+- `commit` (default): `git init`, then a first commit after setup;
+- `init`: `git init` only;
+- `none`.
+
+If git has no identity, the commit is skipped and the script says so.
 
 **Answering `other`** writes a proposed ADR (`docs/adr/000N-…`) and adds a HANDOFF task to set the choice up to the same standard. The answers, packs and skill locations are recorded in `.template.json`.
 
@@ -128,7 +152,7 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`), pl
 
 ## What was validated (8 Nov 2026)
 
-- **`--selftest`:** all 6 combinations pass, with agent frontmatter checked.
+- **`--selftest`:** all 6 combinations pass, with agent frontmatter checked. It also contrast-checks every palette against hard accents (amber, lime, black, white).
 - **Terraform:** `fmt -check` and `validate` pass for 9 combinations: AWS, GCP and Azure, each full, site-only and API-only.
 - **An interactive run through a pseudo-terminal**, with a scratch `HOME`:
   - name first, then defaults; created `~/demo-shop`;
@@ -136,6 +160,10 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`), pl
   - then `make check`, `pre-commit run --all-files`, `make build-web` (static `web/out/`) and `make tf-validate` all pass.
 - **With your real `HOME`:** `security-audit` was detected as global, and only `web-design-guidelines` was copied in.
 - **Local stack:** `make up` serves the page (200), and `/api/health` returns 200 through the `next dev` proxy.
+- **A custom look with the first commit, run through a pseudo-terminal:**
+  - answers: `#7c3aed`, slate, round corners, Inter;
+  - one commit, with all 19 hooks passed and the lockfiles committed;
+  - then `make check` and the build pass, and the rendered page shows the look.
 
 ## Notes
 

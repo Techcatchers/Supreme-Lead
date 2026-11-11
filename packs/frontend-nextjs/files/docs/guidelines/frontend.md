@@ -9,13 +9,19 @@ The exact versions are locked in `web/package-lock.json`.
 |---|---|
 | Framework | **Next.js 16** (App Router), **React 19**, **Node 24 LTS** |
 | Language | **TypeScript 6.0.x** with `strict`. Not TypeScript 7 yet: typescript-eslint needs a version below 6.1. |
-| Styling | **Tailwind CSS v4**, with the tokens from `DESIGN.md` in `web/design-system/tokens.css`. shadcn/ui sources are copied into **`web/ui/`** (§3). |
+| Components | **HeroUI v3** (built on React Aria, so accessible, and Tailwind v4), wrapped in **`web/ui/`** with our house style (§3) |
+| Styling | **Tailwind CSS v4**. The `DESIGN.md` tokens in `web/design-system/tokens.css` also set HeroUI's colours (§2). |
 | Lint and format | **ESLint 10** (flat config; `next lint` was removed in Next 16) and **Prettier 3.9** |
 | Tests | **Vitest 5** and Testing Library; **Playwright** with `@axe-core/playwright` |
 | Hygiene | knip |
 
 ## 2. Design system and the design gate
 - **Styling:** tokens only. No raw hex, no px (except 1px hairlines), no ad-hoc fonts. Use `rem` for type and spacing.
+- **Light theme only,** unless the project lead asks for dark:
+  - `<html data-theme="light">`;
+  - no `.dark` styles, theme provider, `next-themes` or theme toggle;
+  - nothing switches on `prefers-color-scheme`.
+- **One set of colours:** `tokens.css` sets HeroUI's base variables (`--accent`, `--surface`, `--danger`, …) from `DESIGN.md`. HeroUI derives its hover and soft shades from them. Change a colour there, never per component.
 - **Big UI changes start as a design artifact.** That covers a new screen, a new pattern, a layout change across pages, a new `ui/` component, or a token change.
   1. The `designer` builds an HTML mock in `docs/design/` using the tokens.
   2. **The project lead approves it.**
@@ -49,19 +55,17 @@ web/
 - **One home.** Every component used in more than one place lives in `web/ui/`. That covers primitives, composed pieces, skeletons (`X.skeleton.tsx` next to `X.tsx`), icons, form controls and charts.
   - No page-local or feature-local copies of modals, badges, cards, chips or skeletons.
   - A feature component that a second feature needs moves to `ui/` **in that same change**.
-- **It's the design system's facade.** UI libraries are imported only inside `ui/`: Radix (`radix-ui`), `class-variance-authority`, `cn`, `lucide-react`, `react-hook-form` and `recharts`. ESLint's `FACADES` enforces this. Features and routes import our components (`@/ui/button`), never the library.
+- **It's the design system's facade.** UI libraries are imported only inside `ui/`: HeroUI (`@heroui/react`, `@heroui/styles`), React Aria, `@internationalized/date`, `lucide-react`, `react-hook-form` and `recharts`. ESLint's `FACADES` enforces this. Features and routes import our components (`@/ui/button`), never the library.
 - **Leaf imports, no barrel.** Import from `@/ui/<name>`; don't add an `index.ts`.
-- **Tokens only.** Every `ui/` component is styled with the `DESIGN.md` tokens. A new `ui/` component goes through the design gate (§2).
-- **Adding a shadcn/ui component:**
-  1. Run `npx shadcn@4.23.0 add <name>`. `web/components.json` points it at `ui/`.
-  2. Don't run `shadcn init`: it rewrites `globals.css` over our tokens.
-  3. Run `npm run check`. If knip or tsc names a missing package (`init` normally installs `class-variance-authority` and `lucide-react`), `npm install` it.
-  4. **Make it pass every cap (§4).** shadcn code gets no exemption.
-  5. Restyle the component to the tokens.
-
-  A new UI package that shadcn pulls in goes into ESLint's `FACADES` as `ui/**`, so only `ui/` can import it.
+- **A component in `ui/` is HeroUI's, plus our house style:**
+  - **As is:** a one-line re-export, e.g. `export { Tabs } from "@heroui/react"` in `ui/tabs.tsx`.
+  - **House-styled:** HeroUI renders its own classes, and our Tailwind utilities override them (`ui/button.tsx`, `ui/chip.tsx`, `ui/card.tsx`). Today's house style: squarer corners than HeroUI's pills, hairline borders instead of shadows, and a crisp top highlight on solid buttons. Brand it in `ui/`, never at call sites.
+  - Use HeroUI's flat part names (`CardHeader`, not `Card.Header`), so Server Components can use them.
+  - The wrappers stay thin. HeroUI's own code is in `node_modules` and isn't linted; ours must pass every cap (§4).
+- **Light and tokens only.** Every `ui/` component uses the `DESIGN.md` tokens. A new `ui/` component goes through the design gate (§2).
+- **`ui/providers.tsx`** wires HeroUI links into the Next.js router. There's no theme provider.
 - **Allowed exceptions in `ui/`:**
-  - compound components (`Card`, `CardHeader`, …) may export their parts from one file (`react/no-multi-comp` is off there);
+  - compound components may export their parts from one file (`react/no-multi-comp` is off there);
   - knip treats `ui/` as public API, so unused parts aren't flagged.
 
 ### Skeletons and loading states
@@ -73,7 +77,7 @@ web/
   Spinners are only for isolated actions, such as a button or an upload.
 - **One file per real component:** `X.skeleton.tsx` sits next to `X.tsx` and exports `XSkeleton`. Inline page JSX gets `page.skeleton.tsx` next to the page, and `loading.tsx` renders it.
 - **One shared primitive, no skeleton hub.**
-  - Every skeleton is built from `ui/skeleton.tsx` (a token-coloured block).
+  - Every skeleton is built from `ui/skeleton.tsx` (HeroUI's `Skeleton`).
   - Don't create `ui/skeletons/*` or a `Skeletons.tsx` barrel. The markup stays next to the component it mirrors.
 - **Scoped names and local constants:**
   - name each one for its component (`OrderTableSkeleton`, not `TableSkeleton`);
@@ -83,7 +87,7 @@ web/
 - **Accessibility and motion:**
   - `aria-hidden="true"` goes on the skeleton's outer wrapper;
   - the real container carries `aria-busy="true"` while it loads;
-  - the pulse runs only under `motion-safe:`, so `prefers-reduced-motion` turns it off.
+  - the shimmer stops under `prefers-reduced-motion`. HeroUI doesn't do this itself, so `globals.css` does it.
 - **Pure markup:** no hooks, no data, no `'use client'`.
 - **Every view ships its skeleton, error state and empty state** together.
 
@@ -100,7 +104,7 @@ web/
 
 **No exemptions for imported code.** The caps apply to every file in `web/`, including:
 - code ported from another repo;
-- files written by generators such as `shadcn add`.
+- copy-paste kits, whose code lands in our repo.
 
 Only the generated `lib/api/schema.d.ts` is excluded. If imported code breaks a cap, fix it before committing:
 - split it into a folder (e.g. `ui/sidebar/`);
@@ -109,10 +113,11 @@ Only the generated `lib/api/schema.d.ts` is excluded. If imported code breaks a 
 
 The pre-commit hook and CI block it otherwise.
 
-**shadcn 4.23, measured on 11 Nov 2026:**
-- 27 of the 28 components a typical app needs pass as-is.
-- `form` needs four small type fixes.
-- `chart` (complexity, `any`, `dangerouslySetInnerHTML`) and `sidebar` (over 600 lines) need real work. Prefer simple token-styled markup unless you need them.
+**Why HeroUI is a package, not a copy-paste kit.** A packaged library's code stays in `node_modules`, so only our thin `ui/` wrappers face the caps. Copy-paste kits put their code in `web/`, where every line must pass.
+
+**Measured on 11 Nov 2026:**
+- Untitled UI React failed 32 of 104 files (38 cap breaks).
+- shadcn's `sidebar` and `chart` failed too.
 
 **Our own code** may go over a cap only with a reason in a file-level `eslint-disable` comment, plus the reviewer's OK. That's only when splitting would fragment one JSX tree; it never applies to imported code.
 

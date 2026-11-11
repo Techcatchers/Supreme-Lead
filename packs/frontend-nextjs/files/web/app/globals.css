@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@import "../design-system/tokens.css";
+@import "@heroui/styles"; /* after tailwindcss, as HeroUI requires */
+@import "../design-system/tokens.css"; /* our values win over HeroUI's defaults */
 
 @layer base {
   body {
@@ -7,5 +8,14 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: var(--text-body);
+  }
+}
+
+/* HeroUI's skeleton shimmer and pulse ignore reduced motion; stop them (frontend.md, Skeletons). */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .skeleton::before,
+  .skeleton::after {
+    animation: none;
   }
 }

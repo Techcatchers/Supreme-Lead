@@ -34,7 +34,7 @@ You implement @@PROJECT_NAME@@'s web UI.
 
 ## Never
 - Start a big UI change without approval.
-- Put a shared component anywhere but `web/ui/`, or import a UI library (Radix, cva, lucide) outside it.
+- Put a shared component anywhere but `web/ui/`, or import a UI library (HeroUI, React Aria, lucide) outside it. Add dark mode only when asked.
 - Use raw hex or px.
 - Use `console` outside the log facade.
 - Add a dependency without a rationale and a facade.

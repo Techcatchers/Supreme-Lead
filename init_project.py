@@ -17,19 +17,20 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
-import tomllib
 from pathlib import Path
 
 TEMPLATE_VERSION = "0.1.0-dev.1"
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))  # design.py and selftest.py sit next to this script (python3 -I drops it)
+import design  # noqa: E402
+
 CLOUDS = ("aws", "gcp", "azure")
 REGIONS = {"aws": "us-east-1", "gcp": "us-central1", "azure": "eastus"}
 ACCOUNT_LABEL = {"aws": "AWS account id", "gcp": "GCP project id", "azure": "Azure subscription id"}
 
 # (key, question, options, default). Order matters: later questions depend on earlier answers.
 QUESTIONS: list[tuple[str, str, dict[str, str], str]] = [
-    ("frontend", "Frontend framework", {"nextjs": "Next.js 16 static export (App Router, React 19, Tailwind v4)", "none": "No frontend", "other": "Something else (you'll configure it)"}, "nextjs"),
+    ("frontend", "Frontend framework", {"nextjs": "Next.js 16 static export (React 19, Tailwind v4, HeroUI v3, light theme)", "none": "No frontend", "other": "Something else (you'll configure it)"}, "nextjs"),
     ("backend", "Backend framework", {"fastapi": "FastAPI (Python 3.14, uv, Pydantic v2)", "none": "No backend", "other": "Something else (you'll configure it)"}, "fastapi"),
     ("agents", "AI agent framework", {"adk": "Google ADK + LiteLLM model facade + evals", "langgraph": "LangGraph + LiteLLM model facade + evals", "none": "No AI agents", "other": "Something else (you'll configure it)"}, "adk"),
     ("design", "Design skill for Claude Code", {"impeccable": "Impeccable 4.8.0 (design gate, hooks)", "none": "No design skill"}, "impeccable"),
@@ -40,6 +41,7 @@ QUESTIONS: list[tuple[str, str, dict[str, str], str]] = [
 # Third-party skills every project gets: the global copy (~/.claude/skills) if present, else a project copy.
 REQUIRED_SKILLS = {"security-audit": "cloudflare/security-audit-skill", "web-design-guidelines": "vercel-labs/agent-skills"}
 SKILLS_CLI = "skills@1.7.6"
+GIT_OPTIONS = {"commit": "git init, then a first commit after setup", "init": "git init only", "none": "No git"}
 LABELS = {"nextjs": "Next.js", "fastapi": "FastAPI", "adk": "Google ADK", "langgraph": "LangGraph", "impeccable": "Impeccable",
           "aws": "AWS", "gcp": "Google Cloud", "azure": "Azure", "terraform": "Terraform"}
 
@@ -73,6 +75,23 @@ def prompt(question: str, options: dict[str, str] | None, default: str) -> str:
     return raw
 
 
+def ask_design(args: argparse.Namespace, ans: dict[str, str], interactive: bool) -> None:
+    """Accent, neutrals, corners and font (Next.js only); they become tokens.css and DESIGN.md."""
+    ans["accent"] = design.DEFAULT_ACCENT
+    for key, _, _, default in design.QUESTIONS:
+        ans[key] = default
+    if ans["frontend"] != "nextjs":
+        return
+    accent = args.accent or (prompt("Accent colour (hex)", None, design.DEFAULT_ACCENT) if interactive else design.DEFAULT_ACCENT)
+    while not design.HEX.match(accent):
+        if not interactive:
+            sys.exit("--accent must be a hex colour such as #2563eb")
+        accent = prompt("Accent colour, as #rrggbb", None, design.DEFAULT_ACCENT)
+    ans["accent"] = accent.lower()
+    for key, question, options, default in design.QUESTIONS:
+        ans[key] = getattr(args, key) or (prompt(question, options, default) if interactive else default)
+
+
 def collect(args: argparse.Namespace) -> dict[str, str]:
     interactive = not args.yes and sys.stdin.isatty()
     ans: dict[str, str] = {}
@@ -97,6 +116,7 @@ def collect(args: argparse.Namespace) -> dict[str, str]:
         if value == "other":
             ans[f"{key}_other"] = getattr(args, f"{key}_other") or (prompt(f"Name the {key} choice", None, "TBD") if interactive else "TBD")
         ans[key] = value
+    ask_design(args, ans, interactive)
     if ans["iac"] == "terraform" and ans["docker"] == "no" and (ans["frontend"] != "none" or ans["backend"] != "none"):
         print("Note: the cloud runtimes run container images, so Docker is switched on.")
         ans["docker"] = "yes"
@@ -107,7 +127,7 @@ def collect(args: argparse.Namespace) -> dict[str, str]:
     ans["github_repo"] = ask("github_repo", "GitHub repo (owner/name)", f"<owner>/{slug}")
     ans["env_prefix"] = ask("env_prefix", "Env var prefix", slug.replace("-", "_").upper()[:12] + "_")
     ans["out"] = args.out or str(Path.home() / slug)
-    ans["git"] = "no" if args.no_git else "yes"
+    ans["git"] = "none" if args.no_git else (args.git or (prompt("Git", GIT_OPTIONS, "commit") if interactive else "commit"))
     return ans
 
 
@@ -144,7 +164,10 @@ def flags_for(ans: dict[str, str]) -> set[str]:
 
 def tokens_for(ans: dict[str, str], extra_tasks: list[str]) -> dict[str, str]:
     chosen = [f"{k}: {ans.get(k + '_other') or LABELS.get(ans[k], ans[k])}" for k, *_ in QUESTIONS if ans[k] not in ("none", "no")]
-    return {
+    look = design.design_tokens(accent=ans["accent"], neutral=ans["neutral"], corners=ans["corners"], font=ans["font"])
+    if ans["frontend"] == "nextjs":
+        chosen.append(f"look: {ans['accent']} accent, {ans['neutral']} neutrals, {ans['corners']} corners, {look['FONT_NAME']}, light theme")
+    return look | {
         "PROJECT_NAME": ans["name"],
         "PROJECT_SLUG": slugify(ans["name"]),
         "PROJECT_DESCRIPTION": ans["description"].replace('"', "'").replace("\n", " "),
@@ -248,7 +271,7 @@ def other_adrs(ans: dict[str, str], out: Path) -> list[str]:
             f"1. Confirm the choice and its alternatives.\n2. Set up the tooling to the same standard as the other guidelines: "
             f"formatter, linter, type checker, tests, facades, the 400-line cap, pre-commit hooks, a CI job, VS Code settings, and a Claude rule and guideline.\n"
             f"3. Add `make` targets (`make/{key}.mk`) to setup, lint, typecheck and test, plus a Dockerfile and a compose service if it runs as a service.\n"
-            f"4. Consider contributing it back as `project-template/packs/{key}-{slugify(choice)}`.\n",
+            f"4. Consider contributing it back as `~/project-template/packs/{key}-{slugify(choice)}`.\n",
             encoding="utf-8")
         tasks.append(f"- **Configure {choice} ({key}):** see `docs/adr/{path.name}`.")
         n += 1
@@ -275,43 +298,24 @@ def generate(ans: dict[str, str], *, run_git: bool = True) -> Path:
     meta = {"template_version": TEMPLATE_VERSION, "generated": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
             "answers": {k: v for k, v in ans.items() if k != "out"}, "packs": packs}
     (out / ".template.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-    if run_git and ans["git"] == "yes" and shutil.which("git"):
-        subprocess.run(["git", "init", "-q", str(out)], check=True)  # noqa: S603, S607  (no commit: the user decides)
+    if run_git and ans["git"] in ("commit", "init") and shutil.which("git"):
+        subprocess.run(["git", "init", "-q", "-b", "main", str(out)], check=True)  # noqa: S603, S607
     return out
 
 
-def check_output(out: Path, packs: list[str]) -> list[str]:
-    problems = []
-    for path in out.rglob("*"):
-        if path.is_file() and ".git" not in path.parts:
-            try:
-                text = path.read_text(encoding="utf-8")
-            except UnicodeDecodeError:
-                continue
-            if re.search(r"@@[A-Z_ !=]+@@", text):
-                problems.append(f"leftover template marker in {path.relative_to(out)}")
-            if path.suffix == ".json":
-                try:
-                    json.loads(text)
-                except json.JSONDecodeError as exc:
-                    problems.append(f"invalid JSON {path.relative_to(out)}: {exc}")
-            if path.suffix == ".toml":
-                try:
-                    tomllib.loads(text)
-                except tomllib.TOMLDecodeError as exc:
-                    problems.append(f"invalid TOML {path.relative_to(out)}: {exc}")
-    for agent in (out / ".claude" / "agents").glob("*.md"):
-        head = agent.read_text(encoding="utf-8").split("---")[1].strip().splitlines()
-        if not head or any(not re.match(r"^([a-zA-Z]+:.*|  - \S.*)$", line) for line in head):
-            problems.append(f"bad frontmatter in .claude/agents/{agent.name}")
-    for required in ("AGENTS.md", "CLAUDE.md", "CHANGELOG.md", "Makefile", ".claude/settings.json", "docs/SELF_REVIEW.md"):
-        if not (out / required).exists():
-            problems.append(f"missing {required}")
-    for pack in packs:
-        for mk in (HERE / "packs" / pack / "files" / "make").glob("*.mk"):
-            if not (out / "make" / mk.name).exists():
-                problems.append(f"missing make/{mk.name}")
-    return problems
+def first_commit(out: Path, choices: str) -> bool:
+    """The setup commit. The pre-commit hooks run if `make setup` installed them; a hook that fixes
+    files (formatting) gets one retry, as pre-commit expects."""
+    if subprocess.run(["git", "var", "GIT_AUTHOR_IDENT"], cwd=out, capture_output=True, check=False).returncode:  # noqa: S603, S607
+        print("Skipped the first commit: git has no user.name / user.email. Set them, then `git add -A && git commit`.")
+        return False
+    message = f"chore: project setup (project-template v{TEMPLATE_VERSION})\n\n{choices.replace('; ', chr(10))}\n"
+    for _ in range(2):
+        subprocess.run(["git", "add", "-A"], cwd=out, check=True)  # noqa: S603, S607
+        if subprocess.run(["git", "commit", "-q", "-m", message], cwd=out, check=False).returncode == 0:  # noqa: S603, S607
+            return True
+    print("The first commit failed (hook output above). Fix it, then `git add -A && git commit`.")
+    return False
 
 
 def ensure_skills(out: Path) -> dict[str, str]:
@@ -331,36 +335,15 @@ def ensure_skills(out: Path) -> dict[str, str]:
     return where
 
 
-def selftest() -> int:
-    base = {"name": "Self Test", "description": "Template self-test.", "github_repo": "acme/self-test", "env_prefix": "ST_",
-            "region": "", "cloud_account": "", "git": "no"}
-    combos = [
-        {"frontend": "nextjs", "backend": "fastapi", "agents": "adk", "design": "impeccable", "cloud": "aws", "iac": "terraform", "docker": "yes", "region": "us-east-1"},
-        {"frontend": "nextjs", "backend": "fastapi", "agents": "langgraph", "design": "none", "cloud": "gcp", "iac": "terraform", "docker": "yes", "region": "us-central1"},
-        {"frontend": "nextjs", "backend": "none", "agents": "none", "design": "impeccable", "cloud": "azure", "iac": "terraform", "docker": "yes", "region": "eastus"},
-        {"frontend": "none", "backend": "fastapi", "agents": "none", "design": "none", "cloud": "none", "iac": "none", "docker": "yes"},
-        {"frontend": "none", "backend": "none", "agents": "none", "design": "none", "cloud": "none", "iac": "none", "docker": "no"},
-        {"frontend": "other", "frontend_other": "Vite", "backend": "other", "backend_other": "Django", "agents": "none", "design": "none",
-         "cloud": "other", "cloud_other": "Fly.io", "iac": "other", "iac_other": "Pulumi", "docker": "yes"},
-    ]
-    failures = 0
-    with tempfile.TemporaryDirectory() as tmp:
-        for i, combo in enumerate(combos, 1):
-            ans = {**base, **combo, "out": f"{tmp}/p{i}"}
-            out = generate(ans, run_git=False)
-            problems = check_output(out, packs_for(ans))
-            print(f"[{'ok' if not problems else 'FAIL'}] combo {i}: {', '.join(packs_for(ans)) or 'base only'}")
-            for p in problems:
-                print(f"      - {p}")
-            failures += bool(problems)
-    return 1 if failures else 0
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--selftest", action="store_true", help="render pack combinations into temp dirs and check them")
     parser.add_argument("--yes", action="store_true", help="accept defaults for anything not given as a flag")
-    parser.add_argument("--no-git", action="store_true", help="don't run git init")
+    parser.add_argument("--git", choices=list(GIT_OPTIONS), help="commit (default): git init and a first commit; init: git init only; none")
+    parser.add_argument("--no-git", action="store_true", help="the same as --git none")
+    parser.add_argument("--accent", help="accent colour as #rrggbb (Next.js projects)")
+    for key, _, options, _ in design.QUESTIONS:
+        parser.add_argument(f"--{key}", choices=list(options))
     parser.add_argument("--no-setup", action="store_true", help="don't run `make setup` after creating the project")
     for opt in ("name", "description", "out", "region", "cloud_account", "github_repo", "env_prefix"):
         parser.add_argument(f"--{opt.replace('_', '-')}", dest=opt)
@@ -369,7 +352,9 @@ def main() -> int:
         parser.add_argument(f"--{key}-other", dest=f"{key}_other", help=f"name of the 'other' {key} choice")
     args = parser.parse_args()
     if args.selftest:
-        return selftest()
+        import selftest  # noqa: PLC0415
+
+        return selftest.run()
     ans = collect(args)
     interactive = not args.yes and sys.stdin.isatty()
     missing = [n for n in REQUIRED_SKILLS if not (Path.home() / ".claude" / "skills" / n / "SKILL.md").exists()]
@@ -389,6 +374,9 @@ def main() -> int:
     if setup and subprocess.run(["make", "setup"], cwd=out, check=False).returncode:  # noqa: S603, S607
         print(f"\n`make setup` failed (output above). Fix it, then run it again in {out}.")
         return 1
+    if ans["git"] == "commit" and first_commit(out, tokens_for(ans, [])["CHOICES"]):
+        sha = subprocess.run(["git", "log", "-1", "--format=%h %s"], cwd=out, capture_output=True, text=True, check=False).stdout.strip()  # noqa: S603, S607
+        print(f"\nFirst commit: {sha}")
     print(f"\nNext:\n  cd {out}\n  {'' if setup else 'make setup && '}make check\n  claude    # CLAUDE.md, the subagents, the rules and the self-review are ready\n")
     return 0
 
