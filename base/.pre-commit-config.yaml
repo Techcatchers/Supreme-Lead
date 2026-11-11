@@ -1,0 +1,35 @@
+# Runs on commit (fast checks) and on push (tests). `make setup` installs it.
+# Bump revs only with `pre-commit autoupdate`, in a dedicated PR.
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+exclude: ^\.claude/skills/  # third-party skills, kept as published
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+        exclude: ^(web/tsconfig\.json|\.vscode/.*\.json)$
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: detect-private-key
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+# @@PRECOMMIT_REPOS@@
+  - repo: local
+    hooks:
+      - id: tests-before-push
+        name: tests before push
+        entry: make test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

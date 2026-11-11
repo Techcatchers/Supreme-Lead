@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": ["Bash(uv run pytest *)", "Bash(uv run pytest)", "Bash(uv run ruff *)", "Bash(uv run pyright *)", "Bash(uv run pyright)",
+              "Bash(uv run lint-imports)", "Bash(uv run python scripts/check_py_module_length.py *)", "Bash(make lint-py)",
+              "Bash(make test-py)", "Bash(make typecheck-py)", "Bash(make test-int)"],
+    "ask": ["Bash(uv add *)", "Bash(uv remove *)"]
+  }
+}

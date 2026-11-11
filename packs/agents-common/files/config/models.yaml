@@ -1,0 +1,22 @@
+# Model aliases (docs/guidelines/agent-engineering.md). Code asks for an ALIAS; this is the only file that names providers.
+# The model facade loads it into an in-process LiteLLM Router. Any change here must pass the evals before it merges.
+# No fallbacks by default (no silent fallbacks). Add an explicit `fallbacks:` entry only through a PR plus an eval run.
+model_list:
+  - model_name: workhorse   # extraction, drafting, the main reasoning steps
+    litellm_params: { model: anthropic/claude-opus-5-5, api_key: os.environ/ANTHROPIC_API_KEY, timeout: 120 }
+  - model_name: everyday    # routine sub-agents, formatting, summaries
+    litellm_params: { model: anthropic/claude-sonnet-5-5, api_key: os.environ/ANTHROPIC_API_KEY, timeout: 90 }
+  - model_name: fast        # simulators, judges, bulk drafts
+    litellm_params: { model: anthropic/claude-haiku-4-5-20251001, api_key: os.environ/ANTHROPIC_API_KEY, timeout: 60 }
+@@IF cloud=aws@@
+  # Bedrock: { model: bedrock/<model-id>, aws_region_name: os.environ/AWS_REGION }
+@@ENDIF@@
+@@IF cloud=gcp@@
+  # Vertex AI: { model: vertex_ai/<model-id>, vertex_project: os.environ/GCP_PROJECT, vertex_location: os.environ/GCP_REGION }
+@@ENDIF@@
+@@IF cloud=azure@@
+  # Azure OpenAI: { model: azure/<deployment>, api_base: os.environ/AZURE_API_BASE, api_key: os.environ/AZURE_API_KEY }
+@@ENDIF@@
+router_settings:
+  num_retries: 2
+  timeout: 120

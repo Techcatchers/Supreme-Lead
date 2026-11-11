@@ -1,0 +1,43 @@
+# Local development stack (`make up`). The api image is the production one; web runs `next dev` (the site ships as a static export).
+name: @@PROJECT_SLUG@@
+services:
+@@IF backend@@
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes: [db-data:/var/lib/postgresql/data]
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:app@db:5432/app
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+@@ENDIF@@
+@@IF frontend@@
+  web:  # next dev; the deployed site is the static export on the CDN
+    build: { context: ./web }
+    volumes: [./web:/app, /app/node_modules, /app/.next]
+    ports: ["3000:3000"]
+@@IF backend@@
+    environment:
+      API_BASE_URL: http://api:8000
+    depends_on: [api]
+@@ENDIF@@
+@@ENDIF@@
+@@IF backend@@
+volumes:
+  db-data:
+@@ENDIF@@

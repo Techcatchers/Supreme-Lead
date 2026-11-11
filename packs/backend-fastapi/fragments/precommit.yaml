@@ -1,0 +1,25 @@
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.4
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: pyright
+        name: pyright (same config as Pylance)
+        entry: uv run pyright
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: import-contracts
+        name: import-linter (facades and layers)
+        entry: uv run lint-imports
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: py-module-length
+        name: python module length <= 400 code lines
+        entry: uv run python scripts/check_py_module_length.py
+        language: system
+        types: [python]

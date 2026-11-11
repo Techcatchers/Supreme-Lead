@@ -1,0 +1,23 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changelog:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: CHANGELOG.md updated when code changes
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}"...HEAD)
+          if echo "$changed" | grep -qvE '^(docs/|CHANGELOG\.md$)' && ! echo "$changed" | grep -qx 'CHANGELOG.md'; then
+            echo "::error::Code changed but CHANGELOG.md has no entry under Unreleased"; exit 1
+          fi
+# @@CI_JOBS@@

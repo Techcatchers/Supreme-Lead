@@ -1,0 +1,6 @@
+{
+  "configurations": [
+    { "name": "Web: Next.js (server)", "type": "node-terminal", "request": "launch", "command": "npm run dev", "cwd": "${workspaceFolder}/web" },
+    { "name": "Web: Chrome (client)", "type": "chrome", "request": "launch", "url": "http://localhost:3000", "webRoot": "${workspaceFolder}/web" }
+  ]
+}

@@ -1,0 +1,9 @@
+# env and secrets
+.env
+.env.*
+!.env.example
+# local tooling (shared Claude config IS committed)
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+.DS_Store

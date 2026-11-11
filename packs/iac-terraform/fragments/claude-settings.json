@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make tf-fmt)",
+      "Bash(make tf-validate)",
+      "Bash(terraform fmt *)",
+      "Bash(terraform validate *)",
+      "Bash(terraform validate)",
+      "Bash(terraform -chdir=* fmt *)",
+      "Bash(terraform -chdir=* validate)"
+    ],
+    "ask": [
+      "Bash(make tf-plan)",
+      "Bash(terraform plan *)",
+      "Bash(terraform -chdir=* plan *)",
+      "Bash(terraform apply *)",
+      "Bash(terraform -chdir=* apply *)",
+      "Bash(terraform destroy *)",
+      "Bash(terraform -chdir=* destroy *)",
+      "Bash(terraform import *)",
+      "Bash(terraform state *)",
+      "Bash(make publish-web)"
+    ],
+    "deny": [
+      "Read(**/*.tfstate)",
+      "Read(**/*.tfvars)"
+    ]
+  }
+}

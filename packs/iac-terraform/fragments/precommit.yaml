@@ -1,0 +1,8 @@
+  - repo: local
+    hooks:
+      - id: terraform-fmt
+        name: terraform fmt (infra)
+        entry: terraform fmt -recursive infra
+        language: system
+        files: ^infra/.*\.tf$
+        pass_filenames: false

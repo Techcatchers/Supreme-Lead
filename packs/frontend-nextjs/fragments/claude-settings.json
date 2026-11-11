@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": ["Bash(npm run lint *)", "Bash(npm run lint)", "Bash(npm run test *)", "Bash(npm run test)", "Bash(npm run typecheck)",
+              "Bash(npm run format *)", "Bash(npm run format)", "Bash(npm run build)", "Bash(npm run check)", "Bash(npx eslint *)",
+              "Bash(npx prettier *)", "Bash(make lint-web)", "Bash(make test-web)", "Bash(make typecheck-web)", "Bash(make build-web)"],
+    "ask": ["Bash(npm install *)", "Bash(npm uninstall *)"]
+  }
+}

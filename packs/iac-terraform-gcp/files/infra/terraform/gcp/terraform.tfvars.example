@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars (ignored by git) and adjust.
+project_id  = "@@CLOUD_ACCOUNT@@"
+region      = "@@REGION@@"
+environment = "dev"
+github_repo = "@@GITHUB_REPO@@"
+@@IF frontend@@
+domain      = "app.example.com"
+@@ENDIF@@

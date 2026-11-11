@@ -1,0 +1,8 @@
+# impeccable (installed by make setup, pinned)
+.claude/skills/impeccable/
+.claude/agents/impeccable-*.md
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.agents/
+.gemini/
+.codex/

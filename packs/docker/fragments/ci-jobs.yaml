@@ -1,0 +1,6 @@
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the compose images (no push)
+        run: docker compose build

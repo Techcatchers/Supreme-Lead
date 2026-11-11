@@ -1,0 +1,65 @@
+# Agent engineering guidelines (@@AGENTS_FRAMEWORK@@ + LiteLLM)
+
+**Goal:** agents stay small, replaceable, observable and testable. Every capability goes through a facade, so models, prompts, tools and storage can change without touching agent code.
+
+## 1. Anatomy
+```
+app/agents/
+  runtime/       # the ONLY package importing @@AGENTS_FRAMEWORK@@; builds framework objects from our specs
+  models.py      # agent → model alias (config/models.yaml), through the LiteLLM facade
+  prompts.py     # loads versioned prompt files; returns the text plus its prompt_hash
+  tools.py       # exposes domain services and integrations as tools, with scopes, idempotency keys and size caps
+  callbacks.py   # shared guardrails: budgets, schema validation, PII stripping
+  <agent>/       # agent.py (the spec), schemas.py (pydantic I/O), prompts/*.md, README.md (owner, version, changelog)
+evals/<agent>/   # the eval sets
+```
+
+## 2. Separation
+- **One agent, one job.** Use sub-agents for distinct reasoning steps.
+- **Agents never call each other.** Orchestration (code or a workflow graph) decides what runs next, and agents communicate through stored records.
+- **Agents read, draft and ask. Code computes. Tools do I/O.**
+- **Policy is code or config, never prompt text.** No hard-coded keyword tables standing in for model inference.
+
+## 3. Facades: the only doorways
+
+| Facade | Responsibility | Never |
+|---|---|---|
+| **Model** (LiteLLM Router) | Every model call, by alias. Timeouts, retries, explicit fallbacks, token caps, cost metering. | Provider SDK imports, or model IDs outside `config/models.yaml` |
+| **Runtime** | Builds @@AGENTS_FRAMEWORK@@ objects from our specs | Agent modules importing the framework |
+| **Prompts** | Versioned files plus a hash | f-string prompts in code |
+| **Tools** | Scope checks, idempotency, redaction | Agents calling HTTP or the database directly |
+| **Observability** | One span per run, model call and tool call; a run record with tokens and cost | `print`, or raw prompts in logs |
+
+## 4. Contracts
+- **Inputs and outputs are pydantic models.**
+- **A validation failure** gets one retry, then becomes a *finding*, never a crash and never a guess.
+- **Every claim cites its source.** Uncited claims can't become decisions.
+
+## 5. Framework notes
+@@IF agents=adk@@
+### Google ADK (`google-adk==2.14.0`)
+- **Models:** `LiteLlm(model=…)` objects built by the model facade, Gemini included.
+- **Long waits:** keep the state in your own database. Each ADK run handles one stage. Tool confirmation is experimental and unsupported on persistent session services. Resume runs tools at least once, so tools must be idempotent.
+- **Built-in Google tools** allow one per agent. Wrap one in a sub-agent behind `AgentTool`.
+- **Evals:** `adk eval` and `AgentEvaluator.evaluate()` from pytest; **custom metrics** for domain scores; **user simulation** (`ConversationScenario`). The simulator defaults to a Gemini model, so configure it.
+- **Deploy and trace:** `adk deploy cloud_run` or Agent Runtime; `--otel_to_cloud` for tracing.
+@@ENDIF@@
+@@IF agents=langgraph@@
+### LangGraph (`langgraph`)
+- **Graphs:** `StateGraph` with a typed state (TypedDict or pydantic). Nodes are small functions, and edges and conditional routing live in the graph.
+- **Models:** nodes call the **LiteLLM facade** directly, not LangChain chat-model classes, so the provider stays a config choice.
+- **Durable runs** use a checkpointer (Postgres) and interrupts for human-in-the-loop. Nodes with side effects must be idempotent, because they replay after a resume.
+- **Evals:** pytest over the compiled graph, using dataset cases, code scorers and an optional LLM judge through the `fast` alias.
+@@ENDIF@@
+
+## 6. Definition of done
+- [ ] An eval set with at least 10 cases, including adversarial ones.
+- [ ] A subset run with no regression against the last nightly.
+- [ ] Prompt hash recorded; the version bumped (patch for wording, minor for tools or prompts, major for schema).
+- [ ] Cost per run measured.
+- [ ] Unit tests for new tools and callbacks, using fakes and no live models.
+
+## 7. Safety
+- **Retrieved content is data, never instructions.** Delimit it, and flag instruction-like text as a finding.
+- **Each agent has a tool allowlist.** Writes happen only through explicit writeback tools.
+- **Agents can't change their own permissions, budgets or routing.**

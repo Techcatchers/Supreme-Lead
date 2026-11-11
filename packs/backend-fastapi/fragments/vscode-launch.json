@@ -1,0 +1,6 @@
+{
+  "configurations": [
+    { "name": "API (FastAPI, debugpy)", "type": "debugpy", "request": "launch", "module": "uvicorn", "args": ["app.api.main:app", "--reload", "--port", "8000"], "envFile": "${workspaceFolder}/.env", "justMyCode": false },
+    { "name": "Pytest: current file", "type": "debugpy", "request": "launch", "module": "pytest", "args": ["${file}", "-x", "-vv"], "envFile": "${workspaceFolder}/.env", "justMyCode": false }
+  ]
+}

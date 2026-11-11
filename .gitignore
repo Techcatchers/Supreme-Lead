@@ -1,0 +1,4 @@
+# The template repo itself. base/.gitignore is what generated projects get.
+.DS_Store
+__pycache__/
+*.pyc

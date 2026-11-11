@@ -1,0 +1,20 @@
+## What and why
+<!-- 1–3 lines. Link the issue or ticket. -->
+
+## Design artifact / ADR
+<!-- The approved docs/design/... or docs/adr/... link, or "n/a". -->
+
+## Self-review (docs/SELF_REVIEW.md)
+- [ ] Scope: only what was asked
+- [ ] Own diff read in full
+- [ ] Tests added, and **run** (evidence below)
+- [ ] `make check` passes
+- [ ] Architecture rules: facades, at most 400 lines
+- [ ] UI: tokens only, axe 0, every state covered (if UI changed)
+- [ ] No secrets or personal data; logs use registered events
+- [ ] `CHANGELOG.md` updated under Unreleased
+
+## Verification evidence
+<!-- Commands and results; screenshots for UI. -->
+
+## Not done / risks / follow-ups

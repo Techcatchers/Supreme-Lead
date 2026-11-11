@@ -1,0 +1,18 @@
+  - repo: local
+    hooks:
+      - id: web-eslint
+        name: eslint --fix (web)
+        entry: bash -c 'cd web && npx eslint --fix --max-warnings=0 "${@#web/}"' --
+        language: system
+        files: ^web/.*\.(ts|tsx|js|mjs)$
+      - id: web-prettier
+        name: prettier --write (web)
+        entry: bash -c 'cd web && npx prettier --write --ignore-unknown "${@#web/}"' --
+        language: system
+        files: ^web/
+      - id: web-typecheck
+        name: tsc --noEmit (web)
+        entry: bash -c 'cd web && npm run --silent typecheck'
+        language: system
+        files: ^web/.*\.(ts|tsx)$
+        pass_filenames: false
