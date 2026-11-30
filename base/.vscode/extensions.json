@@ -1,4 +1,4 @@
 {
-  "recommendations": ["editorconfig.editorconfig", "redhat.vscode-yaml", "github.vscode-github-actions"],
+  "recommendations": ["editorconfig.editorconfig", "redhat.vscode-yaml"],
   "unwantedRecommendations": []
 }

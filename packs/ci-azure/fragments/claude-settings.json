@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Bash(az pipelines runs list *)", "Bash(az pipelines runs show *)"],
+    "ask": ["Bash(az pipelines run *)"]
+  }
+}

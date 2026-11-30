@@ -1,6 +1,6 @@
 [project]
 name = "@@PROJECT_SLUG@@"
-version = "0.1.0.dev1"
+version = "0.1.0.dev1"  # the product version, in its Python spelling (docs/guidelines/versioning.md)
 description = "@@PROJECT_DESCRIPTION@@"
 requires-python = ">=3.14,<3.15"
 dependencies = [
@@ -37,6 +37,7 @@ dev = [
   "httpx",
   "asgi-lifespan",
   "hypothesis",
+  "time-machine",
 ]
 
 [tool.fastapi]
@@ -52,7 +53,10 @@ select = [
   "E", "W", "F", "I", "N", "UP", "B", "C4", "C90", "SIM", "PL", "RUF",
   "S", "ASYNC", "DTZ", "T20", "PT", "PTH", "BLE", "ERA", "TID", "PIE", "RET",
 ]
-ignore = ["E501", "PLR2004"]
+ignore = [
+  "E501",    # the formatter owns wrapping
+  "PLR2004", # magic-value comparisons: too noisy for domain constants
+]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -78,6 +82,7 @@ typeCheckingMode = "standard"
 strict = ["app"]
 venvPath = "."
 venv = ".venv"
+reportUnnecessaryTypeIgnoreComment = "error"
 
 [tool.pytest.ini_options]
 minversion = "9.0"
@@ -88,6 +93,9 @@ markers = [
   "integration: needs PostgreSQL (make up)",
   "live: hits real external accounts; opt-in only",
 ]
+# A warning fails the test. Ignore one only for third-party code, with the reason, e.g.
+# "ignore:<message>:DeprecationWarning:<package>".
+filterwarnings = ["error"]
 
 [tool.coverage.run]
 branch = true

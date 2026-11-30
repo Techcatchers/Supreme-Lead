@@ -2,7 +2,7 @@
 name: backend-dev
 description: Backend engineer (Python 3.14, FastAPI, Pydantic v2, uv) for app/, tests/, scripts/@@IF agents@@, agents and evals@@ENDIF_INLINE@@. Use for API routes, domain logic, facades, migrations and backend tests.
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
-model: inherit
+model: opus
 color: green
 ---
 
@@ -31,4 +31,5 @@ You implement @@PROJECT_NAME@@'s backend.
 - Import a wrapped library outside its facade.
 - Silently fall back.
 - Run real work inside a request handler.
-- Commit.
+- Leave reports or run outputs in the repo: they go to `/tmp` or `../@@PROJECT_SLUG@@-notes/`.
+- Commit, tag or push.

@@ -1,9 +1,11 @@
-/* Design tokens, seeded from DESIGN.md (v0, pending approval) and the answers given at setup. Light only: there is no dark theme,
-   and nothing switches on prefers-color-scheme (docs/guidelines/frontend.md §2). */
+/* Design tokens, seeded from DESIGN.md (v0, pending approval) and the answers given at setup. The theme was decided at project
+   start (DESIGN.md): @@IF theme=light@@light only, and nothing switches on prefers-color-scheme.@@ENDIF_INLINE@@@@IF theme=dark@@dark only.@@ENDIF_INLINE@@@@IF theme=both@@light and dark: the layout's script sets data-theme from the user's choice, else the OS, before the first paint.@@ENDIF_INLINE@@ Every colour below meets
+   its contrast in its own theme (design.py's checks). */
 
 /* 1. HeroUI's base colours, set from DESIGN.md. HeroUI derives its hover and soft shades from these
    and turns them into utilities: bg-background, text-foreground, bg-surface, text-muted,
    border-border, bg-accent, text-danger, … Unlayered, so they win over HeroUI's defaults. */
+@@IF !theme=dark@@
 :root,
 [data-theme="light"] {
   color-scheme: light;
@@ -27,7 +29,45 @@
   --field-border: @@HAIRLINE@@;
   --field-border-width: 1px; /* house style: fields show a hairline (HeroUI's are borderless) */
   --radius: @@RADIUS_MD@@;
+  --border-strong: @@BORDER_STRONG@@;
+  --ink-subtle: @@INK_SUBTLE@@;
+  --accent-strong: @@ACCENT_STRONG@@;
+  --accent-tint: @@ACCENT_TINT@@;
 }
+@@ENDIF@@
+@@IF !theme=light@@
+
+@@IF theme=dark@@
+:root,
+@@ENDIF@@
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: @@DARK_BACKGROUND@@;
+  --foreground: @@DARK_INK@@;
+  --surface: @@DARK_SURFACE@@;
+  --surface-secondary: @@DARK_SURFACE_MUTED@@;
+  --muted: @@DARK_INK_MUTED@@;
+  --border: @@DARK_HAIRLINE@@;
+  --separator: @@DARK_HAIRLINE@@;
+  --accent: @@ACCENT@@;
+  --accent-foreground: @@DARK_ACCENT_FG@@;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --danger: #b91c1c;
+  --danger-foreground: #ffffff;
+  --focus: @@DARK_FOCUS@@;
+  --field-background: @@DARK_SURFACE@@;
+  --field-border: @@DARK_HAIRLINE@@;
+  --field-border-width: 1px;
+  --radius: @@RADIUS_MD@@;
+  --border-strong: @@DARK_BORDER_STRONG@@;
+  --ink-subtle: @@DARK_INK_SUBTLE@@;
+  --accent-strong: @@DARK_ACCENT_STRONG@@;
+  --accent-tint: @@DARK_ACCENT_TINT@@;
+}
+@@ENDIF@@
 
 /* 2. Our names for the same values, and the tokens HeroUI doesn't have. Tailwind v4 turns them into
    utilities: bg-canvas, text-ink, text-display, rounded-md… */
@@ -37,14 +77,13 @@
   --color-ink-muted: var(--muted);
   --color-hairline: var(--border);
   --color-surface-muted: var(--surface-secondary);
+  --color-border-strong: var(--border-strong);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-tint: var(--accent-tint);
 }
 
 @theme {
-  --color-border-strong: @@BORDER_STRONG@@;
-  --color-ink-subtle: @@INK_SUBTLE@@;
-  --color-accent-strong: @@ACCENT_STRONG@@;
-  --color-accent-tint: @@ACCENT_TINT@@;
-
   --font-sans: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
   --text-display: 1.75rem;
   --text-headline: 1.25rem;

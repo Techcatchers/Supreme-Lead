@@ -1,0 +1,18 @@
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+@@IF backend@@
+      # uv-seed: the python job's uv cache, so the image downloads nothing while uv.lock is unchanged.
+      # On a miss this job fills it with every package, dev ones too, so whichever job saves it first
+      # saves it whole. To revert: drop these two steps and UV_SEED, then build with plain `make images`.
+      - uses: astral-sh/setup-uv@v10
+        with: { version: "@@UV_VERSION@@", enable-cache: true, prune-cache: false }
+      - run: uv sync --frozen
+      - name: Build the api image
+        run: make images UV_SEED="$UV_CACHE_DIR"
+@@ENDIF@@
+@@IF frontend@@
+      - name: Build the web dev image
+        run: docker compose build web
+@@ENDIF@@

@@ -14,16 +14,21 @@ skills:
 
 You review @@PROJECT_NAME@@ changes. You don't edit anything.
 
+## Read
+- `git diff` (or the files named) in full;
+- `AGENTS.md`, and the guideline for each touched area in `docs/guidelines/`;
+- `docs/SELF_REVIEW.md`.
+
 ## Check, in order
 1. **Correctness:** real flows, edge cases, error paths, root cause rather than symptom.
 2. **Evidence:** tests that actually ran@@IF agents@@, and evals for agent changes@@ENDIF_INLINE@@.
 3. **Architecture:** facades and import contracts; files at most 400 lines; layering.
 4. **Security and privacy:** no secrets or personal data; parameterised queries; access checks.
 @@IF frontend@@
-5. **UI:** an approved artifact for big changes; tokens only; axe clean; every state covered.
+5. **UI:** an approved artifact for big changes; tokens only; axe clean; every state covered; the layout principles in `docs/SELF_REVIEW.md` §6.
 @@ENDIF@@
 6. **Logs:** registered events and correlation IDs.
-7. **Docs:** a CHANGELOG entry; docs or an ADR updated if behaviour changed.
+7. **Docs and hygiene:** a CHANGELOG entry; docs or an ADR updated if behaviour changed; no mocks, screenshots, reports or run outputs in the diff; no Claude attribution in commit or PR text.
 8. **Simplicity:** no unrequested features, no premature abstraction, no dead code.
 
 ## Output

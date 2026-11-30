@@ -6,15 +6,63 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 - tests and coverage gates;
 - git hooks;
 - VS Code settings that match the CLI;
-- CI;
+- CI on GitHub Actions or Azure Pipelines (or none yet);
 - a CHANGELOG with SemVer;
 - Docker and Terraform;
-- **`web/ui/`, the one home for shared components:** HeroUI v3 with our house style on top (`docs/guidelines/frontend.md` §3), light theme only;
+- **`web/ui/`, the one home for shared components:** HeroUI v3 with our house style on top (`docs/guidelines/frontend.md` §3), in the theme you choose;
+- **the UI style decided at the start:** theme, density, tone and app shape, written into `DESIGN.md` with the UI rules that prevent the common mistakes;
 - **a Claude Code setup:** `CLAUDE.md`, `AGENTS.md`, subagents, path rules, `DESIGN.md` (with a frontend) and the self-review.
 
+## Start a new project
+
+**You need:**
+- Python 3.14 (`python3`) and [uv](https://docs.astral.sh/uv/);
+- Node 24 (`nvm use` reads `.nvmrc`), for a frontend or the skills;
+- Docker, for `make up`;
+- git, with your `user.name` and `user.email` set (the first commit needs them);
+- Claude Code;
+- your CI's CLI: `gh` for GitHub, or `az` with the `azure-devops` extension for Azure Pipelines.
+
+**1. Create it.**
+
 ```sh
-python3 ~/project-template/init_project.py      # asks the project name first, then the stack
+python3 ~/project-template/init_project.py      # asks the project name first, then the rest
 ```
+
+It asks the questions below, shows a summary and asks you to confirm. It then:
+- writes `~/<project-name>`;
+- runs `make setup`, which installs the dependencies, the design skill and the git hooks;
+- makes the first commit on `main`. That one commit is made on `main`: everything after it arrives by PR.
+
+**2. Check it.**
+
+```sh
+cd ~/<project-name>
+make check      # lint, types, tests and coverage: green on an empty project
+make up         # the local stack; with a frontend, open http://localhost:3000
+```
+
+**3. Put it on a remote, and protect `main`.**
+- **GitHub:** run `gh repo create <owner>/<name> --private --source . --push`. Then protect `main`: changes by PR only, green CI and one review, with merge commits allowed.
+- **Azure DevOps:**
+  - Create the repo, then `git remote add origin <url> && git push -u origin main`.
+  - Create the pipeline from `azure-pipelines.yml`.
+  - Add a branch policy on `main`: changes by PR only and one review. Add build validation too, or queue each PR's run by hand (`az pipelines run --branch <branch>`).
+
+**4. Make it yours, on a branch.**
+- Run `git switch -c feature/product-brief`, or use a git worktree so the main checkout stays on `main`.
+- Fill in `PRODUCT.md`.
+- With a UI, read `DESIGN.md`: its "Decided at project start" section and the core layout principles. Then name the creative direction with the `designer`.
+- Read `docs/HANDOFF.md` for the next steps.
+- Run `claude`. `CLAUDE.md`, `AGENTS.md`, the subagents, the rules and `docs/SELF_REVIEW.md` are ready.
+
+**5. Ship the first change the way every change ships.**
+1. Update `CHANGELOG.md` under Unreleased.
+2. Commit (the hooks run) and push the branch.
+3. Raise a PR and get its CI green: queue it by hand on Azure without build validation.
+4. Merge it with a merge commit.
+
+`docs/guidelines/versioning.md` has the rest.
 
 **What it does:**
 1. Asks for the **project name**, then the stack, the **look** (for Next.js) and **git**.
@@ -35,6 +83,8 @@ After that, `cd ~/<project-name> && make check`, then `claude`.
 
 ## The questions
 
+Each question has a flag, so a run can be non-interactive (above).
+
 | Question | Options | Default |
 |---|---|---|
 | Frontend | `nextjs`: a Next.js 16 **static export** (React 19, Tailwind 4, HeroUI v3, light theme) · `none` · `other` | `nextjs` |
@@ -44,6 +94,7 @@ After that, `cd ~/<project-name> && make check`, then `claude`.
 | Cloud | `aws` · `gcp` · `azure` · `none` · `other` (the next table shows what each creates) | `aws` |
 | IaC (if there's a cloud) | `terraform` · `none` · `other` | `terraform` |
 | Docker | `yes`: an API image, and compose for local dev with `next dev` · `no`. It's forced on with Terraform. | `yes` |
+| CI | `github` (GitHub Actions) · `azure` (Azure Pipelines) · `none`. Only the chosen provider's files are generated. Both pin uv, restore its download cache, and build the API image from it. | `github` |
 
 **The look (Next.js only)** goes into `web/design-system/tokens.css`, `DESIGN.md`, the layout's font and `ATTRIBUTIONS.md`:
 
@@ -54,15 +105,24 @@ After that, `cd ~/<project-name> && make check`, then `claude`.
 | Corners | `soft` (0.5rem) · `sharp` (0.25rem) · `round` (0.75rem) | `soft` |
 | Font | `geist` · `inter` · `manrope` · `dm-sans` (all SIL OFL, variable) | `geist` |
 
+**The UI style (any UI)** goes into `DESIGN.md`'s "Decided at project start" section and the frontend rules, and the theme into the tokens:
+
+| Question | Options | Default |
+|---|---|---|
+| Theme | `light` · `dark` · `both` (a toggle in `web/ui/`; the user's choice, else the OS, set before the first paint) | `light` |
+| Density | `comfortable` (roomier rows and controls) · `compact` (data-heavy screens) | `comfortable` |
+| Tone | `quiet` (one emphasis per row, muted chips) · `expressive` (bolder colour and type, more motion) | `quiet` |
+| App shape | `app` (tables, forms, dashboards: adds the row-alignment e2e) · `site` (pages and reading) | `app` |
+
 `design.py` derives the rest:
 - the accent's hover shade and tint;
 - the text colour on the accent (4.5:1);
 - a focus ring of at least 3:1;
 - neutral shades nudged until text reaches 4.5:1 and borders 3:1 on every surface.
 
-The theme is always light.
+A dark theme takes each palette's dark end, under the same guarantees: text at least 4.5:1, and borders and the focus ring at least 3:1, on every dark surface. `--selftest` checks both themes for every palette and accent.
 
-It then asks for the region, the cloud account, the GitHub repo, the env-var prefix and **git**:
+It then asks for the region, the cloud account, the GitHub repo (with GitHub CI), the env-var prefix and **git**:
 - `commit` (default): `git init`, then a first commit after setup;
 - `init`: `git init` only;
 - `none`.
@@ -129,10 +189,12 @@ The subagents preload these skills:
 ```
 base/                     always copied (docs, Claude setup, Makefile, hooks, CI, VS Code)
 packs/<pack>/files/       copied when the pack is chosen
-packs/<pack>/when-<flag>/ copied only when another choice is also set (e.g. docker/when-backend)
+packs/<pack>/when-<flag>/ copied only when another choice is also set (docker/when-backend,
+                          frontend-nextjs/when-theme=both, when-shape=app, agents-common/when-ci=github)
 packs/<pack>/fragments/   merged into base files:
                             gitignore, env.example          → appended
-                            precommit.yaml, ci-jobs.yaml    → inserted at "# @@PRECOMMIT_REPOS@@" / "# @@CI_JOBS@@"
+                            precommit.yaml                  → inserted at "# @@PRECOMMIT_REPOS@@"
+                            ci-github.yaml, ci-azure.yaml   → the chosen provider's, inserted at "# @@CI_JOBS@@"
                             vscode-*.json, claude-settings.json → deep-merged
 ```
 
@@ -144,6 +206,7 @@ packs/<pack>/fragments/   merged into base files:
 | Agents | `agents-common`: LiteLLM, `config/models.yaml` and evals. ADK or LangGraph is chosen by flags in `pyproject.toml` and the agent guideline. |
 | Design | `design-impeccable` |
 | Containers | `docker` |
+| CI | `ci-github`, `ci-azure` |
 | Infrastructure | `iac-terraform`, then `iac-terraform-aws`, `-gcp` or `-azure` |
 
 **Make targets:** each pack adds a `make/<pack>.mk` that appends to `SETUP`, `LINT`, `FMT`, `TYPECHECK` and `TEST`.
@@ -156,7 +219,7 @@ packs/<pack>/fragments/   merged into base files:
 | `@@IF flag@@` … `@@ENDIF@@` | A block on its own lines. It can be nested. |
 | `@@IF flag@@…@@ENDIF_INLINE@@` | Inline, on one line only. |
 
-Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`), plus `docker`. A leading `!` negates one.
+Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci=azure`), plus `docker`, `ui` (any frontend) and the style (`theme=both`, `density=compact`, `tone=quiet`, `shape=app`). A leading `!` negates one. Inline markup can't nest: write two inline blocks side by side instead.
 
 ## Adding a pack
 
@@ -166,7 +229,7 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`), pl
    - formatter, linter, type checker and tests;
    - the 400-line cap;
    - facades;
-   - a pre-commit hook and a CI job;
+   - a pre-commit hook, and a CI job for each provider (`fragments/ci-github.yaml` and `ci-azure.yaml`);
    - VS Code settings;
    - a `.claude/rules/` file and a `docs/guidelines/` page;
    - `make/<pack>.mk`.
@@ -175,7 +238,16 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`), pl
 4. Add a combination to `selftest()`, run `--selftest`, then generate a real project and run `make check` (and `make tf-validate` where it applies).
 5. Add a CHANGELOG entry.
 
-## What was validated (8 Nov 2026)
+## What was validated
+
+**30 Nov 2026 (0.2.0-dev.1):**
+- **`--selftest`:** every line passes. The combinations cover each CI choice, and the style as light with a data app, both themes with compact density, and dark with an expressive tone on a content site. Contrast is checked in both themes for every palette and the hard accents.
+- **One render per CI choice:** only that provider's files appear, and every YAML file parses.
+- **A full-stack render passed every gate,** and its API image built.
+- **The `uv-seed` build** installed 88 packages offline from a seeded cache. Proving it on a CI runner is still open.
+- **A both-themes render:** lint, Prettier, types, the unit tests (the toggle's included) and the static build all pass.
+
+**8 Nov 2026:**
 
 - **`--selftest`:** all 6 combinations pass, with agent frontmatter checked. It also contrast-checks every palette against hard accents (amber, lime, black, white).
 - **Terraform:** `fmt -check` and `validate` pass for 9 combinations: AWS, GCP and Azure, each full, site-only and API-only.

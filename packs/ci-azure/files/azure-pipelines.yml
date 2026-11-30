@@ -1,0 +1,65 @@
+# CI on Azure Pipelines.
+#
+# Protect `main` in Azure Repos (Project settings > Repositories > Policies, on `main`): require
+# a minimum number of reviewers, and add a build-validation policy that runs this pipeline.
+# Changes then arrive only by PR, and a PR merges only when this is green.
+# Azure Repos ignores a `pr:` trigger, so without that policy a PR runs no CI: queue its branch by
+# hand (`az pipelines run --name <pipeline> --branch <branch>`) and wait for green before calling
+# it ready. A run queued on a branch compares it with `main`.
+trigger:
+  batch: true
+  branches: { include: [main] }
+
+pool: { vmImage: ubuntu-24.04 }
+@@IF backend@@
+
+variables:
+  UV_VERSION: "@@UV_VERSION@@" # pinned@@IF docker@@: bump it with docker/api.Dockerfile's@@ENDIF_INLINE@@
+  UV_CACHE_DIR: $(Pipeline.Workspace)/.uv-cache # restored by Cache@2, so most runs download nothing
+  UV_HTTP_TIMEOUT: 120 # uv's 30 s default times out on hosted agents now and then
+@@ENDIF@@
+
+# Two shortcuts keep PRs fast; `main` always runs every job:
+# - a docs-only change (only docs/ or .md files) runs only the CHANGELOG check;
+# - images build only when a Dockerfile, the Makefile or a dependency file changes.
+jobs:
+  - job: changes
+    displayName: What changed (decides which jobs run)
+    steps:
+      - checkout: self
+        fetchDepth: 0
+      - bash: |
+          set -euo pipefail
+          if [ "$BUILD_REASON" = "PullRequest" ]; then base="origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}"
+          elif [ "$BUILD_SOURCEBRANCH" = "refs/heads/main" ]; then base=""
+          else base="origin/main"; fi
+          code=true; images=true
+          if [ -n "$base" ]; then
+            changed=$(git diff --name-only "$base"...HEAD)
+            echo "$changed"
+            code_files=$(echo "$changed" | grep -vE '^docs/|\.md$' || true)
+            [ -n "$code_files" ] || code=false
+            # no grep -q: it can exit before echo finishes, and pipefail then reads that as no match
+            echo "$code_files" | grep -E '(^|/)Dockerfile$|\.Dockerfile$|^docker/|(^|/)\.dockerignore$|^docker-compose\.ya?ml$|(^|/)pyproject\.toml$|^uv\.lock$|(^|/)package(-lock)?\.json$|^Makefile$|^make/' >/dev/null || images=false
+          fi
+          echo "code=$code images=$images"
+          echo "##vso[task.setvariable variable=code;isOutput=true]$code"
+          echo "##vso[task.setvariable variable=images;isOutput=true]$images"
+        name: detect
+        displayName: Compare with the target branch
+
+  - job: changelog
+    displayName: CHANGELOG.md updated when code changes
+    condition: ne(variables['Build.SourceBranch'], 'refs/heads/main')
+    steps:
+      - checkout: self
+        fetchDepth: 0
+      - bash: |
+          set -euo pipefail
+          target="${SYSTEM_PULLREQUEST_TARGETBRANCH:-refs/heads/main}"
+          changed=$(git diff --name-only "origin/${target#refs/heads/}"...HEAD)
+          if [ -n "$(echo "$changed" | grep -vE '^(docs/|CHANGELOG\.md$)' || true)" ] && ! echo "$changed" | grep -x 'CHANGELOG.md' >/dev/null; then
+            echo "##vso[task.logissue type=error]Code changed but CHANGELOG.md has no entry under Unreleased"; exit 1
+          fi
+        displayName: Check CHANGELOG.md has an entry
+# @@CI_JOBS@@

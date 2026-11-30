@@ -46,25 +46,72 @@ def check_output(out: Path, packs: list[str]) -> list[str]:
         for mk in (ip.HERE / "packs" / pack / "files" / "make").glob("*.mk"):
             if not (out / "make" / mk.name).exists():
                 problems.append(f"missing make/{mk.name}")
+    return problems + check_ci(out, packs) + check_style(out)
+
+
+def check_style(out: Path) -> list[str]:
+    """The theme's tokens, layout and toggle, and the shape's e2e, match the style chosen at start."""
+    ans = json.loads((out / ".template.json").read_text())["answers"]
+    if ans["frontend"] != "nextjs":
+        return []
+    web = out / "web"
+    tokens = (web / "design-system" / "tokens.css").read_text(encoding="utf-8")
+    layout = (web / "app" / "layout.tsx").read_text(encoding="utf-8")
+    theme, problems = ans["theme"], []
+    if ('[data-theme="dark"]' in tokens) != (theme != "light"):
+        problems.append(f"tokens.css dark block wrong for theme={theme}")
+    if ('[data-theme="light"]' in tokens) != (theme != "dark"):
+        problems.append(f"tokens.css light block wrong for theme={theme}")
+    if ('strategy="beforeInteractive"' in layout) != (theme == "both") or (web / "ui" / "theme-toggle.tsx").exists() != (theme == "both"):
+        problems.append(f"theme script or toggle wrong for theme={theme}")
+    if theme != "both" and f'data-theme="{theme}"' not in layout:
+        problems.append(f"layout's data-theme isn't {theme}")
+    if (web / "e2e" / "rows.spec.ts").exists() != (ans["shape"] == "app"):
+        problems.append(f"the row-alignment e2e wrong for shape={ans['shape']}")
+    return problems
+
+
+def check_ci(out: Path, packs: list[str]) -> list[str]:
+    """Only the chosen provider's files exist, and each pack's jobs were merged into its pipeline."""
+    ci = json.loads((out / ".template.json").read_text())["answers"]["ci"]
+    roots = {"github": [".github"], "azure": ["azure-pipelines.yml", ".azuredevops"]}
+    problems = [f"{root} present with ci={ci}" for provider, paths in roots.items() if provider != ci for root in paths if (out / root).exists()]
+    if ci not in ip.CI_FILES:
+        return problems
+    if not (out / ip.CI_FILES[ci]).exists():
+        return [*problems, f"missing {ip.CI_FILES[ci]}"]
+    pipeline = (out / ip.CI_FILES[ci]).read_text(encoding="utf-8")
+    for pack in packs:
+        frag = ip.HERE / "packs" / pack / "fragments" / f"ci-{ci}.yaml"
+        first = frag.read_text(encoding="utf-8").strip().splitlines()[0] if frag.exists() else ""
+        if first and first not in pipeline:
+            problems.append(f"{pack}'s CI job missing from {ip.CI_FILES[ci]}")
     return problems
 
 
 def run() -> int:
     base = {"name": "Self Test", "description": "Template self-test.", "github_repo": "acme/self-test", "env_prefix": "ST_",
             "region": "", "cloud_account": "", "git": "none",
-            "accent": design.DEFAULT_ACCENT, "neutral": "zinc", "corners": "soft", "font": "geist"}
+            "accent": design.DEFAULT_ACCENT, "neutral": "zinc", "corners": "soft", "font": "geist",
+            "theme": "light", "density": "comfortable", "tone": "quiet", "shape": "app"}
     combos = [
-        {"frontend": "nextjs", "backend": "fastapi", "agents": "adk", "design": "impeccable", "cloud": "aws", "iac": "terraform", "docker": "yes", "region": "us-east-1"},
-        {"frontend": "nextjs", "backend": "fastapi", "agents": "langgraph", "design": "none", "cloud": "gcp", "iac": "terraform", "docker": "yes", "region": "us-central1"},
+        {"frontend": "nextjs", "backend": "fastapi", "agents": "adk", "design": "impeccable", "cloud": "aws", "iac": "terraform", "docker": "yes", "region": "us-east-1", "ci": "github"},
+        {"frontend": "nextjs", "backend": "fastapi", "agents": "langgraph", "design": "none", "cloud": "gcp", "iac": "terraform", "docker": "yes", "region": "us-central1", "ci": "azure",
+         "theme": "both", "density": "compact"},
         {"frontend": "nextjs", "backend": "none", "agents": "none", "design": "impeccable", "cloud": "azure", "iac": "terraform", "docker": "yes", "region": "eastus",
-         "accent": "#f59e0b", "neutral": "stone", "corners": "sharp", "font": "dm-sans"},
-        {"frontend": "none", "backend": "fastapi", "agents": "none", "design": "none", "cloud": "none", "iac": "none", "docker": "yes"},
-        {"frontend": "none", "backend": "none", "agents": "none", "design": "none", "cloud": "none", "iac": "none", "docker": "no"},
+         "accent": "#f59e0b", "neutral": "stone", "corners": "sharp", "font": "dm-sans", "ci": "azure",
+         "theme": "dark", "tone": "expressive", "shape": "site"},
+        {"frontend": "none", "backend": "fastapi", "agents": "none", "design": "none", "cloud": "none", "iac": "none", "docker": "yes", "ci": "none"},
+        {"frontend": "none", "backend": "none", "agents": "none", "design": "none", "cloud": "none", "iac": "none", "docker": "no", "ci": "azure"},
         {"frontend": "other", "frontend_other": "Vite", "backend": "other", "backend_other": "Django", "agents": "none", "design": "none",
-         "cloud": "other", "cloud_other": "Fly.io", "iac": "other", "iac_other": "Pulumi", "docker": "yes"},
+         "cloud": "other", "cloud_other": "Fly.io", "iac": "other", "iac_other": "Pulumi", "docker": "yes", "ci": "github"},
     ]
     failures = len(contrast := design.selfcheck())
     print(f"[{'ok' if not contrast else 'FAIL'}] design contrast: every palette x accent{''.join(chr(10) + '      - ' + c for c in contrast)}")
+    lone = sorted({f.parent.parent.name for f in (ip.HERE / "packs").glob("*/fragments/ci-*.yaml")
+                   if any(not (f.parent / f"ci-{p}.yaml").exists() for p in ip.CI_FILES)})
+    failures += bool(lone)
+    print(f"[{'ok' if not lone else 'FAIL'}] CI jobs: every pack writes one per provider{''.join(chr(10) + '      - ' + p for p in lone)}")
     with tempfile.TemporaryDirectory() as tmp:
         for i, combo in enumerate(combos, 1):
             ans = {**base, **combo, "out": f"{tmp}/p{i}"}

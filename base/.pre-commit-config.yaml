@@ -7,6 +7,8 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
+      - id: no-commit-to-branch  # work on feature/* or bugfix/* (docs/guidelines/versioning.md); the setup commit skips it
+        args: [--branch, main]
       - id: trailing-whitespace
       - id: end-of-file-fixer
       - id: mixed-line-ending

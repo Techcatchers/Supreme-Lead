@@ -2,7 +2,7 @@
 <!-- 1–3 lines. Link the issue or ticket. -->
 
 ## Design artifact / ADR
-<!-- The approved docs/design/... or docs/adr/... link, or "n/a". -->
+<!-- The approved design's folder name (kept outside the repo, in ../@@PROJECT_SLUG@@-notes/design/), the docs/adr/... link, or "n/a". -->
 
 ## Self-review (docs/SELF_REVIEW.md)
 - [ ] Scope: only what was asked
@@ -13,6 +13,7 @@
 - [ ] UI: tokens only, axe 0, every state covered (if UI changed)
 - [ ] No secrets or personal data; logs use registered events
 - [ ] `CHANGELOG.md` updated under Unreleased
+- [ ] No Claude attribution: no `Co-Authored-By`, no "Generated with Claude Code", no session links
 
 ## Verification evidence
 <!-- Commands and results; screenshots for UI. -->

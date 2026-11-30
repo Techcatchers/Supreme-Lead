@@ -14,3 +14,6 @@ make check     # lint + typecheck + tests (what CI runs)
 - Guidelines: `docs/guidelines/`
 - Claude Code setup: `CLAUDE.md` and `docs/guidelines/claude-code-setup.md`
 - Changes: `CHANGELOG.md`
+
+## Contributing
+Work on a `feature/*` or `bugfix/*` branch and raise a PR to `main`; never push to `main`. Go through `docs/SELF_REVIEW.md` before you hand over. Branches, commits and merges: `docs/guidelines/versioning.md`.

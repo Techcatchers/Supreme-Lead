@@ -35,6 +35,24 @@
 5. **Logs use the structured schema** with registered events. No `print` or `console`. Never log secrets or personal data.
 6. **No silent fallbacks.** Bad config fails at boot.
 7. **Tests ship with the code.**@@IF agents@@ Agent changes ship with their eval set.@@ENDIF_INLINE@@
-8. **Never commit, tag or push without the user's explicit approval.** Use Conventional Commits, with no `Co-Authored-By` trailer.
-9. **Every change gets a `CHANGELOG.md` entry under Unreleased.** Versions follow Semantic Versioning: dev → beta → rc → 1.0.0.
-10. **Leave it tidy.** `make check` must pass, and the self-review must be done before every handover.
+8. **Never commit, tag or push without the user's explicit approval.** Propose the message and scope, then wait. Use Conventional Commits.
+9. **No Claude attribution anywhere:** no `Co-Authored-By` trailer, no "Generated with Claude Code" line and no session links, in commits or PRs.
+10. **Every change gets a `CHANGELOG.md` entry under Unreleased.** Versions follow Semantic Versioning: dev → beta → rc → 1.0.0.
+11. **Working material stays out of the repo.** Mocks, screenshots, reports and run outputs go in `../@@PROJECT_SLUG@@-notes/`, and scripts write to `/tmp` by default.
+12. **Leave it tidy.** `make check` must pass, and the self-review must be done before every handover. It ends with its handover message.
+
+## Git
+The details are in `docs/guidelines/versioning.md`.
+- **Never push to `main`.** Work on a `feature/<scope>-<slug>` or `bugfix/<scope>-<slug>` branch and raise a PR to `main`. The user merges it, with a normal merge commit: never squash or rebase.
+- **The main checkout stays on `main`.** Branch work happens in a git worktree.
+- **Never delete a branch,** local or remote.
+- **No bare `git stash`.** Use a tagged stash (`git stash push -m "<topic>"`) or a WIP commit on your branch.
+- **After committing,** check with `git log -1` that the commit landed before you push.
+@@IF ci@@- **A PR is ready only when its CI is green.** If CI doesn't run on PR branches by itself, queue the run on the branch and report its result.@@ENDIF_INLINE@@@@IF !ci@@- **A PR is ready only when `make check` passes.** There's no CI yet: say so in the PR.@@ENDIF_INLINE@@
+
+## Docs that must stay true
+Update these in the same change that makes them wrong:
+- `README.md` and `docs/HANDOFF.md` (the state, and the next steps in order);
+- `CHANGELOG.md`;
+- `docs/guidelines/` and `docs/adr/`, when a rule or a decision changes;
+- `PRODUCT.md`@@IF ui@@ and `DESIGN.md`@@ENDIF_INLINE@@.

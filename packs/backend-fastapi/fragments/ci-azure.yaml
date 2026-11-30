@@ -1,0 +1,24 @@
+  - job: python
+    displayName: python (lint, types, contracts, unit tests)
+    dependsOn: changes
+    condition: and(succeeded(), eq(dependencies.changes.outputs['detect.code'], 'true'))
+    steps:
+      - bash: curl -LsSf https://astral.sh/uv/$(UV_VERSION)/install.sh | sh && echo "##vso[task.prependpath]$HOME/.local/bin"
+        displayName: Install uv
+      - task: Cache@2
+        displayName: Restore the uv download cache
+        inputs: { key: 'uv | "$(Agent.OS)" | uv.lock', path: $(UV_CACHE_DIR) }
+      - bash: uv sync --frozen
+        displayName: Install Python dependencies
+      - bash: uv run ruff check .
+        displayName: Lint (ruff)
+      - bash: uv run ruff format --check .
+        displayName: Format check (ruff format)
+      - bash: uv run pyright
+        displayName: Type check (pyright)
+      - bash: uv run lint-imports
+        displayName: Import contracts
+      - bash: uv run python scripts/check_py_module_length.py
+        displayName: Modules at 400 lines or fewer
+      - bash: uv run pytest --cov --cov-report=xml
+        displayName: Unit tests with coverage

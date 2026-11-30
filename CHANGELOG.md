@@ -4,7 +4,27 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.2.0-dev.1] - 2026-11-30
+
+What a real project learned in its first weeks, written for any project: nothing from that project itself.
+
 ### Added
+- **CI is a choice:** `github` (GitHub Actions, the default), `azure` (Azure Pipelines) or `none` (`--ci`). The `ci-github` and `ci-azure` packs hold each provider's pipeline and PR template, and each pack writes its CI job once per provider (`fragments/ci-github.yaml`, `ci-azure.yaml`), so only the chosen provider's files are generated. Azure Pipelines skips the code jobs on a docs-only change and builds images only when a Dockerfile, the Makefile or a dependency file changes; PR runs are queued by hand where there's no build-validation policy. Both pin uv (`UV_VERSION`), restore uv's download cache in the python job, and build the API image from that cache (`make images UV_SEED=dir`, the Dockerfile's `uv-seed` context), so an image build downloads nothing while `uv.lock` is unchanged.
+- **The UI style is decided at project start:** four questions after the look (`--theme`, `--density`, `--tone`, `--shape`), and `DESIGN.md`'s "Decided at project start" section follows them.
+  - **Theme:** `light` (the default), `dark`, or `both`. Dark tokens come from each palette's dark end, with the same contrast guarantees as the light ones, checked by `--selftest` for every palette and accent. `both` sets the theme before the first paint (the user's choice, else the OS), adds `web/ui/theme-toggle.tsx` with its test, and runs the e2e screenshots in each theme.
+  - **Density** (`comfortable`, `compact`), **tone** (`quiet`, `expressive`) and **app shape** (`app`, `site`): what each means for layout and components is in `DESIGN.md` and the frontend guideline; a data app gets the row-alignment e2e.
+- **UI rules that prevent the common mistakes:** the core layout principles in `DESIGN.md`; a big UI change needs an approved design artifact first, kept outside the repo, with its link before any question; screenshots at 1440, 880 and 390, checked for overlap, overflow, stray wraps and sideways scroll at 390; zero axe violations; a skeleton, an error state and an empty state for every view; no "…" in labels; pickers as floating popovers; relative times, exact on hover. `web/e2e/fixtures/shots.ts` runs a page at the three widths and in each theme with axe.
+- **Working rules:**
+  - commits, pushes and tags always need the user's approval, with no Claude attribution;
+  - `feature/*` and `bugfix/*` branches, worked in git worktrees so the main checkout stays on `main`;
+  - PRs merged with merge commits, never squash or rebase; branches are never deleted;
+  - a commit is checked with `git log -1`, and `git stash` is used only tagged;
+  - a PR is ready when its CI is green, queued by hand where the provider doesn't run it;
+  - working material (mocks, screenshots, run outputs) lives in `../<slug>-notes/`, never in git;
+  - every subagent names its model (Opus at most, never `inherit` or Fable), and a stalled run is stopped early.
+  
+  `.claude/settings.json` denies a push to `main`, branch deletes and a bare `git stash`; pre-commit's `no-commit-to-branch` refuses a commit on `main` (the setup commit skips it).
+- **Backend and ops:** integration tests use Redis db 9 while a compose worker runs; compose's subnet is pinned and `make up` removes orphans; compose doesn't mount `config/`, so a config change needs a rebuild; a test flaky twice is quarantined with a note; `time-machine` for time and pyright's unnecessary-ignore check.
 - **Design questions for Next.js projects:** accent colour (`#rrggbb`), neutral palette, corners and font. They become `tokens.css`, the `DESIGN.md` seed, the layout's `next/font` import and `ATTRIBUTIONS.md`. `design.py` derives the rest:
   - the hover shade and tint;
   - the text colour on the accent;
@@ -13,6 +33,10 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 - **Git choice:** `commit` (default) makes a first setup commit after `make setup`, with the hooks running on it; `init` runs `git init` only; `none`. Flag: `--git`.
 
 ### Changed
+- **`AGENTS.md`, `CLAUDE.md`, `docs/SELF_REVIEW.md`, `docs/HANDOFF.md` and the guidelines** carry the rules above. The self-review lists its steps and ends with a fuller handover message.
+- **The GitHub workflow and PR template moved from `base/` into `ci-github`.** The evals' nightly workflow comes only with `ci=github`, and the GitHub repo is asked only then.
+- **Impeccable's own subagents are set to `model: opus`** after it installs.
+- **The design gate keeps artifacts outside the repo:** `docs/design/` is gitignored.
 - **The project name is asked first.** Projects are created in `~/<project-name>` after a confirmation, and `make setup` then runs (`--no-setup` skips it).
 - **The Next.js site is a static export** (`web/out/`), served by the cloud's CDN:
   - AWS: S3 + CloudFront;
@@ -44,6 +68,9 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 - **Every project with a UI** (Next.js or `other`) gets `DESIGN.md`, `docs/design/` and the `designer` subagent, from a new `design-system` pack. A new `ui` flag drives this. The look questions are asked for any UI.
 - **The README and the Claude setup guide** list what every project contains and the subagents by project type. They explain why `CLAUDE.md`, `AGENTS.md`, `DESIGN.md` and `PRODUCT.md` sit at the root, and that `.claude/` is committed apart from its personal and generated pieces.
+
+### Removed
+- **"Require linear history"** from the branch protection advice: it forbids merge commits.
 
 ### Fixed
 - The Azure Front Door header rule uses azurerm 5.x `modify_response_header`.
