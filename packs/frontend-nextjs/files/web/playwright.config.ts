@@ -10,7 +10,7 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
-    colorScheme: "light",
+    colorScheme: "@@IF theme=dark@@dark@@ENDIF_INLINE@@@@IF !theme=dark@@light@@ENDIF_INLINE@@", // e2e/fixtures/shots.ts runs each theme the project has
     viewport: { width: 1440, height: 900 },
   },
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },

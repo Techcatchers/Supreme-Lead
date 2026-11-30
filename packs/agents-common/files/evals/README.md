@@ -3,7 +3,7 @@
 **No agent change merges without its eval set** (`docs/guidelines/agent-engineering.md`).
 
 - **Datasets:** `evals/datasets/<eval>.jsonl` (versioned). Ground truth comes before metrics.
-- **Harness:** `evals/test_<eval>.py`, run by `make eval` and nightly by `.github/workflows/evals.yml`.
+- **Harness:** `evals/test_<eval>.py`, run by `make eval`@@IF ci=github@@ and nightly by `.github/workflows/evals.yml`@@ENDIF_INLINE@@.
 @@IF agents=adk@@
   - It uses ADK's `AgentEvaluator.evaluate()` with eval sets (`.evalset.json`), custom metrics for the domain scores, and user simulation (`ConversationScenario`) for multi-turn cases.
 @@ENDIF@@

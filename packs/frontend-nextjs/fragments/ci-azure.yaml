@@ -1,0 +1,19 @@
+  - job: web
+    displayName: web (lint, types, tests, static build)
+    dependsOn: changes
+    condition: and(succeeded(), eq(dependencies.changes.outputs['detect.code'], 'true'))
+    steps:
+      - bash: echo "##vso[task.setvariable variable=NODE_VERSION]$(cat .nvmrc)"
+        displayName: Read the Node version from .nvmrc
+      - task: UseNode@1
+        displayName: Install Node
+        inputs: { version: $(NODE_VERSION).x }
+      - bash: npm ci
+        displayName: Install web dependencies
+        workingDirectory: web
+      - bash: npm run check
+        displayName: Lint, types and unit tests (npm run check)
+        workingDirectory: web
+      - bash: npm run build
+        displayName: Static export build
+        workingDirectory: web

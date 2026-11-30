@@ -1,0 +1,23 @@
+  - job: images
+    displayName: images (build the Docker images)
+    dependsOn: changes
+    condition: and(succeeded(), eq(dependencies.changes.outputs['detect.images'], 'true'))
+    steps:
+@@IF backend@@
+      # uv-seed: the python job's uv cache, so the image downloads nothing while uv.lock is unchanged.
+      # On a miss this job fills it with every package, dev ones too, so whichever job saves it first
+      # saves it whole. To revert: drop these three steps and UV_SEED, then build with plain `make images`.
+      - bash: curl -LsSf https://astral.sh/uv/$(UV_VERSION)/install.sh | sh && echo "##vso[task.prependpath]$HOME/.local/bin"
+        displayName: Install uv
+      - task: Cache@2
+        displayName: Restore the uv download cache
+        inputs: { key: 'uv | "$(Agent.OS)" | uv.lock', path: $(UV_CACHE_DIR) }
+      - bash: uv sync --frozen
+        displayName: Fill the uv download cache (downloads only on a miss)
+      - bash: make images UV_SEED=$(UV_CACHE_DIR)
+        displayName: Build the api image
+@@ENDIF@@
+@@IF frontend@@
+      - bash: docker compose build web
+        displayName: Build the web dev image
+@@ENDIF@@

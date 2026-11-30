@@ -14,6 +14,10 @@ The facts here were checked against code.claude.com on 7 Nov 2026.
 | `.claude/agents/` | Team subagents (below) | Yes |
 | `.claude/rules/` | Must-follow rules that load only when matching paths are touched | Yes |
 | `.claude/skills/` · `skills-lock.json` | Only third-party skills that aren't installed globally (below). No project-authored skills: guidance lives in rules and guidelines. | Yes (Impeccable: no) |
+@@IF design@@
+| `.claude/agents/impeccable-*.md` | Impeccable's own subagents, written by its installer on `make setup` | No |
+@@ENDIF@@
+| `../@@PROJECT_SLUG@@-notes/` | Working material, outside the repo: design artifacts and their screenshots (`design/`), reports and run outputs | No |
 
 **Why these files sit at the root.** Claude Code also accepts `.claude/CLAUDE.md`. But other tools expect their files at the root:
 - other coding agents read `AGENTS.md` there;
@@ -27,24 +31,33 @@ So `CLAUDE.md` stays beside them, and `@AGENTS.md` resolves without a path.
 - Impeccable's local install (when chosen).
 
 ## Subagents
-| Agent | Use for |
-|---|---|
-| `architect` | ADRs for cross-cutting changes. Edits `docs/` only. |
+| Agent | Model | Use for |
+|---|---|---|
+| `architect` | opus | ADRs for cross-cutting changes. Edits `docs/` only. |
 @@IF ui@@
-| `designer` | HTML design artifacts for the design gate; maintaining `DESIGN.md` and `PRODUCT.md` |
+| `designer` | opus | HTML design artifacts for the design gate; maintaining `DESIGN.md` and `PRODUCT.md` |
 @@ENDIF@@
 @@IF frontend@@
-| `ui-dev` | `web/`, built from approved designs |
+| `ui-dev` | opus | `web/`, built from approved designs |
 @@ENDIF@@
 @@IF backend@@
-| `backend-dev` | `app/`, tests and migrations@@IF agents@@, agents and evals@@ENDIF_INLINE@@ |
+| `backend-dev` | opus | `app/`, tests and migrations@@IF agents@@, agents and evals@@ENDIF_INLINE@@ |
 @@ENDIF@@
-| `qa-tester` | Tests and defect reports. Edits tests only. |
-| `code-reviewer` | Read-only, ranked findings before every handover |
+| `qa-tester` | sonnet | Tests and defect reports. Edits tests only. |
+| `code-reviewer` | opus | Read-only, ranked findings before every handover |
+
+**Models:**
+- **Every agent names its model:** Opus for architecture, design, building and review; Sonnet for routine testing. Opus is the strongest any subagent uses.
+- **Never `inherit`,** so a session on another model can't pass it down. **Never Fable.** The same goes for the `model` of an Agent call.
+@@IF design@@
+- Impeccable's installer writes its own agents; check each names `opus` or `sonnet` after `make setup`.
+@@ENDIF@@
 
 **Maintaining agents:**
-- Descriptions decide automatic delegation, so keep them specific.
-- Agent files are code: change them through a PR with a CHANGELOG entry.
+- **Descriptions decide automatic delegation,** so keep them specific, starting with "Use proactively…" where that fits.
+- **Agent files are code:** change them through a PR with a CHANGELOG entry.
+- **Add a new agent only** when an existing one can't cover a recurring job.
+- **Check that every skill an agent preloads exists,** after Day 0 and after every upgrade.
 
 ## Skills
 The project has **no skills of its own**. Rules say what must hold; guidelines say how and why. Two third-party skills are required, and Impeccable comes with the design choice. Each one is used from your global install (`~/.claude/skills/`) when it's there; otherwise the project has its own copy.
@@ -64,11 +77,31 @@ The project has **no skills of its own**. Rules say what must hold; guidelines s
 |---|---|
 | **Allow** | Read-only and check commands |
 | **Ask** | Commits, tags and pushes; resets and rebases; dependency changes@@IF iac@@; `terraform apply` and `destroy`@@ENDIF_INLINE@@ |
-| **Deny** | `.env` files, `~/.ssh`, force pushes |
+| **Deny** | `.env` files, `~/.ssh`; force pushes, pushes to `main`, deleting a branch (local or remote), a bare `git stash` |
 
-**Don't widen** the allow list without a PR that explains why.
+**Don't widen** the allow list to writes or networked commands without a PR that explains why.
+
+## Hooks
+| Hook | Runs |
+|---|---|
+@@IF design@@
+| Impeccable's design detector (`.claude/settings.json`) | At session start; after each Edit or Write to a UI file (5 s); at the end of each turn, a deeper pass (30 s) |
+@@ENDIF@@
+| Git hooks (pre-commit) | Not Claude hooks: they run on commit and push for everyone |
+
+**Before adding a Claude hook:** it must be fast (under 5 s per edit) and deterministic, it must not write to an external system, and it needs a PR.
+
+## Workflow
+**The flow:** architect (ADR)@@IF ui@@ → designer (artifact, then **the user approves**)@@ENDIF_INLINE@@ → the developers → `qa-tester` → `code-reviewer` → `docs/SELF_REVIEW.md` → the handover → **the user approves** → commit on the branch, push it and raise a PR to `main` → CI green → **the user merges**. The git steps are in `versioning.md`.
+
+@@IF ui@@
+- **Design questions come after the link.** When an artifact is ready, put its full `file://` link at the top of the message, then the options, then the questions. Never open a question prompt before the user has the link: it hides the conversation.
+@@ENDIF@@
+- **Working material stays out of git.** Brief every agent that makes mocks, screenshots, reports or run outputs to write them to `../@@PROJECT_SLUG@@-notes/` or `/tmp`. Refer to a design by its name, never by a path in the repo.
+- **Stop a stalled run early.** An agent, a test loop or a long job that spins, repeats the same failure, or makes calls with no new signal gets stopped and retried with a tighter scope. For example, stop a research agent that has made more than 5 calls without converging.
 
 ## Keeping it healthy
 - **One source per fact.** Rules say *what must hold*; guidelines say *how* and *why*. Link instead of copying.
+- **Review `.claude/` changes in PRs** like code.
 - **`CLAUDE.md` stays under 200 lines.**
 - **Memory holds user preferences.** Facts and decisions live in the repo.

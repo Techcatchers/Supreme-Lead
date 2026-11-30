@@ -1,4 +1,8 @@
 # Local development stack (`make up`). The api image is the production one; web runs `next dev` (the site ships as a static export).
+# Compose mounts no source or config into the api: after a change, `make up` rebuilds it (`restart` keeps the old image).
+# One stack per machine from this file. Pin a network subnet only when something must name it (an address
+# allowlist): a pinned subnet clashes with a second compose project, and orphan containers block its
+# recreation (docs/guidelines/logging-and-debugging.md, Local stack).
 name: @@PROJECT_SLUG@@
 services:
 @@IF backend@@

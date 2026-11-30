@@ -3,6 +3,10 @@
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10
+        with:
+          version: "@@UV_VERSION@@"  # pinned@@IF docker@@: bump it with docker/api.Dockerfile's@@ENDIF_INLINE@@
+          enable-cache: true
+          prune-cache: false  # keep the downloaded wheels, so a run downloads nothing while uv.lock is unchanged
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .

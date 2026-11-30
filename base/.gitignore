@@ -7,3 +7,5 @@
 .claude/worktrees/
 CLAUDE.local.md
 .DS_Store
+# design artifacts live outside the repo, in ../<project>-notes/design/
+docs/design/

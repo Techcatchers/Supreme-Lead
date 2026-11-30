@@ -1,0 +1,13 @@
+  - job: terraform
+    displayName: terraform (fmt and validate)
+    dependsOn: changes
+    condition: and(succeeded(), eq(dependencies.changes.outputs['detect.code'], 'true'))
+    variables: { TERRAFORM_VERSION: 1.14.4 }
+    steps:
+      - bash: |
+          curl -fsSLo /tmp/tf.zip "https://releases.hashicorp.com/terraform/$(TERRAFORM_VERSION)/terraform_$(TERRAFORM_VERSION)_linux_amd64.zip"
+          unzip -q /tmp/tf.zip -d "$(Agent.ToolsDirectory)/terraform" && echo "##vso[task.prependpath]$(Agent.ToolsDirectory)/terraform"
+        displayName: Install Terraform
+      - bash: terraform fmt -check -recursive && terraform init -backend=false -input=false && terraform validate
+        displayName: Terraform fmt, init and validate
+        workingDirectory: infra/terraform/@@CLOUD@@

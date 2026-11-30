@@ -13,13 +13,14 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-TEMPLATE_VERSION = "0.1.0-dev.1"
+TEMPLATE_VERSION = "0.2.0-dev.1"
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # design.py and selftest.py sit next to this script (python3 -I drops it)
 import design  # noqa: E402
@@ -37,13 +38,16 @@ QUESTIONS: list[tuple[str, str, dict[str, str], str]] = [
     ("cloud", "Cloud", {"aws": "AWS (S3 + CloudFront site, App Runner, RDS)", "gcp": "Google Cloud (Cloud Storage + Cloud CDN site, Cloud Run, Cloud SQL)", "azure": "Azure (Storage + Front Door site, Container Apps, PostgreSQL)", "none": "No cloud yet", "other": "Something else (you'll configure it)"}, "aws"),
     ("iac", "Infrastructure as code", {"terraform": "Terraform (OpenTofu-compatible)", "none": "No IaC", "other": "Something else (you'll configure it)"}, "terraform"),
     ("docker", "Docker (Dockerfiles + docker compose for local dev)", {"yes": "Containerise the services", "no": "No Docker"}, "yes"),
+    ("ci", "CI", {"github": "GitHub Actions", "azure": "Azure Pipelines (Azure DevOps)", "none": "No CI yet"}, "github"),
 ]
 # Third-party skills every project gets: the global copy (~/.claude/skills) if present, else a project copy.
 REQUIRED_SKILLS = {"security-audit": "cloudflare/security-audit-skill", "web-design-guidelines": "vercel-labs/agent-skills"}
 SKILLS_CLI = "skills@1.7.6"
+UV_VERSION = "0.9.21"  # CI and the API image pin uv to it, so a cache CI restores is in the format the image's uv reads
+CI_FILES = {"github": ".github/workflows/ci.yml", "azure": "azure-pipelines.yml"}  # where the packs' ci-<provider>.yaml jobs go
 GIT_OPTIONS = {"commit": "git init, then a first commit after setup", "init": "git init only", "none": "No git"}
 LABELS = {"nextjs": "Next.js", "fastapi": "FastAPI", "adk": "Google ADK", "langgraph": "LangGraph", "impeccable": "Impeccable",
-          "aws": "AWS", "gcp": "Google Cloud", "azure": "Azure", "terraform": "Terraform"}
+          "aws": "AWS", "gcp": "Google Cloud", "azure": "Azure", "terraform": "Terraform", "github": "GitHub Actions"}
 
 
 def slugify(text: str) -> str:
@@ -76,7 +80,8 @@ def prompt(question: str, options: dict[str, str] | None, default: str) -> str:
 
 
 def ask_design(args: argparse.Namespace, ans: dict[str, str], interactive: bool) -> None:
-    """Accent, neutrals, corners and font, for any UI; they become DESIGN.md (and tokens.css for Next.js)."""
+    """Accent, neutrals, corners, font and the style (theme, density, tone, shape), for any UI; they
+    become DESIGN.md (and tokens.css for Next.js)."""
     ans["accent"] = design.DEFAULT_ACCENT
     for key, _, _, default in design.QUESTIONS:
         ans[key] = default
@@ -124,7 +129,9 @@ def collect(args: argparse.Namespace) -> dict[str, str]:
     ans["region"] = ask("region", "Region", REGIONS.get(cloud, "")) if cloud in CLOUDS else ""
     ans["cloud_account"] = ask("cloud_account", ACCOUNT_LABEL.get(cloud, "Cloud account"), f"<{cloud}-account>") if cloud in CLOUDS else ""
     slug = slugify(name)
-    ans["github_repo"] = ask("github_repo", "GitHub repo (owner/name)", f"<owner>/{slug}")
+    # only GitHub's OIDC trust in the Terraform reads it; with another CI it keeps its placeholder
+    github = ans["ci"] == "github"
+    ans["github_repo"] = ask("github_repo", "GitHub repo (owner/name)", f"<owner>/{slug}") if github else (args.github_repo or f"<owner>/{slug}")
     ans["env_prefix"] = ask("env_prefix", "Env var prefix", slug.replace("-", "_").upper()[:12] + "_")
     ans["out"] = args.out or str(Path.home() / slug)
     ans["git"] = "none" if args.no_git else (args.git or (prompt("Git", GIT_OPTIONS, "commit") if interactive else "commit"))
@@ -147,6 +154,8 @@ def packs_for(ans: dict[str, str]) -> list[str]:
         packs.append("docker")
     if ans["iac"] == "terraform" and ans["cloud"] in CLOUDS:
         packs += ["iac-terraform", f"iac-terraform-{ans['cloud']}"]
+    if ans["ci"] in CI_FILES:
+        packs.append(f"ci-{ans['ci']}")
     return packs
 
 
@@ -163,6 +172,7 @@ def flags_for(ans: dict[str, str]) -> set[str]:
             flags |= {key, f"{key}={value}"}
     if ans["frontend"] != "none":
         flags.add("ui")  # any UI, Next.js or not: DESIGN.md and the designer
+        flags |= {f"{key}={ans[key]}" for key in design.STYLE}  # theme=both, density=compact, …
     return flags
 
 
@@ -170,7 +180,9 @@ def tokens_for(ans: dict[str, str], extra_tasks: list[str]) -> dict[str, str]:
     chosen = [f"{k}: {ans.get(k + '_other') or LABELS.get(ans[k], ans[k])}" for k, *_ in QUESTIONS if ans[k] not in ("none", "no")]
     look = design.design_tokens(accent=ans["accent"], neutral=ans["neutral"], corners=ans["corners"], font=ans["font"])
     if ans["frontend"] != "none":
-        chosen.append(f"look: {ans['accent']} accent, {ans['neutral']} neutrals, {ans['corners']} corners, {look['FONT_NAME']}, light theme")
+        theme = {"light": "light theme", "dark": "dark theme", "both": "light and dark themes"}[ans["theme"]]
+        chosen.append(f"look: {ans['accent']} accent, {ans['neutral']} neutrals, {ans['corners']} corners, {look['FONT_NAME']}, {theme}")
+        chosen.append(f"style: {ans['density']}, {ans['tone']}, {'a data app' if ans['shape'] == 'app' else 'a content site'}")
     return look | {
         "PROJECT_NAME": ans["name"],
         "PROJECT_SLUG": slugify(ans["name"]),
@@ -182,6 +194,7 @@ def tokens_for(ans: dict[str, str], extra_tasks: list[str]) -> dict[str, str]:
         "GITHUB_REPO": ans["github_repo"],
         "DATE": dt.date.today().isoformat(),
         "TEMPLATE_VERSION": TEMPLATE_VERSION,
+        "UV_VERSION": UV_VERSION,
         "CHOICES": "; ".join(chosen) or "docs only",
         "AGENTS_FRAMEWORK": LABELS.get(ans["agents"], ""),
         "EXTRA_TASKS": "\n".join(extra_tasks),
@@ -236,14 +249,17 @@ def merge(a: object, b: object) -> object:
     return b
 
 
-def apply_fragments(out: Path, packs: list[str], flags: set[str], tokens: dict[str, str]) -> None:
+def apply_fragments(out: Path, packs: list[str], flags: set[str], tokens: dict[str, str], ci: str) -> None:
     json_targets = {"vscode-settings.json": ".vscode/settings.json", "vscode-extensions.json": ".vscode/extensions.json",
                     "vscode-launch.json": ".vscode/launch.json", "claude-settings.json": ".claude/settings.json"}
-    blocks: dict[str, list[str]] = {"precommit.yaml": [], "ci-jobs.yaml": []}
+    # Each pack writes its CI jobs once per provider (ci-github.yaml, ci-azure.yaml); only the chosen one is merged.
+    blocks: dict[str, list[str]] = {"precommit.yaml": [], f"ci-{ci}.yaml": []}
     for pack in packs:
         frag_dir = HERE / "packs" / pack / "fragments"
         for frag in sorted(frag_dir.glob("*")) if frag_dir.exists() else []:
             text = render(frag.read_text(encoding="utf-8"), flags, tokens, str(frag))
+            if frag.name in (f"ci-{p}.yaml" for p in CI_FILES) and frag.name not in blocks:
+                continue  # another provider's jobs
             if frag.name in ("gitignore", "env.example"):
                 target = out / (".gitignore" if frag.name == "gitignore" else ".env.example")
                 target.write_text(target.read_text(encoding="utf-8") + "\n" + text, encoding="utf-8")
@@ -255,8 +271,10 @@ def apply_fragments(out: Path, packs: list[str], flags: set[str], tokens: dict[s
                 target.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
             else:
                 raise ValueError(f"unknown fragment {frag}")
-    for name, marker, target in (("precommit.yaml", "# @@PRECOMMIT_REPOS@@\n", ".pre-commit-config.yaml"),
-                                 ("ci-jobs.yaml", "# @@CI_JOBS@@\n", ".github/workflows/ci.yml")):
+    merges = [("precommit.yaml", "# @@PRECOMMIT_REPOS@@\n", ".pre-commit-config.yaml")]
+    if ci in CI_FILES:
+        merges.append((f"ci-{ci}.yaml", "# @@CI_JOBS@@\n", CI_FILES[ci]))
+    for name, marker, target in merges:
         path = out / target
         path.write_text(path.read_text(encoding="utf-8").replace(marker, "\n".join(blocks[name])), encoding="utf-8")
 
@@ -298,7 +316,7 @@ def generate(ans: dict[str, str], *, run_git: bool = True) -> Path:
         for cond_dir in sorted(root.glob("when-*")):
             if cond_dir.name.removeprefix("when-") in flags:
                 copy_tree(cond_dir, out, flags, tokens, written)
-    apply_fragments(out, packs, flags, tokens)
+    apply_fragments(out, packs, flags, tokens, ans["ci"])
     meta = {"template_version": TEMPLATE_VERSION, "generated": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
             "answers": {k: v for k, v in ans.items() if k != "out"}, "packs": packs}
     (out / ".template.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
@@ -316,7 +334,8 @@ def first_commit(out: Path, choices: str) -> bool:
     message = f"chore: project setup (project-template v{TEMPLATE_VERSION})\n\n{choices.replace('; ', chr(10))}\n"
     for _ in range(2):
         subprocess.run(["git", "add", "-A"], cwd=out, check=True)  # noqa: S603, S607
-        if subprocess.run(["git", "commit", "-q", "-m", message], cwd=out, check=False).returncode == 0:  # noqa: S603, S607
+        skip = {**os.environ, "SKIP": "no-commit-to-branch"}  # the setup commit is the one commit made on main
+        if subprocess.run(["git", "commit", "-q", "-m", message], cwd=out, env=skip, check=False).returncode == 0:  # noqa: S603, S607
             return True
     print("The first commit failed (hook output above). Fix it, then `git add -A && git commit`.")
     return False
