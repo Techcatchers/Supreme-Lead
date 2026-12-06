@@ -14,3 +14,5 @@
       - run: uv run lint-imports
       - run: uv run python scripts/check_py_module_length.py
       - run: uv run pytest --cov --cov-report=xml
+      - name: Audit the locked production dependencies (pip-audit)
+        run: make audit-py

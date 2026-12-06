@@ -8,3 +8,6 @@
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      - name: Audit the production dependencies (npm audit)
+        run: make audit-web
+        working-directory: .

@@ -41,6 +41,7 @@ Go through every section. Each item ends with one of:
 
 ## 4. Tooling is green
 - [ ] `make check` passes, and `pre-commit run --all-files` passes.
+- [ ] `make audit` passes, or each vulnerability it accepts is listed with why and what fixes it.
 @@IF frontend@@
 - [ ] For web changes: `npm run check` and `npm run build` pass.
 @@ENDIF@@

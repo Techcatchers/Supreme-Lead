@@ -4,6 +4,7 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 - guidelines;
 - linters, formatters and type checkers;
 - tests and coverage gates;
+- a dependency audit of the locked production packages (`make audit`), in CI too;
 - git hooks;
 - VS Code settings that match the CLI;
 - CI on GitHub Actions or Azure Pipelines (or none yet);
@@ -39,6 +40,7 @@ It asks the questions below, shows a summary and asks you to confirm. It then:
 ```sh
 cd ~/<project-name>
 make check      # lint, types, tests and coverage: green on an empty project
+make audit      # known vulnerabilities in the locked production dependencies: none on a new project
 make up         # the local stack; with a frontend, open http://localhost:3000
 ```
 
@@ -94,7 +96,7 @@ Each question has a flag, so a run can be non-interactive (above).
 | Cloud | `aws` · `gcp` · `azure` · `none` · `other` (the next table shows what each creates) | `aws` |
 | IaC (if there's a cloud) | `terraform` · `none` · `other` | `terraform` |
 | Docker | `yes`: an API image, and compose for local dev with `next dev` · `no`. It's forced on with Terraform. | `yes` |
-| CI | `github` (GitHub Actions) · `azure` (Azure Pipelines) · `none`. Only the chosen provider's files are generated. Both pin uv, restore its download cache, and build the API image from it. | `github` |
+| CI | `github` (GitHub Actions) · `azure` (Azure Pipelines) · `none`. Only the chosen provider's files are generated. Both pin uv, restore its download cache, and build the API image from it. The python and web jobs end with the dependency audit. | `github` |
 
 **The look (Next.js only)** goes into `web/design-system/tokens.css`, `DESIGN.md`, the layout's font and `ATTRIBUTIONS.md`:
 
@@ -240,6 +242,11 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 
 ## What was validated
 
+**6 Dec 2026 (Unreleased):**
+- **`--selftest`:** all 6 combinations pass.
+- **`make audit` on fresh renders** (ADK with Next.js, LangGraph, Next.js alone): no known vulnerabilities. With the old `litellm==1.108.2` the same render fails it (40 in filelock 3.32.7), and passes again with those IDs in `AUDIT_ACCEPTED`.
+- **The generated pipelines** (Azure and GitHub) parse, with the audit as the last step of the python and web jobs.
+
 **30 Nov 2026 (0.2.0-dev.1):**
 - **`--selftest`:** every line passes. The combinations cover each CI choice, and the style as light with a data app, both themes with compact density, and dark with an expressive tone on a content site. Contrast is checked in both themes for every palette and the hard accents.
 - **One render per CI choice:** only that provider's files appear, and every YAML file parses.
@@ -265,6 +272,7 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 ## Notes
 
 - **Use Node 24 (`.nvmrc`).** A lockfile written by another npm version can fail `npm ci` in the Node 24 dev image. If it does, re-lock with Node 24.
-- **`npm audit`** reports one moderate `minimatch` advisory in the ESLint toolchain (dev only). Production dependencies are clean.
+- **`make audit` checks production dependencies only:** `uv.lock` without the dev group, and npm's at high and above. A full `npm audit`, dev packages included, was clean too on 6 Dec.
+- **A known vulnerability you can't fix yet:** add its ID to `AUDIT_ACCEPTED` in `make/backend.mk`, with why and what fixes it. Anything not listed fails the audit.
 - **GCP org policy:** public access needs `allUsers` grants. Domain-restricted sharing blocks them, so ask for a project exception.
 - **Versions** were checked on 7 Nov 2026. Bump them in a dedicated PR.

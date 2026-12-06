@@ -17,3 +17,5 @@
       - bash: npm run build
         displayName: Static export build
         workingDirectory: web
+      - bash: make audit-web
+        displayName: Audit the production dependencies (npm audit)
