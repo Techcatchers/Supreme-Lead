@@ -4,6 +4,15 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+- **A dependency audit, in CI and locally** (`make audit`). The backend's `audit-py` runs pip-audit (pinned, 2.10.1) on `uv.lock`'s production packages, and the frontend's `audit-web` runs `npm audit --omit=dev --audit-level=high`; each is the last step of its stack's CI job, on both providers. Any known vulnerability fails it unless its ID is in `AUDIT_ACCEPTED` (`make/backend.mk`, empty), listed with why and what fixes it. The self-review checks it.
+
+### Changed
+- **A PR's CI counts as green only when its jobs ran** (`AGENTS.md`): a run whose jobs were all skipped, such as one queued after the branch merged, proves nothing.
+
+### Fixed
+- **An agents project no longer starts with 40 known vulnerabilities.** `litellm==1.108.2` locked filelock 3.32.7; `litellm==1.109.5`, the first to allow filelock 4, locks 4.3.3, and a fresh ADK or LangGraph project's audit is clean.
+
 ## [0.2.0-dev.1] - 2026-11-30
 
 What a real project learned in its first weeks, written for any project: nothing from that project itself.

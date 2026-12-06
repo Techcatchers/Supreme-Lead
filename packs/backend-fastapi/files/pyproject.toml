@@ -10,7 +10,7 @@ dependencies = [
   "pydantic-settings>=2.16",
   "structlog",
 @@IF agents@@
-  "litellm==1.108.2",
+  "litellm==1.109.5",  # 1.108.2 locked filelock 3, with 40 known vulnerabilities; 1.109.5 is the first to allow filelock 4
   "pyyaml",
 @@ENDIF@@
 @@IF agents=adk@@

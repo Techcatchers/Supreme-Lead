@@ -48,7 +48,7 @@ The details are in `docs/guidelines/versioning.md`.
 - **Never delete a branch,** local or remote.
 - **No bare `git stash`.** Use a tagged stash (`git stash push -m "<topic>"`) or a WIP commit on your branch.
 - **After committing,** check with `git log -1` that the commit landed before you push.
-@@IF ci@@- **A PR is ready only when its CI is green.** If CI doesn't run on PR branches by itself, queue the run on the branch and report its result.@@ENDIF_INLINE@@@@IF !ci@@- **A PR is ready only when `make check` passes.** There's no CI yet: say so in the PR.@@ENDIF_INLINE@@
+@@IF ci@@- **A PR is ready only when its CI is green, with its jobs run.** A run whose jobs were all skipped (one queued after the branch merged, say) proves nothing. If CI doesn't run on PR branches by itself, queue the run on the branch and report its result.@@ENDIF_INLINE@@@@IF !ci@@- **A PR is ready only when `make check` passes.** There's no CI yet: say so in the PR.@@ENDIF_INLINE@@
 
 ## Docs that must stay true
 Update these in the same change that makes them wrong:

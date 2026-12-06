@@ -4,12 +4,13 @@ LINT :=
 FMT :=
 TYPECHECK :=
 TEST :=
+AUDIT :=
 PRECOMMIT ?= uvx pre-commit
 .DEFAULT_GOAL := check  # make/*.mk must not hijack the default target
 
 -include make/*.mk
 
-.PHONY: setup check lint fmt typecheck test
+.PHONY: setup check lint fmt typecheck test audit
 setup: $(SETUP)  ## install everything and the git hooks
 	$(PRECOMMIT) install --install-hooks
 check: lint typecheck test  ## what CI runs
@@ -17,3 +18,4 @@ lint: $(LINT)
 fmt: $(FMT)
 typecheck: $(TYPECHECK)
 test: $(TEST)
+audit: $(AUDIT)  ## the locked production dependencies against the known-vulnerability databases (CI runs it)
