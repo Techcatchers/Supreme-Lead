@@ -143,6 +143,16 @@ forbidden_modules = ["litellm"]
 allow_indirect_imports = true
 
 @@ENDIF@@
+@@IF agents=adk@@
+[[tool.importlinter.contracts]]
+name = "The agent framework (Google ADK) only in app.agents.runtime"
+type = "forbidden"
+source_modules = ["app.api", "app.domain", "app.facades", "app.agents"]
+forbidden_modules = ["google"]
+ignore_imports = ["app.agents.runtime -> google"]
+allow_indirect_imports = true
+
+@@ENDIF@@
 [[tool.importlinter.contracts]]
 name = "FastAPI only in app.api"
 type = "forbidden"

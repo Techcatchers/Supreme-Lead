@@ -10,7 +10,7 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 - CI on GitHub Actions or Azure Pipelines (or none yet);
 - a CHANGELOG with SemVer;
 - Docker and Terraform;
-- **with AI agents (ADK or LangGraph):** a model facade over LiteLLM (`app/facades/llm.py`). Code asks for an alias, and each alias's model is one line in `.env`, `MODEL_WORKHORSE=anthropic/claude-opus-5-5`, for any provider LiteLLM supports, local Ollama included. An unset model or a missing key stops the app at startup, naming it, and every call is logged with its tokens, cost and latency, never its text;
+- **with AI agents (ADK or LangGraph):** a model facade over LiteLLM (`app/facades/llm.py`). Code asks for an alias, and each alias's model is one line in `.env`, `MODEL_WORKHORSE=anthropic/claude-opus-5-5`, for any provider LiteLLM supports, local Ollama included. An unset model or a missing key stops the app at startup, naming it, and every call is logged with its tokens, cost and latency, never its text. With ADK, `app/agents/runtime` runs an agent spec on those models and returns its typed output or a finding;
 - **`web/ui/`, the one home for shared components:** HeroUI v3 with a house style on top (`docs/guidelines/frontend.md` §3), in the theme you choose;
 - **the UI style decided at the start:** theme, density, tone and app shape, written into `DESIGN.md` with the UI rules that prevent the common mistakes;
 - **a Claude Code setup:** `CLAUDE.md`, `AGENTS.md`, subagents, path rules, `DESIGN.md` (with a frontend) and the self-review.
@@ -300,6 +300,7 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 ## What was validated
 
 **7 Dec 2026 (Unreleased):**
+- **The ADK runtime adapter on a fresh render:** lint, Pyright strict, 11 tests (99% coverage, the adapter's 3 on LiteLLM's mock path), the eval and 5 import contracts pass; a stray ADK import outside the runtime breaks its contract. Four live cases on a local `llama3.1` were right first time with `output_schema` (3.9 s), and replayed in 0.8 s with no environment.
 - **Evals with replay on a fresh ADK render:** `make eval LIVE=1` against a local `ollama/llama3.1` recorded the 5 smoke calls in 13 seconds (4 of 5 right); then, with no `.env` and an empty environment, `make eval` replayed them in 0.5 seconds with the same result, and `make check` ran lint, Pyright, the 8 unit tests and the eval.
 - **The model facade on a fresh ADK render:** lint, Pyright strict, the tests (100% coverage, every model call on `mock_response`, no key) and the audit pass. LiteLLM's key check was tried offline per provider: it names the missing key for Anthropic, OpenAI and Gemini, Vertex's project and location, and Ollama's address when `MODEL_<ALIAS>_API_BASE` is unset; Bedrock passes on an AWS profile.
 - **A LangGraph render** now passes the same gates (it failed `make test-py` on day 0 before the LangSmith warning filter), and **a FastAPI render without agents** has no facade, no LiteLLM and no `MODEL_` variables, and passes too.

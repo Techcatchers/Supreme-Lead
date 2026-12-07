@@ -100,6 +100,37 @@ def check() -> None:
         _log.info("llm.ready", alias=alias, model=model)
 
 
+def model(alias: str) -> str:
+    """The LiteLLM model an alias names (`MODEL_<ALIAS>`), for a framework that needs the string."""
+    models = _config()[1]
+    if alias not in models:
+        raise ModelConfigError(
+            f"No alias {alias!r} in config/models.yaml; it has {', '.join(sorted(models))}."
+        )
+    return models[alias]
+
+
+async def acompletion(alias: str, **params: Any) -> Any:
+    """One raw call by alias: LiteLLM's whole response, for a runtime adapter that reads tool calls.
+    Logged as every call is; `complete` is the doorway for everything else."""
+    name = model(alias)
+    started = time.monotonic()
+    response: Any = await cast("Any", _config()[0]).acompletion(model=alias, **params)
+    usage = getattr(response, "usage", None)
+    _log.info(
+        "llm.call",
+        alias=alias,
+        model=name,
+        tokens_in=getattr(usage, "prompt_tokens", 0),
+        tokens_out=getattr(usage, "completion_tokens", 0),
+        cost_usd=cast(
+            "dict[str, Any]", getattr(response, "_hidden_params", None) or {}
+        ).get("response_cost"),
+        ms=round((time.monotonic() - started) * 1000),
+    )
+    return response
+
+
 @overload
 async def complete(
     alias: str, messages: list[dict[str, Any]], *, output: None = None, **kwargs: Any
@@ -117,26 +148,8 @@ async def complete(
 ) -> Any:
     """One call by alias. With `output`, the reply is parsed into that model and a reply that
     doesn't fit raises pydantic's ValidationError. Other keywords go to LiteLLM as they are."""
-    router, models = _config()
-    if alias not in models:
-        raise ModelConfigError(
-            f"No alias {alias!r} in config/models.yaml; it has {', '.join(sorted(models))}."
-        )
-    started = time.monotonic()
-    response: Any = await cast("Any", router).acompletion(
-        model=alias, messages=messages, response_format=output, **kwargs
-    )
-    usage = getattr(response, "usage", None)
-    _log.info(
-        "llm.call",
-        alias=alias,
-        model=models[alias],
-        tokens_in=getattr(usage, "prompt_tokens", 0),
-        tokens_out=getattr(usage, "completion_tokens", 0),
-        cost_usd=cast(
-            "dict[str, Any]", getattr(response, "_hidden_params", None) or {}
-        ).get("response_cost"),
-        ms=round((time.monotonic() - started) * 1000),
+    response = await acompletion(
+        alias, messages=messages, response_format=output, **kwargs
     )
     text = cast("str", response.choices[0].message.content or "")
     return output.model_validate_json(text) if output else text
