@@ -26,7 +26,7 @@
 ## Rules
 1. **Zero direct dependencies in domain code.** Every library sits behind its facade@@IF backend@@ (`app/facades/*`)@@ENDIF_INLINE@@@@IF frontend@@ (`web/lib/*`, `web/ui/*`)@@ENDIF_INLINE@@. The import rules enforce this.
 @@IF agents@@
-2. **Every model goes through LiteLLM by alias** (`config/models.yaml`). LLMs never compute numbers; deterministic code does.
+2. **Every model goes through LiteLLM by alias** (`config/models.yaml`; each alias's model is `MODEL_<ALIAS>` in `.env`). LLMs never compute numbers; deterministic code does.
 @@ENDIF@@
 3. **Files stay at 400 lines or fewer.** Split before you reach the limit.
 @@IF frontend@@
