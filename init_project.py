@@ -24,6 +24,7 @@ TEMPLATE_VERSION = "0.2.0-dev.1"
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # design.py and selftest.py sit next to this script (python3 -I drops it)
 import design  # noqa: E402
+import rules  # noqa: E402
 
 CLOUDS = ("aws", "gcp", "azure")
 REGIONS = {"aws": "us-east-1", "gcp": "us-central1", "azure": "eastus"}
@@ -40,8 +41,13 @@ QUESTIONS: list[tuple[str, str, dict[str, str], str]] = [
     ("docker", "Docker (Dockerfiles + docker compose for local dev)", {"yes": "Containerise the services", "no": "No Docker"}, "yes"),
     ("ci", "CI", {"github": "GitHub Actions", "azure": "Azure Pipelines (Azure DevOps)", "none": "No CI yet"}, "github"),
 ]
-# Third-party skills every project gets: the global copy (~/.claude/skills) if present, else a project copy.
+# Third-party skills a project gets: the global copy (~/.claude/skills) if present, else a project copy.
 REQUIRED_SKILLS = {"security-audit": "cloudflare/security-audit-skill", "web-design-guidelines": "vercel-labs/agent-skills"}
+UI_SKILLS = {"web-design-guidelines"}  # only with a frontend
+
+
+def skills_for(ans: dict[str, str]) -> dict[str, str]:
+    return {k: v for k, v in REQUIRED_SKILLS.items() if k not in UI_SKILLS or ans["frontend"] != "none"}
 SKILLS_CLI = "skills@1.7.6"
 UV_VERSION = "0.9.21"  # CI and the API image pin uv to it, so a cache CI restores is in the format the image's uv reads
 CI_FILES = {"github": ".github/workflows/ci.yml", "azure": "azure-pipelines.yml"}  # where the packs' ci-<provider>.yaml jobs go
@@ -63,79 +69,6 @@ def applicable(key: str, answers: dict[str, str]) -> bool:
         "docker": answers.get("frontend") != "none" or answers.get("backend") != "none",
     }
     return rules.get(key, True)
-
-
-def prompt(question: str, options: dict[str, str] | None, default: str) -> str:
-    if options:
-        print(f"\n{question}:")
-        for i, (value, label) in enumerate(options.items(), 1):
-            print(f"  {i}) {value:<11} {label}{'  [default]' if value == default else ''}")
-    raw = input(f"{'Choice' if options else question} [{default}]: ").strip() or default
-    if options and raw.isdigit() and 1 <= int(raw) <= len(options):
-        return list(options)[int(raw) - 1]
-    if options and raw not in options:
-        print(f"  '{raw}' is not an option; using {default}.")
-        return default
-    return raw
-
-
-def ask_design(args: argparse.Namespace, ans: dict[str, str], interactive: bool) -> None:
-    """Accent, neutrals, corners, font and the style (theme, density, tone, shape), for any UI; they
-    become DESIGN.md (and tokens.css for Next.js)."""
-    ans["accent"] = design.DEFAULT_ACCENT
-    for key, _, _, default in design.QUESTIONS:
-        ans[key] = default
-    if ans["frontend"] == "none":
-        return
-    accent = args.accent or (prompt("Accent colour (hex)", None, design.DEFAULT_ACCENT) if interactive else design.DEFAULT_ACCENT)
-    while not design.HEX.match(accent):
-        if not interactive:
-            sys.exit("--accent must be a hex colour such as #2563eb")
-        accent = prompt("Accent colour, as #rrggbb", None, design.DEFAULT_ACCENT)
-    ans["accent"] = accent.lower()
-    for key, question, options, default in design.QUESTIONS:
-        ans[key] = getattr(args, key) or (prompt(question, options, default) if interactive else default)
-
-
-def collect(args: argparse.Namespace) -> dict[str, str]:
-    interactive = not args.yes and sys.stdin.isatty()
-    ans: dict[str, str] = {}
-    name = args.name
-    while interactive and not name:
-        name = input("Project name: ").strip()
-    if not name:
-        sys.exit("--name is required in non-interactive mode")
-    ans["name"] = name
-    ask = lambda key, q, default: getattr(args, key) or (prompt(q, None, default) if interactive else default)  # noqa: E731
-    ans["description"] = ask("description", "One-line description", f"{name}: describe the product in one line.")
-    for key, question, options, default in QUESTIONS:
-        if not applicable(key, ans):
-            ans[key] = "no" if key == "docker" else "none"
-            continue
-        if key == "iac" and ans["cloud"] == "other":
-            options = {k: v for k, v in options.items() if k != "terraform"}
-            default = "other"
-        value = getattr(args, key) or (prompt(question, options, default) if interactive else default)
-        if value not in options:
-            sys.exit(f"--{key} must be one of {', '.join(options)}")
-        if value == "other":
-            ans[f"{key}_other"] = getattr(args, f"{key}_other") or (prompt(f"Name the {key} choice", None, "TBD") if interactive else "TBD")
-        ans[key] = value
-    ask_design(args, ans, interactive)
-    if ans["iac"] == "terraform" and ans["docker"] == "no" and (ans["frontend"] != "none" or ans["backend"] != "none"):
-        print("Note: the cloud runtimes run container images, so Docker is switched on.")
-        ans["docker"] = "yes"
-    cloud = ans["cloud"]
-    ans["region"] = ask("region", "Region", REGIONS.get(cloud, "")) if cloud in CLOUDS else ""
-    ans["cloud_account"] = ask("cloud_account", ACCOUNT_LABEL.get(cloud, "Cloud account"), f"<{cloud}-account>") if cloud in CLOUDS else ""
-    slug = slugify(name)
-    # only GitHub's OIDC trust in the Terraform reads it; with another CI it keeps its placeholder
-    github = ans["ci"] == "github"
-    ans["github_repo"] = ask("github_repo", "GitHub repo (owner/name)", f"<owner>/{slug}") if github else (args.github_repo or f"<owner>/{slug}")
-    ans["env_prefix"] = ask("env_prefix", "Env var prefix", slug.replace("-", "_").upper()[:12] + "_")
-    ans["out"] = args.out or str(Path.home() / slug)
-    ans["git"] = "none" if args.no_git else (args.git or (prompt("Git", GIT_OPTIONS, "commit") if interactive else "commit"))
-    return ans
 
 
 def packs_for(ans: dict[str, str]) -> list[str]:
@@ -173,7 +106,7 @@ def flags_for(ans: dict[str, str]) -> set[str]:
     if ans["frontend"] != "none":
         flags.add("ui")  # any UI, Next.js or not: DESIGN.md and the designer
         flags |= {f"{key}={ans[key]}" for key in design.STYLE}  # theme=both, density=compact, …
-    return flags
+    return flags | {f"rule-{key}" for key, _ in rules.chosen(ans)}  # rule-approve-commits, …: the docs test these
 
 
 def tokens_for(ans: dict[str, str], extra_tasks: list[str]) -> dict[str, str]:
@@ -198,6 +131,7 @@ def tokens_for(ans: dict[str, str], extra_tasks: list[str]) -> dict[str, str]:
         "CHOICES": "; ".join(chosen) or "docs only",
         "AGENTS_FRAMEWORK": LABELS.get(ans["agents"], ""),
         "EXTRA_TASKS": "\n".join(extra_tasks),
+        "WORKING_RULES": rules.markdown(rules.chosen(ans)),
     }
 
 
@@ -317,8 +251,9 @@ def generate(ans: dict[str, str], *, run_git: bool = True) -> Path:
             if cond_dir.name.removeprefix("when-") in flags:
                 copy_tree(cond_dir, out, flags, tokens, written)
     apply_fragments(out, packs, flags, tokens, ans["ci"])
+    rules.enforce(out, {key for key, _ in rules.chosen(ans)})
     meta = {"template_version": TEMPLATE_VERSION, "generated": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
-            "answers": {k: v for k, v in ans.items() if k != "out"}, "packs": packs}
+            "answers": {**{k: v for k, v in ans.items() if k not in ("out", "rules")}, "rules": rules.chosen(ans)}, "packs": packs}
     (out / ".template.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     if run_git and ans["git"] in ("commit", "init") and shutil.which("git"):
         subprocess.run(["git", "init", "-q", "-b", "main", str(out)], check=True)  # noqa: S603, S607
@@ -341,10 +276,10 @@ def first_commit(out: Path, choices: str) -> bool:
     return False
 
 
-def ensure_skills(out: Path) -> dict[str, str]:
+def ensure_skills(out: Path, ans: dict[str, str]) -> dict[str, str]:
     """Give the project each required skill: use the global copy when there is one, else copy it in."""
     where = {}
-    for name, repo in REQUIRED_SKILLS.items():
+    for name, repo in skills_for(ans).items():
         if (Path.home() / ".claude" / "skills" / name / "SKILL.md").exists():
             where[name] = "global"
             continue
@@ -361,6 +296,10 @@ def ensure_skills(out: Path) -> dict[str, str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--selftest", action="store_true", help="render pack combinations into temp dirs and check them")
+    parser.add_argument("--questions", action="store_true", help="print every question, its options and default, and the working rules, as JSON (for a coding agent)")
+    parser.add_argument("--rules-off", help="working rules to switch off, comma-separated keys (see --questions)")
+    parser.add_argument("--rule-text", action="append", metavar="KEY=TEXT", help="reword a working rule (repeatable)")
+    parser.add_argument("--rule", action="append", metavar="TEXT", help="add a working rule of your own (repeatable)")
     parser.add_argument("--yes", action="store_true", help="accept defaults for anything not given as a flag")
     parser.add_argument("--git", choices=list(GIT_OPTIONS), help="commit (default): git init and a first commit; init: git init only; none")
     parser.add_argument("--no-git", action="store_true", help="the same as --git none")
@@ -374,20 +313,25 @@ def main() -> int:
         parser.add_argument(f"--{key}", choices=list(options))
         parser.add_argument(f"--{key}-other", dest=f"{key}_other", help=f"name of the 'other' {key} choice")
     args = parser.parse_args()
+    import ask  # noqa: PLC0415
+
+    if args.questions:
+        print(ask.questions())
+        return 0
     if args.selftest:
         import selftest  # noqa: PLC0415
 
         return selftest.run()
-    ans = collect(args)
+    ans = ask.collect(args)
     interactive = not args.yes and sys.stdin.isatty()
-    missing = [n for n in REQUIRED_SKILLS if not (Path.home() / ".claude" / "skills" / n / "SKILL.md").exists()]
+    missing = [n for n in skills_for(ans) if not (Path.home() / ".claude" / "skills" / n / "SKILL.md").exists()]
     if missing and not shutil.which("npx"):
         sys.exit(f"Node.js (npx) is needed to add the {', '.join(missing)} skill(s) to the project. Install Node 24, or the skills globally.")
     print(f"\nAbout to create {ans['out']}\n  {tokens_for(ans, [])['CHOICES']}")
     if interactive and input("Create it? [Y/n]: ").strip().lower() in ("n", "no"):
         return 1
     out = generate(ans)
-    skills = ensure_skills(out)
+    skills = ensure_skills(out, ans)
     meta_path = out / ".template.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     meta["skills"] = skills

@@ -14,7 +14,7 @@ Go through every section. Each item ends with one of:
 3. For UI changes, render the changed screens and look at them (§6).
 @@ENDIF@@
 4. Fix what you can. Anything still ✗ goes under "Not done or risks"; never present it as done.
-5. End with the §9 message. Don't commit or tag: propose the commit for approval.
+5. End with the §9 message.@@IF rule-approve-commits@@ Don't commit or tag: propose the commit for approval.@@ENDIF_INLINE@@
 
 **Never claim something was verified unless it actually ran.** Name what was skipped, and report failing checks with their output.
 
@@ -86,7 +86,7 @@ Go through every section. Each item ends with one of:
 - [ ] **Docs stay true:** `README.md`, `docs/HANDOFF.md`, the guidelines or an ADR are updated if behaviour, decisions or next steps changed. Comments explain *why*, not *what*.
 - [ ] **Nothing left behind:** no debug code, scratch files, stray containers or background processes. No dead code, and no TODO without a linked ticket.
 - [ ] **No working material in git:** `git status` shows no mocks, screenshots, reports or run outputs. They live outside the repo.
-- [ ] **Nothing committed and nothing tagged.** That waits for the user's approval, and carries no Claude attribution.
+- [ ] **The working rules in `AGENTS.md`** hold for this change@@IF rule-approve-commits@@: nothing committed or tagged without the user's approval@@ENDIF_INLINE@@.
 
 ## 9. The handover message
 ```
@@ -95,6 +95,6 @@ Files:            <list or diff stat>
 Verified by:      <commands and results; for UI, the screenshot paths outside the repo>
 Not done or risks: <anything ✗, skipped checks, known issues, follow-ups>
 Needs your call:  <decisions or approvals: design artifact, scope, rule exceptions>
-Proposed commit:  <type(scope): summary>, for your approval; nothing committed
+Proposed commit:  <type(scope): summary>@@IF rule-approve-commits@@, for your approval; nothing committed@@ENDIF_INLINE@@
 CHANGELOG:        <entry under Unreleased · suggested version>
 ```

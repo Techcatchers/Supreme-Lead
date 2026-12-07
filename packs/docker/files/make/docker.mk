@@ -10,7 +10,8 @@ web/package-lock.json: web/package.json
 	cd web && npm install --package-lock-only --no-audit --no-fund
 @@ENDIF@@
 
-.PHONY: up down logs@@IF backend@@ images@@ENDIF_INLINE@@
+TIDY += tidy-docker
+.PHONY: up down logs tidy-docker@@IF backend@@ images@@ENDIF_INLINE@@
 up: $(LOCKFILES)  ## local stack (docker compose)
 	docker compose up -d --build --remove-orphans  # orphans (services since removed) block network changes
 down:
@@ -22,3 +23,9 @@ logs:
 images: uv.lock  ## build the production image (the web is a static export: make build-web)
 	docker build $(if $(UV_SEED),--build-context uv-seed=$(UV_SEED),) -f docker/api.Dockerfile -t @@PROJECT_SLUG@@-api .
 @@ENDIF@@
+# This project's leftovers only. Named volumes stay, the database's included: never `docker volume
+# prune` or `docker system prune --volumes`, which delete a stopped stack's data.
+tidy-docker:
+	-docker compose rm -f -v   # stopped containers and their anonymous volumes
+	-docker image prune -f --filter label=com.docker.compose.project=@@PROJECT_SLUG@@   # untagged images of this project
+	-docker builder prune -f --filter until=168h   # build cache older than a week (cache only)

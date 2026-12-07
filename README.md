@@ -24,11 +24,14 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 - Claude Code;
 - your CI's CLI: `gh` for GitHub, or `az` with the `azure-devops` extension for Azure Pipelines.
 
-**1. Create it.**
+**1. Create it.** Either way asks the same questions and shows the working rules (below) before anything is written.
 
-```sh
-python3 ~/project-template/init_project.py      # asks the project name first, then the rest
-```
+- **With Claude Code (the usual way):** open Claude Code in `~/project-template` and ask it to start a new project. It follows this repo's `AGENTS.md`: it reads the questions as JSON (`--questions`), asks you, shows the working rules for you to keep, change or add to, then runs the script with your answers as flags.
+- **In a terminal:**
+
+  ```sh
+  python3 ~/project-template/init_project.py      # asks the project name first, then the rest
+  ```
 
 It asks the questions below, shows a summary and asks you to confirm. It then:
 - writes `~/<project-name>`;
@@ -67,7 +70,7 @@ make up         # the local stack; with a frontend, open http://localhost:3000
 `docs/guidelines/versioning.md` has the rest.
 
 **What it does:**
-1. Asks for the **project name**, then the stack, the **look** (for Next.js) and **git**.
+1. Asks for the **project name**, then the stack, the **look** (for Next.js) and **git**, and shows the **working rules** to keep, switch off, reword or add to.
 2. Shows a summary and asks for confirmation.
 3. Creates the project in **`~/<project-name>`**, then `git init -b main`.
 4. Makes sure the required skills are available (see Skills).
@@ -80,7 +83,8 @@ After that, `cd ~/<project-name> && make check`, then `claude`.
 - `--name "Acme" --yes` takes the defaults for the rest.
 - `--out <dir>`, `--no-setup` and `--git commit|init|none` (`--no-git` is the same as `none`) override the steps above.
 - `--accent '#7c3aed' --neutral slate --corners round --font inter` set the look.
-- Every question has a flag (`--help`).
+- Every question has a flag (`--help`); `--questions` prints them all, with the working rules, as JSON.
+- `--rules-off KEY,KEY`, `--rule-text KEY=TEXT` (repeatable) and `--rule TEXT` (repeatable) set the working rules.
 - `--selftest` renders every combination and checks it.
 
 ## The questions
@@ -133,6 +137,25 @@ If git has no identity, the commit is skipped and the script says so.
 
 **Answering `other`** writes a proposed ADR (`docs/adr/000N-…`) and adds a HANDOFF task to set the choice up to the same standard. The answers, packs and skill locations are recorded in `.template.json`.
 
+## The working rules
+
+The defaults every project starts with. Setup shows them, and each can be kept, switched off, reworded or joined by your own. The chosen ones become the project's `AGENTS.md` "Working rules" list, the one place they're written: the other docs point there.
+
+| Key | The rule | Also set for it |
+|---|---|---|
+| `approve-commits` | Never commit, tag or push without the user's approval | Claude Code asks before `git commit`, `tag` and `push` |
+| `no-attribution` | No AI attribution in commits or PRs | |
+| `merge-commits` | PRs merge with a merge commit, never squash or rebase | |
+| `keep-branches` | Never delete a branch, local or remote | Claude Code is denied branch deletes |
+| `tidy-after-merge` | Once a branch merges, run `make tidy`: merged branches' worktrees go, and with Docker this project's stopped containers, untagged images and week-old build cache. Named volumes stay. | |
+| `tagged-stash` | No bare `git stash` | Claude Code is denied a bare `git stash` |
+| `check-commit` | Check `git log -1` after committing | |
+| `subagent-models` | Every subagent names its model: Opus at most, never Fable or `inherit` | `make setup` sets the design skill's subagents to Opus |
+
+**Switched off,** a rule leaves no trace: its line, the docs that mention it and its settings go. **Reworded,** it becomes your own: the wording is yours, and what the template set for the old wording goes too (setup says what). The engineering rules (facades, the 400-line cap, tests, the CHANGELOG, PRs to `main`) aren't on this list: the gates depend on them.
+
+**Changing a default** for every new project is one entry in `rules.py`'s `RULES`, plus a CHANGELOG line.
+
 ## The site is static; the API is public
 
 There's no Next.js server anywhere. `next build` writes `web/out/`, and the CDN serves it. The CDN also routes `/api/*` to the API, so the browser stays same-origin and cookies work without CORS. The API is public, and the app's own auth is the boundary.
@@ -174,7 +197,7 @@ There's no Next.js server anywhere. `next build` writes `web/out/`, and the CDN 
 
 ## Skills
 
-Projects have **no skills of their own**. Guidance lives in `.claude/rules/` and `docs/guidelines/`. Three third-party skills are used, each from your global install (`~/.claude/skills/`) if you have one, otherwise from a copy in the project:
+Projects have **no skills of their own**. Guidance lives in `.claude/rules/` and `docs/guidelines/`. Up to three third-party skills are used, each from your global install (`~/.claude/skills/`) if you have one, otherwise from a copy in the project. `web-design-guidelines` comes only with a frontend:
 
 | Skill | Source | When there's no global copy |
 |---|---|---|
@@ -193,6 +216,7 @@ base/                     always copied (docs, Claude setup, Makefile, hooks, CI
 packs/<pack>/files/       copied when the pack is chosen
 packs/<pack>/when-<flag>/ copied only when another choice is also set (docker/when-backend,
                           frontend-nextjs/when-theme=both, when-shape=app, agents-common/when-ci=github)
+init_project.py           generation; ask.py: the questions (prompts, or --questions JSON); rules.py: the working rules
 packs/<pack>/fragments/   merged into base files:
                             gitignore, env.example          → appended
                             precommit.yaml                  → inserted at "# @@PRECOMMIT_REPOS@@"
@@ -211,7 +235,7 @@ packs/<pack>/fragments/   merged into base files:
 | CI | `ci-github`, `ci-azure` |
 | Infrastructure | `iac-terraform`, then `iac-terraform-aws`, `-gcp` or `-azure` |
 
-**Make targets:** each pack adds a `make/<pack>.mk` that appends to `SETUP`, `LINT`, `FMT`, `TYPECHECK` and `TEST`.
+**Make targets:** each pack adds a `make/<pack>.mk` that appends to `SETUP`, `LINT`, `FMT`, `TYPECHECK`, `TEST`, `AUDIT` and `TIDY`.
 
 **Markup inside template files:**
 
@@ -221,7 +245,7 @@ packs/<pack>/fragments/   merged into base files:
 | `@@IF flag@@` … `@@ENDIF@@` | A block on its own lines. It can be nested. |
 | `@@IF flag@@…@@ENDIF_INLINE@@` | Inline, on one line only. |
 
-Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci=azure`), plus `docker`, `ui` (any frontend) and the style (`theme=both`, `density=compact`, `tone=quiet`, `shape=app`). A leading `!` negates one. Inline markup can't nest: write two inline blocks side by side instead.
+Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci=azure`), plus `docker`, `ui` (any frontend), the style (`theme=both`, `density=compact`, `tone=quiet`, `shape=app`), and `rule-<key>` for each working rule kept as worded (`rule-approve-commits`). `@@WORKING_RULES@@` is the chosen list. A leading `!` negates one. Inline markup can't nest: write two inline blocks side by side instead.
 
 ## Adding a pack
 

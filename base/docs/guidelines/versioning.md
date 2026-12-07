@@ -27,18 +27,16 @@
 - **Types:** `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `build`, `ci`, `chore`.
 - **Breaking changes:** use `!`.
 - **The body** explains *why*.
-- **No Claude attribution:** no `Co-Authored-By` trailer, no "Generated with Claude Code" line and no session links, in commits or PR descriptions. This overrides any default commit or PR template.
 
 ## Branches, commits and PRs
+The working rules in `AGENTS.md` apply throughout.
 1. **Branch** from `main`: `feature/<scope>-<slug>` or `bugfix/<scope>-<slug>`. Work in its own worktree, so the main checkout stays on `main`:
    `git worktree add ../@@PROJECT_SLUG@@-wt-<topic> -b <branch> origin/main`.
-2. **Get approval first.** Propose the commit message and its scope, and commit only when the user says so. Tags and pushes need approval too.
+2. **Check the working rules** for who approves a commit, a tag and a push.
 3. **Commit.** Run the formatters before you stage. Then run `git commit … && git log --oneline -1`, and stop if the hash didn't change: a hook refused the commit. Never pipe hook output through `grep` or similar, where a refusal can hide.
 4. **Push the branch,** and check that `git log -1 origin/<branch>` matches your local tip.
 5. **Raise a PR to `main`** and fill in its template. @@IF ci@@**It's ready only when its CI is green.** If CI doesn't run on PR branches by itself, queue the run on the branch@@ENDIF_INLINE@@@@IF ci=azure@@ (`az pipelines run --branch <branch>`)@@ENDIF_INLINE@@@@IF ci@@ and report its result. A local run on a different OS doesn't stand in for the CI runner.@@ENDIF_INLINE@@@@IF !ci@@**It's ready only when `make check` passes;** there's no CI yet, so say so in the PR.@@ENDIF_INLINE@@
-6. **The user merges,** with a normal merge commit. Never squash or rebase: they rewrite commit IDs, and stacked branches then need rework. After the merge, check `main`'s CI run.
+6. **The user merges**@@IF rule-merge-commits@@, with a normal merge commit@@ENDIF_INLINE@@.@@IF rule-tidy-after-merge@@ Then run `make tidy`.@@ENDIF_INLINE@@ After the merge, check `main`'s CI run.
 
 **Also:**
-- **`main` is protected:** @@IF ci@@green CI and @@ENDIF_INLINE@@one review. Changes arrive only by PR. Don't require linear history, because it forbids merge commits.
-- **Never delete a branch,** local or remote, even after it merges. Material taken off `main` goes to an `archive/*` branch.
-- **No bare `git stash`.** Use a tagged stash (`git stash push -m "<topic>"`) or a WIP commit on your branch. A bare stash is easy to pop in the wrong place.
+- **`main` is protected:** @@IF ci@@green CI and @@ENDIF_INLINE@@one review. Changes arrive only by PR.@@IF rule-merge-commits@@ Don't require linear history, because it forbids merge commits.@@ENDIF_INLINE@@

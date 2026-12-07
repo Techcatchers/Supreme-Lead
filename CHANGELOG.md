@@ -5,13 +5,18 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 ## [Unreleased]
 
 ### Added
+- **The working rules are reviewed at setup** (ADR 0001 D5). Setup shows the defaults (`rules.py`), and the user keeps, switches off, rewords or adds to them; `--rules-off`, `--rule-text` and `--rule` do the same as flags. The chosen rules are the project's `AGENTS.md` "Working rules" list, and the other docs point there or test `rule-<key>`, so a switched-off rule leaves no line, doc mention or permission behind; a reworded one is the user's own, and setup says what the template's enforcement for the old wording was. The selftest checks it on a combination with rules switched off, reworded and added. `.template.json` records the chosen rules.
+- **`make tidy`, and its working rule** (`tidy-after-merge`): once a branch merges, it removes the worktrees of branches merged into `main` (a branch just made from `main`, or a worktree with changes, stays) and, with Docker, this project's stopped containers, untagged images and week-old build cache. Named volumes stay; branches stay.
+- **A new Claude session can start a project** (ADR 0001 D10). The template's own `AGENTS.md` and `CLAUDE.md` give the steps, and `init_project.py --questions` prints every question, option, default and working rule as JSON, so an agent asks the user and passes flags without reading the scripts.
 - **An Apache-2.0 licence** (`LICENSE`, the canonical text, and `NOTICE`), and ADR 0001 (`docs/adr/`), the plan for releasing the template as an open-source starter kit for agent projects. References to the project the template was first used on are gone from the README and this file.
 - **A dependency audit, in CI and locally** (`make audit`). The backend's `audit-py` runs pip-audit (pinned, 2.10.1) on `uv.lock`'s production packages, and the frontend's `audit-web` runs `npm audit --omit=dev --audit-level=high`; each is the last step of its stack's CI job, on both providers. Any known vulnerability fails it unless its ID is in `AUDIT_ACCEPTED` (`make/backend.mk`, empty), listed with why and what fixes it. The self-review checks it.
 
 ### Changed
+- **The setup questions moved to `ask.py`,** and `init_project.py` is under 400 lines again. The working rules no longer repeat across `CLAUDE.md`, `HANDOFF.md`, the git guideline, the self-review, the code reviewer and the PR templates: each points to `AGENTS.md`'s list. What every session loads stays about the same, 7,376 characters against 7,176, with the new `make tidy` rule included.
 - **A PR's CI counts as green only when its jobs ran** (`AGENTS.md`): a run whose jobs were all skipped, such as one queued after the branch merged, proves nothing.
 
 ### Fixed
+- **A project without a frontend no longer gets `web-design-guidelines`,** a skill only UI work uses; with any frontend, `other` included, the code reviewer preloads it (it tested the Next.js flag alone).
 - **A new backend project passes `ruff format --check` whatever its name and env prefix.** `app/settings.py` and `app/api/main.py` put a token inside a call that fit on one line only at some lengths: with a prefix of three characters or fewer, or a name over 35, the formatter wanted the line rewritten and `make check` failed on day 0. Both calls now end with a trailing comma, one argument per line, which the formatter keeps at any length.
 - **An agents project no longer starts with 40 known vulnerabilities.** `litellm==1.108.2` locked filelock 3.32.7; `litellm==1.109.5`, the first to allow filelock 4, locks 4.3.3, and a fresh ADK or LangGraph project's audit is clean.
 

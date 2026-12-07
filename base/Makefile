@@ -5,12 +5,13 @@ FMT :=
 TYPECHECK :=
 TEST :=
 AUDIT :=
+TIDY :=
 PRECOMMIT ?= uvx pre-commit
 .DEFAULT_GOAL := check  # make/*.mk must not hijack the default target
 
 -include make/*.mk
 
-.PHONY: setup check lint fmt typecheck test audit
+.PHONY: setup check lint fmt typecheck test audit tidy tidy-worktrees
 setup: $(SETUP)  ## install everything and the git hooks
 	$(PRECOMMIT) install --install-hooks
 check: lint typecheck test  ## what CI runs
@@ -19,3 +20,18 @@ fmt: $(FMT)
 typecheck: $(TYPECHECK)
 test: $(TEST)
 audit: $(AUDIT)  ## the locked production dependencies against the known-vulnerability databases (CI runs it)
+tidy: tidy-worktrees $(TIDY)  ## once a branch merges: remove merged branches' worktrees (branches stay)
+# A worktree goes when its branch was merged into main: its tip is in main's history but not on
+# main's own line, so a branch just made from main stays. A worktree with changes is never forced.
+tidy-worktrees:
+	@git fetch -q origin main 2>/dev/null || true
+	@base=$$(git rev-parse -q --verify origin/main >/dev/null && echo origin/main || echo main); \
+	top=$$(git rev-parse --show-toplevel); line=$$(git rev-list --first-parent "$$base"); \
+	git worktree list --porcelain | awk '/^worktree /{p=substr($$0,10)} /^branch /{print p "\t" $$2}' | \
+	while IFS="$$(printf '\t')" read -r path ref; do \
+	  tip=$$(git rev-parse "$$ref"); \
+	  [ "$$path" = "$$top" ] && continue; \
+	  git merge-base --is-ancestor "$$tip" "$$base" || continue; \
+	  echo "$$line" | grep -qx "$$tip" && continue; \
+	  git worktree remove "$$path" && echo "Removed the worktree $$path: $${ref#refs/heads/} is merged, and the branch stays."; \
+	done; git worktree prune
