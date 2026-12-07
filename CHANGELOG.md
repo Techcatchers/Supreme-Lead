@@ -11,6 +11,7 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 - **A PR's CI counts as green only when its jobs ran** (`AGENTS.md`): a run whose jobs were all skipped, such as one queued after the branch merged, proves nothing.
 
 ### Fixed
+- **A new backend project passes `ruff format --check` whatever its name and env prefix.** `app/settings.py` and `app/api/main.py` put a token inside a call that fit on one line only at some lengths: with a prefix of three characters or fewer, or a name over 35, the formatter wanted the line rewritten and `make check` failed on day 0. Both calls now end with a trailing comma, one argument per line, which the formatter keeps at any length.
 - **An agents project no longer starts with 40 known vulnerabilities.** `litellm==1.108.2` locked filelock 3.32.7; `litellm==1.109.5`, the first to allow filelock 4, locks 4.3.3, and a fresh ADK or LangGraph project's audit is clean.
 
 ## [0.2.0-dev.1] - 2026-11-30

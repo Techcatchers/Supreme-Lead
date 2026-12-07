@@ -11,7 +11,9 @@ class Settings(BaseSettings):
     """Environment-driven configuration (see .env.example)."""
 
     model_config = SettingsConfigDict(
-        env_prefix="@@ENV_PREFIX@@", env_file=".env", extra="ignore"
+        env_prefix="@@ENV_PREFIX@@",
+        env_file=".env",
+        extra="ignore",
     )
 
     environment: Literal["development", "test", "production"] = Field(
