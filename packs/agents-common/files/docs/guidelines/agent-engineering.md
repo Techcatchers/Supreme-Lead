@@ -38,7 +38,9 @@ evals/<agent>/   # the eval sets
 ## 5. Framework notes
 @@IF agents=adk@@
 ### Google ADK (`google-adk==2.14.0`)
-- **Models:** `LiteLlm(model=…)` objects built by the model facade, Gemini included.
+- **Runtime:** `app/agents/runtime` runs a `Spec` (name, alias, instruction, output model, tools) with `run(spec, text)` and returns a `Result`: the output, or a finding after one retry. An import contract keeps `google` (ADK and `google.genai`) out of everything else.
+- **Models:** the runtime gives ADK's `LiteLlm` the alias's model string, which ADK reads for each provider's quirks, and a client that sends each call through the model facade, so ADK's calls are logged and evals replay them. Gemini goes through LiteLLM too.
+- **Structured output:** the output model is ADK's `output_schema`, enforced by providers that support it, with tools still running first. A local `llama3.1` echoed a schema written into the instruction on most first tries; with `output_schema` it answered right every time.
 - **Long waits:** keep the state in your own database. Each ADK run handles one stage. Tool confirmation is experimental and unsupported on persistent session services. Resume runs tools at least once, so tools must be idempotent.
 - **Built-in Google tools** allow one per agent. Wrap one in a sub-agent behind `AgentTool`.
 - **Evals:** `adk eval` and `AgentEvaluator.evaluate()` from pytest; **custom metrics** for domain scores; **user simulation** (`ConversationScenario`). The simulator defaults to a Gemini model, so configure it.
