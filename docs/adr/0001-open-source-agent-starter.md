@@ -1,6 +1,6 @@
 # 0001: Release the template as an open-source starter kit for agent projects
 
-**Status:** Accepted (7 Dec 2026). The public remote and the name come later.
+**Status:** Accepted (7 Dec 2026); D3, D5, D6, D7 and D10 built. The repo goes public on GitHub (the user, 7 Dec).
 
 ## Context
 The template already sets a project up well for coding agents: `CLAUDE.md` and `AGENTS.md`, subagents, path rules, the self-review, gates, two CI providers, Terraform for three clouds, design tokens with a contrast check, and a dependency audit.
@@ -76,7 +76,7 @@ That's the claim a visitor needs to trust: what it generates is green. **Built 7
 - `CONTRIBUTING.md` (adding a pack, already in the README, moves there) and `SECURITY.md` (where to report).
 - `0.3.0-dev.1` for the agent core; `1.0.0-beta.1` at the first public tag.
 
-Done on 7 Dec: the short-prefix formatting fix, the licence, and the README's and CHANGELOG's references to the project the template was first used on.
+Done on 7 Dec: the short-prefix formatting fix, the licence, and the README's and CHANGELOG's references to the project the template was first used on. **Then built, 7 Dec:** the quick start (an ADK API project, `make check` on replayed recordings, then the example agent on a local `llama3.1`), `CONTRIBUTING.md`, `SECURITY.md` (GitHub's private vulnerability reporting, so no address is published) and `1.0.0-beta.1`. The agent core's `0.3.0-dev.1` folded into it: the public release came the same day.
 
 ### D8. Few tokens for the coding agent
 **At setup, first.** Measured on 7 Dec (Sonnet, three runs per arm, the README's "What the template saves"): a fresh session with the template had a full-stack agent project installed and green in 2.1 to 2.6 minutes and 6 or 7 model turns, with no fix rounds, scoring 36.5 of a 37-item checklist written before any run. Sessions building the same request from nothing took 4.4 to 8.7 minutes and 11 to 14 turns, with 2 to 4 fix rounds, and scored 25 to 27. At the least, that is 1.7 times the time, 1.6 times the input tokens and 5.3 times the output. Every one of them left out import boundaries, the length cap, the branch guard, model-call logging, the key check, evals, subagents and the CHANGELOG. So the saving at setup is about half the tokens and time, and the larger one is what a session starting from nothing doesn't think to add.
@@ -98,6 +98,7 @@ Done on 7 Dec: the short-prefix formatting fix, the licence, and the README's an
 ### D9. No work-related data (decided, 7 Dec)
 - **Files:** a check before each public tag, by hand, searches for the employer's and its clients' names, people's names and addresses, internal project names, and cloud project, account and organization IDs. The search terms stay outside the repo: listing them in a script would publish them.
 - **Git history:** this repo's commits carry a work address and an internal branch name. **The public repo starts from one fresh commit** under the identity the user picks, and this repo keeps its history privately.
+- **Done 7 Dec, for `1.0.0-beta.1`:** the file check found nothing. **Left, at the push:** copy only the tracked files (`git archive main`), make the one commit, push it, then in the repo's settings turn on private vulnerability reporting (`SECURITY.md` points to it) and protect `main`.
 
 ### D10. A new Claude session can start a project (decided, 7 Dec; built)
 Most teams will start a project by opening Claude Code in the template. So that costs few tokens and no guessing:
@@ -110,11 +111,11 @@ The same setup across projects, updated over time, needs a way back from the tem
 
 ## Build order
 1. D3 with D4: the facade reading every model from `.env` (built 7 Dec) and the evals with replay, then the runtime adapter for ADK, then for LangGraph, then the example agent with its fact-check (all built 7 Dec). Each step generates a project that passes `make check` and `make eval`.
-2. D8: the always-loaded budget hook and quiet commands.
-3. D4: the provider question for `.env.example`.
-4. D11: project updates.
-5. D6: the template's CI, then D7's docs. D9's check, the fresh history and the public tag come last.
+2. D6: the template's CI (built 7 Dec), then D7's docs (built 7 Dec) and D9's check (done 7 Dec). The fresh history and the push come last.
+3. **After the public release:**
+   - D4's provider question for `.env.example`;
+   - D11's project updates, once the design is accepted;
+   - D8's cap on what every session loads, and quiet commands: deferred by the user (7 Dec), since a new project loads about 1,800 tokens and the growth shows only as a project ages. Add the cap when a project's `HANDOFF.md` shows it, and quiet output only if a measurement says it matters.
 
 ## Open questions
-- **The public remote:** the user defines it later. It decides D6's provider and the README's remote lines.
-- **The name:** `project-template` is generic; a public repo needs one people can find.
+- **The name:** `project-template` is generic; a public repo needs one people can find. Nothing in the repo names its remote, so the name is free to pick at the push.

@@ -1,0 +1,52 @@
+# Contributing
+
+Thanks for helping. The template's promise is that what it generates is green on day 0, so every change keeps that true.
+
+## How the repo is laid out
+
+`base/` goes into every project; `packs/<pack>/` holds `files/`, `fragments/` and `when-<flag>/` for files only some projects get. `init_project.py` renders them, `ask.py` asks the questions, `rules.py` holds the working rules, `design.py` the design tokens and `selftest.py` the checks. The README's [How it's built](README.md#how-its-built) has the markup and the packs, and [`AGENTS.md`](AGENTS.md) the same for a coding agent. Root files, `docs/` included, never go into a project.
+
+## Every change
+
+1. Work on a `feature/*` or `bugfix/*` branch.
+2. Run `python3 init_project.py --selftest`.
+3. Render a real project the change touches, then run `make setup`, `make check` and `make audit` in it:
+
+   ```sh
+   python3 init_project.py --name demo --yes --out /tmp/demo --no-setup --git init <flags>
+   cd /tmp/demo && make setup && make check && make audit
+   ```
+
+   A Python file you change in a pack is formatted in the render (`make fmt-py`); copy it back unless it holds `@@` markup.
+4. An agent change ships with its eval: record it on a model you can share (`make eval LIVE=1`, a local Ollama model is fine), read the recordings, and commit them in the pack.
+5. Add a `CHANGELOG.md` entry under Unreleased.
+6. A decision that spans packs gets an ADR in `docs/adr/`.
+7. Raise a PR. CI runs the selftest and renders an ADK project with Next.js and a LangGraph API project through steps 3 and 4's checks; it's green only when its jobs ran. PRs merge with a merge commit.
+
+## Adding a pack
+
+1. Create `packs/<area>-<name>/` with `files/`, and optionally `when-<flag>/` and `fragments/`.
+2. Add the option to `QUESTIONS` and the pack to `packs_for`, both in `init_project.py`.
+3. Meet the same bar as the others:
+   - a formatter, a linter, a type checker and tests;
+   - the 400-line cap;
+   - facades;
+   - a pre-commit hook, and a CI job for each provider (`fragments/ci-github.yaml` and `ci-azure.yaml`);
+   - VS Code settings;
+   - a `.claude/rules/` file and a `docs/guidelines/` page;
+   - `make/<pack>.mk`.
+
+   No project skills.
+4. Add a combination to `run()` in `selftest.py`, run `--selftest`, then render a real project and run `make check` (and `make tf-validate` where it applies).
+5. Add a CHANGELOG entry.
+
+## What never goes in
+
+- Anything from your employer, a client or a real project: names, people, addresses, internal project names, cloud project, account or organization IDs.
+- Secrets, keys or `.env` files.
+- Run outputs, screenshots and mocks.
+- Versions that aren't pinned.
+
+## Licence
+
+Contributions are under the repo's licence, Apache-2.0 (`LICENSE`).

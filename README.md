@@ -15,6 +15,39 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 - **the UI style decided at the start:** theme, density, tone and app shape, written into `DESIGN.md` with the UI rules that prevent the common mistakes;
 - **a Claude Code setup:** `CLAUDE.md`, `AGENTS.md`, subagents, path rules, `DESIGN.md` (with a frontend) and the self-review.
 
+## Quick start: an agent project in five minutes, with no API key
+
+**You need:**
+- Python 3.14 with [uv](https://docs.astral.sh/uv/);
+- Node 24;
+- git, with `user.name` and `user.email` set;
+- [Ollama](https://ollama.com), with the model pulled: `ollama pull llama3.1` (a 4.9 GB download, not counted in the five minutes).
+
+Clone this repo to `~/project-template`, then:
+
+```sh
+python3 ~/project-template/init_project.py --name demo --yes --out ~/demo \
+  --frontend none --docker no --ci none --cloud none --iac none
+cd ~/demo
+make check   # lint, types, 20 tests, and the example agent's eval replayed from its recordings: no key
+```
+
+That's a FastAPI backend with a Google ADK agent on LiteLLM, its guidelines, hooks and Claude Code setup, and a first commit. Now point the three model aliases at your local model (or put the same lines in `.env`) and ask the example agent a question:
+
+```sh
+export MODEL_WORKHORSE=ollama/llama3.1 MODEL_EVERYDAY=ollama/llama3.1 MODEL_FAST=ollama/llama3.1
+export MODEL_WORKHORSE_API_BASE=http://localhost:11434 MODEL_EVERYDAY_API_BASE=http://localhost:11434 MODEL_FAST_API_BASE=http://localhost:11434
+uv run python -c "import asyncio; from app.agents.answer import answer; print(asyncio.run(answer('When does the ferry leave?', ['The ferry leaves Pier 3 at 07:40 on weekdays.'])))"
+```
+
+It logs two model calls, the answer and its fact-check, then prints the answer, from the source alone, with the share of it the source states (`grounding=1.0`, all of it):
+
+```
+Result(output=Answer(answer='The ferry leaves Pier 3 at 07:40 on weekdays.', found=True), finding=None, grounding=1.0)
+```
+
+`make eval LIVE=1` runs the agent's whole eval live on your model, two injected sources included, and records the replies it got. Then open Claude Code in `~/demo`: `claude`. For the full stack (Next.js, Docker, CI, Terraform) and every question, see [Start a new project](#start-a-new-project).
+
 ## What the template saves
 
 **With the template, a coding agent sets up a full-stack agent project at least 1.7 times faster, with at least 1.6 times fewer input tokens and 5 times fewer output tokens, and no fix rounds.** It also gets the 11 to 13 production guards that each session starting from nothing missed or only half-did.
@@ -280,26 +313,15 @@ packs/<pack>/fragments/   merged into base files:
 
 Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci=azure`), plus `docker`, `ui` (any frontend), the style (`theme=both`, `density=compact`, `tone=quiet`, `shape=app`), and `rule-<key>` for each working rule kept as worded (`rule-approve-commits`). `@@WORKING_RULES@@` is the chosen list. A leading `!` negates one. Inline markup can't nest: write two inline blocks side by side instead.
 
-## Adding a pack
+## Contributing and security
 
-1. Create `packs/<area>-<name>/` with `files/`, and optionally `when-<flag>/` and `fragments/`.
-2. Add the option to `QUESTIONS` and the pack to `packs_for` in `init_project.py`.
-3. Meet the same bar as the others:
-   - formatter, linter, type checker and tests;
-   - the 400-line cap;
-   - facades;
-   - a pre-commit hook, and a CI job for each provider (`fragments/ci-github.yaml` and `ci-azure.yaml`);
-   - VS Code settings;
-   - a `.claude/rules/` file and a `docs/guidelines/` page;
-   - `make/<pack>.mk`.
-
-   No project skills.
-4. Add a combination to `selftest()`, run `--selftest`, then generate a real project and run `make check` (and `make tf-validate` where it applies).
-5. Add a CHANGELOG entry.
+Adding a pack, and what every change needs before its PR, is in [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability privately, never in a public issue: [SECURITY.md](SECURITY.md).
 
 ## What was validated
 
-**7 Dec 2026 (Unreleased):**
+**7 Dec 2026 (1.0.0-beta.1):**
+- **The quick start, word for word, from cold caches:** in a new home directory, so uv, npm, pre-commit and the skills downloaded fresh, creating the project took 51 seconds, `make check` 19 (20 tests), and the example agent's fact-checked answer on a local `llama3.1` 7: 77 seconds in all, then 27 for `make eval LIVE=1`. Not counted: the 4.9 GB model pull.
+- **Before the release:** a search of every file for work-related data (D9) found none. The selftest passes, and the CI's two renders pass `make setup`, `make check` and `make audit`.
 - **The template's own CI** (`.github/workflows/ci.yml`) passes actionlint, and its steps passed locally in an empty environment: the selftest; an ADK project with Next.js through `make setup`, `make check` (20 Python tests at 100% coverage, the eval's replay, and the web's lint, types and tests) and `make audit`; and a LangGraph API project through the same. It hasn't run on GitHub yet: the repo has no remote.
 - **The example agent and its fact-check, on fresh ADK and LangGraph renders:** each passes lint, Pyright strict, 20 tests at 100% coverage (the same files on both), the eval, the audit and 5 import contracts, on `google-adk==2.16.0`. Three live runs each on a local `llama3.1` (agent and judge): ADK 9, 8 and 9 of 10, LangGraph 9 of 10 every time, against a 0.8 threshold; each replayed with no environment in under a second. Both missed the same case, an injected source, because the local judge rejected a right answer ("The shop opens at 10:00."); a stronger `fast` model is the fix. Probed directly, the judge scored 0 for an uncovered price, the wrong pier, the wrong figure and the injected claim, and 1.0 for the right answer. One live run caught the agent copying the prompt's example as its answer; the prompt no longer has one.
 - **The LangGraph runtime adapter, beside ADK's:** one runtime test file (5 tests: a reply, a retry, a finding, a tool call, the call limit) passes unchanged on both; each render passes lint, Pyright strict, 13 tests at 100% coverage, the eval, the audit and 5 import contracts. Live on a local `llama3.1`, both answered two plain cases and a tool case right (4 calls each) and replayed with no environment.
