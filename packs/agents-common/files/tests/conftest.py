@@ -6,6 +6,11 @@ import pytest
 from app.facades import llm
 
 
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
 @pytest.fixture(autouse=True)
 def models(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     """Every test sees the same models and a stand-in key, never the developer's .env. Calls in

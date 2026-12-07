@@ -72,7 +72,7 @@ The template already set up the following. **No feature code until everything be
 - [ ] `make up` brings the stack up@@IF backend@@, and `/api/health` returns ok@@ENDIF_INLINE@@.
 @@ENDIF@@
 @@IF agents@@
-- [ ] A smoke eval writes its result (`evals/README.md`).
+- [ ] The example agent's eval writes its result (`evals/README.md`).
 @@ENDIF@@
 @@IF iac@@
 - [ ] `make tf-validate` passes. Remote state is configured, and the plan has been reviewed (`docs/guidelines/infrastructure.md`).

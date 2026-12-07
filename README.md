@@ -44,7 +44,7 @@ Two of the three also had no dependency audit. Each gap is found later, usually 
 **Caveats:**
 - **The checklist favours the template by design:** it is drawn from what the template sets up.
 - **The from-scratch sessions may have had help.** They were started from another project whose agent rules were likely in their context.
-- **The template's half point** was `make eval`, which had no evals at the time; the smoke eval with replay has since been added (`evals/README.md`).
+- **The template's half point** was `make eval`, which had no evals at the time; evals with replay have since been added (`evals/README.md`).
 - **The larger saving isn't in the table:** the turns a from-scratch project would still need to add the missing guards. That hasn't been measured.
 
 ## Start a new project
@@ -300,6 +300,7 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 ## What was validated
 
 **7 Dec 2026 (Unreleased):**
+- **The example agent and its fact-check, on fresh ADK and LangGraph renders:** each passes lint, Pyright strict, 20 tests at 100% coverage (the same files on both), the eval, the audit and 5 import contracts, on `google-adk==2.16.0`. Three live runs each on a local `llama3.1` (agent and judge): ADK 9, 8 and 9 of 10, LangGraph 9 of 10 every time, against a 0.8 threshold; each replayed with no environment in under a second. Both missed the same case, an injected source, because the local judge rejected a right answer ("The shop opens at 10:00."); a stronger `fast` model is the fix. Probed directly, the judge scored 0 for an uncovered price, the wrong pier, the wrong figure and the injected claim, and 1.0 for the right answer. One live run caught the agent copying the prompt's example as its answer; the prompt no longer has one.
 - **The LangGraph runtime adapter, beside ADK's:** one runtime test file (5 tests: a reply, a retry, a finding, a tool call, the call limit) passes unchanged on both; each render passes lint, Pyright strict, 13 tests at 100% coverage, the eval, the audit and 5 import contracts. Live on a local `llama3.1`, both answered two plain cases and a tool case right (4 calls each) and replayed with no environment.
 - **The ADK runtime adapter on a fresh render:** lint, Pyright strict, 11 tests (99% coverage, the adapter's 3 on LiteLLM's mock path), the eval and 5 import contracts pass; a stray ADK import outside the runtime breaks its contract. Four live cases on a local `llama3.1` were right first time with `output_schema` (3.9 s), and replayed in 0.8 s with no environment.
 - **Evals with replay on a fresh ADK render:** `make eval LIVE=1` against a local `ollama/llama3.1` recorded the 5 smoke calls in 13 seconds (4 of 5 right); then, with no `.env` and an empty environment, `make eval` replayed them in 0.5 seconds with the same result, and `make check` ran lint, Pyright, the 8 unit tests and the eval.

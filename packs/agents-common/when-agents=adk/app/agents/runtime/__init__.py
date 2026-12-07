@@ -8,19 +8,38 @@ what was wrong; a second miss, or a tool loop past `CALLS` model calls, is a fin
 crash or a guess
 (docs/guidelines/agent-engineering.md §4).
 
+`run(spec, text, facts=...)` also fact-checks the reply against those facts with ADK's
+`GroundingPlugin`. Its backend is our judge (`grounding.py`), so the check works on any model and
+evals replay it. A reply its facts state less than `GROUNDED` of gets one retry, then is a finding;
+a check that fails is a finding too, never a pass.
+
 ADK's model calls go through the model facade by alias, so they're logged as every call is and
 evals replay them. ADK still gets the alias's real model string, which it reads for each
 provider's quirks.
 """
 
+from collections.abc import Callable, Sequence
+from functools import partial
 from typing import Any
 
 from google.adk.agents import LlmAgent
+from google.adk.apps import App
+from google.adk.integrations.discovery_engine import (
+    Fact,
+    FactChunk,
+    GroundingLimits,
+    GroundingPlugin,
+    GroundingResult,
+    GroundingStatus,
+)
 from google.adk.models.lite_llm import LiteLlm, LiteLLMClient
+from google.adk.plugins.base_plugin import BasePlugin
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 from pydantic import BaseModel
 
+from app.agents.runtime import grounding
+from app.agents.runtime.grounding import GROUNDED
 from app.agents.runtime.spec import (
     CALLS,
     TRIES,
@@ -29,12 +48,15 @@ from app.agents.runtime.spec import (
     Spec,
     over_limit,
     parse,
+    reground,
     retry,
+    unchecked,
     unfit,
+    ungrounded,
 )
 from app.facades import llm
 
-__all__ = ["CALLS", "Result", "Spec", "run"]
+__all__ = ["CALLS", "GROUNDED", "Result", "Spec", "run"]
 
 
 class _ViaFacade(LiteLLMClient):
@@ -55,6 +77,61 @@ class _ViaFacade(LiteLLMClient):
         )
 
 
+class _Judge:
+    """`GroundingPlugin`'s backend: our judge on the facade, so the check runs on any model and is
+    replayed. On Google Cloud, ADK's own backend is Vertex AI's Check Grounding API:
+    `GroundingPlugin(client=CheckGroundingClient())` with `google-adk[gcp]` (evals don't replay it).
+    """
+
+    limits = GroundingLimits()
+
+    async def check_grounding_async(
+        self, *, answer_candidate: str, facts: Sequence[FactChunk]
+    ) -> GroundingResult:
+        found = await grounding.check(answer_candidate, [fact.text for fact in facts])
+        return GroundingResult(
+            status=GroundingStatus.OK,
+            num_facts_evaluated=len(facts),
+            metadata=_citations(answer_candidate, found, facts),
+            support_score=found.score,
+            num_claims=len(found.sentences),
+        )
+
+    async def close(self) -> None:
+        """Nothing to release: the model facade holds the connections."""
+
+
+def _citations(
+    answer: str, found: grounding.Grounding, facts: Sequence[FactChunk]
+) -> types.GroundingMetadata:
+    """The claims as ADK's citations: each one's place in the answer and the facts that state it."""
+    text = answer.encode()
+    supports: list[types.GroundingSupport] = []
+    for claim in found.sentences:
+        if not claim.sources:
+            continue
+        start = text.find(claim.text.encode())
+        supports.append(
+            types.GroundingSupport(
+                segment=types.Segment(
+                    start_index=start if start >= 0 else None,
+                    end_index=start + len(claim.text.encode()) if start >= 0 else None,
+                    text=claim.text,
+                ),
+                grounding_chunk_indices=[n - 1 for n in claim.sources],
+            )
+        )
+    return types.GroundingMetadata(
+        grounding_chunks=[
+            types.GroundingChunk(
+                retrieved_context=types.GroundingChunkRetrievedContext(text=fact.text)
+            )
+            for fact in facts
+        ],
+        grounding_supports=supports or None,
+    )
+
+
 def _agent(spec: Spec[Any]) -> LlmAgent:
     return LlmAgent(
         name=spec.name,
@@ -65,28 +142,63 @@ def _agent(spec: Spec[Any]) -> LlmAgent:
     )
 
 
-async def run[T: BaseModel](spec: Spec[T], text: str) -> Result[T]:
-    runner = InMemoryRunner(agent=_agent(spec), app_name=spec.name)
+async def _reply(runner: InMemoryRunner, session_id: str, message: str) -> str:
+    reply = ""
+    async for event in runner.run_async(
+        user_id="runtime",
+        session_id=session_id,
+        new_message=types.Content(role="user", parts=[types.Part(text=message)]),
+    ):
+        if event.is_final_response() and event.content and event.content.parts:
+            reply = "".join(part.text or "" for part in event.content.parts)
+    return reply
+
+
+async def run[T: BaseModel](
+    spec: Spec[T], text: str, facts: Sequence[str] = ()
+) -> Result[T]:
+    checks: list[GroundingResult] = []
+
+    def keep(*, grounding_result: GroundingResult, **_: Any) -> None:
+        checks.append(grounding_result)
+
+    plugins: list[BasePlugin] = []
+    if facts:
+        plugins.append(
+            GroundingPlugin(
+                client=_Judge(),
+                facts=[Fact(text=fact) for fact in facts],
+                on_result=keep,
+                agent_names={spec.name},
+            )
+        )
+    runner = InMemoryRunner(
+        app=App(name=spec.name, root_agent=_agent(spec), plugins=plugins)
+    )
     session = await runner.session_service.create_session(
         app_name=spec.name, user_id="runtime"
     )
-    message, error = text, ""
+    message = text
+    miss: Callable[[], Result[Any]] = partial(unfit, spec, "no reply")
     for _ in range(TRIES):
-        reply = ""
+        checks.clear()
         try:
-            async for event in runner.run_async(
-                user_id="runtime",
-                session_id=session.id,
-                new_message=types.Content(
-                    role="user", parts=[types.Part(text=message)]
-                ),
-            ):
-                if event.is_final_response() and event.content and event.content.parts:
-                    reply = "".join(part.text or "" for part in event.content.parts)
+            reply = await _reply(runner, session.id, message)
         except CallLimitError:
             return over_limit(spec)
         result = parse(spec.output, reply)
-        if not isinstance(result, str):
+        if isinstance(result, str):
+            miss, message = partial(unfit, spec, result), retry(result)
+            continue
+        if not facts:
             return Result(output=result)
-        error, message = result, retry(result)
-    return unfit(spec, error)
+        check = checks[-1] if checks else None
+        if check is None or check.support_score is None:
+            return unchecked(
+                spec, (check.error or check.status) if check else "none ran"
+            )
+        if check.support_score >= GROUNDED:
+            return Result(output=result, grounding=check.support_score)
+        score = check.support_score
+        miss, message = partial(ungrounded, spec, score), reground(score)
+    return miss()
