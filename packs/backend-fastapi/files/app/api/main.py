@@ -18,7 +18,10 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
 
 def create_app() -> FastAPI:
     """Build the FastAPI application."""
-    application = FastAPI(title="@@PROJECT_NAME@@", lifespan=lifespan)
+    application = FastAPI(
+        title="@@PROJECT_NAME@@",
+        lifespan=lifespan,
+    )
 
     @application.get("/api/health")
     async def health() -> dict[str, str]:
