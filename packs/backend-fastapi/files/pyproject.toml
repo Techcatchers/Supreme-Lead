@@ -15,7 +15,7 @@ dependencies = [
   "pyyaml",
 @@ENDIF@@
 @@IF agents=adk@@
-  "google-adk==2.14.0",
+  "google-adk==2.16.0",
 @@ENDIF@@
 @@IF agents=langgraph@@
   "langgraph==1.2.20",
@@ -105,6 +105,11 @@ filterwarnings = [
   # litellm 1.109.5's typed thinking blocks mark TypedDict items ReadOnly, which Pydantic warns it
   # can't enforce: LiteLLM's own type hints, no behaviour of ours.
   "ignore:Items? '.*' on TypedDict class '.*' (is|are) using the `ReadOnly` qualifier:UserWarning",
+@@ENDIF@@
+@@IF agents=adk@@
+  # ADK warns once that its experimental GroundingPlugin is on: the runtime's fact-check uses it
+  # on purpose (app/agents/runtime).
+  "ignore:\\[EXPERIMENTAL\\] feature CHECK_GROUNDING is enabled:UserWarning",
 @@ENDIF@@
 @@IF agents=langgraph@@
   # langsmith 0.16 (LangGraph's tracing client) calls asyncio.iscoroutinefunction, deprecated in

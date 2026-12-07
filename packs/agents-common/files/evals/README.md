@@ -15,4 +15,4 @@
 @@ENDIF@@
 - **Baselines:** every metric is compared against a simple baseline, such as a single-prompt answer.
 
-**Day 0:** `test_smoke.py` runs the pipeline end to end on five cases. Replace it with your first agent's eval.
+**Day 0:** `test_answer.py` evaluates the example agent (`app/agents/answer`) on ten cases, three of them adversarial. Replace both with your first agent and its eval.

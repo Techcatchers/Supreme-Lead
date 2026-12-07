@@ -6,11 +6,17 @@ output model, or sends one retry that says what was wrong. A second miss, or a t
 `CALLS` model calls, is a finding, never a crash or a guess
 (docs/guidelines/agent-engineering.md §4).
 
+`run(spec, text, facts=...)` also fact-checks the reply against those facts in `check`, with the
+judge in `grounding.py` (ADK projects run the same judge through ADK's `GroundingPlugin`). A reply
+its facts state less than `GROUNDED` of gets one retry, then is a finding; a check that fails is a
+finding too, never a pass.
+
 Nodes call the facade, never LangChain's chat models, so every call is logged and evals replay it.
 """
 
 import inspect
 import json
+from collections.abc import Sequence
 from typing import Any, TypedDict
 
 from langchain_core.utils.function_calling import convert_to_openai_tool
@@ -18,8 +24,10 @@ from langgraph.constants import END, START
 
 # langgraph is one namespace across three distributions, so Pyright finds no stubs for it.
 from langgraph.graph.state import StateGraph  # pyright: ignore[reportMissingTypeStubs]
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
+from app.agents.runtime import grounding
+from app.agents.runtime.grounding import GROUNDED
 from app.agents.runtime.spec import (
     CALLS,
     TRIES,
@@ -28,12 +36,15 @@ from app.agents.runtime.spec import (
     Spec,
     over_limit,
     parse,
+    reground,
     retry,
+    unchecked,
     unfit,
+    ungrounded,
 )
 from app.facades import llm
 
-__all__ = ["CALLS", "Result", "Spec", "run"]
+__all__ = ["CALLS", "GROUNDED", "Result", "Spec", "run"]
 
 
 class _State(TypedDict):
@@ -41,10 +52,37 @@ class _State(TypedDict):
     tries: int
     calls: int
     output: Any
-    error: str
+    error: str  # why the last reply didn't fit
+    score: float | None  # how much of the last reply its facts state, when too little
+    grounding: float | None
+    failed: str  # why the fact-check failed
 
 
-def _graph(spec: Spec[Any]) -> Any:
+def _again(state: _State, message: str, **why: Any) -> dict[str, Any]:
+    said = {"role": "user", "content": message}
+    return {"tries": state["tries"] + 1, "messages": [*state["messages"], said], **why}
+
+
+async def _check(
+    spec: Spec[Any], facts: Sequence[str], state: _State
+) -> dict[str, Any]:
+    """Reads the reply into the output model and fact-checks it, or asks again saying why."""
+    reply = state["messages"][-1].get("content") or ""
+    result = parse(spec.output, reply)
+    if isinstance(result, str):
+        return _again(state, retry(result), error=result, score=None)
+    if not facts:
+        return {"output": result}
+    try:
+        score = (await grounding.check(reply, facts)).score
+    except ValidationError as exc:  # the judge's reply didn't fit
+        return {"failed": str(exc)}
+    if score >= GROUNDED:
+        return {"output": result, "grounding": score}
+    return _again(state, reground(score), score=score)
+
+
+def _graph(spec: Spec[Any], facts: Sequence[str]) -> Any:
     tools = {fn.__name__: fn for fn in spec.tools}
     schemas = [convert_to_openai_tool(fn) for fn in spec.tools] or None
 
@@ -79,24 +117,14 @@ def _graph(spec: Spec[Any]) -> Any:
             )
         return {"messages": [*state["messages"], *results]}
 
-    def check(state: _State) -> dict[str, Any]:
-        result = parse(spec.output, state["messages"][-1].get("content") or "")
-        if not isinstance(result, str):
-            return {"output": result}
-        return {
-            "tries": state["tries"] + 1,
-            "error": result,
-            "messages": [
-                *state["messages"],
-                {"role": "user", "content": retry(result)},
-            ],
-        }
+    async def check(state: _State) -> dict[str, Any]:
+        return await _check(spec, facts, state)
 
     def after_answer(state: _State) -> str:
         return "act" if state["messages"][-1].get("tool_calls") else "check"
 
     def after_check(state: _State) -> str:
-        done = state["output"] is not None or state["tries"] >= TRIES
+        done = state["output"] is not None or state["failed"] or state["tries"] >= TRIES
         return END if done else "answer"
 
     graph: Any = StateGraph(_State)  # LangGraph's own types are partial
@@ -120,7 +148,9 @@ def _instruction(spec: Spec[Any]) -> str:
     )
 
 
-async def run[T: BaseModel](spec: Spec[T], text: str) -> Result[T]:
+async def run[T: BaseModel](
+    spec: Spec[T], text: str, facts: Sequence[str] = ()
+) -> Result[T]:
     state: _State = {
         "messages": [
             {"role": "system", "content": _instruction(spec)},
@@ -130,11 +160,18 @@ async def run[T: BaseModel](spec: Spec[T], text: str) -> Result[T]:
         "calls": 0,
         "output": None,
         "error": "",
+        "score": None,
+        "grounding": None,
+        "failed": "",
     }
     try:  # CALLS model calls are 2 * CALLS steps, inside LangGraph's default limit of 25
-        final = await _graph(spec).ainvoke(state)
+        final = await _graph(spec, facts).ainvoke(state)
     except CallLimitError:
         return over_limit(spec)
+    if final["failed"]:
+        return unchecked(spec, final["failed"])
     if final["output"] is not None:
-        return Result(output=final["output"])
+        return Result(output=final["output"], grounding=final["grounding"])
+    if final["score"] is not None:
+        return ungrounded(spec, final["score"])
     return unfit(spec, final["error"])

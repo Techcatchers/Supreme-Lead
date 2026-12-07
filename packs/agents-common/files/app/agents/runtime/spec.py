@@ -29,6 +29,9 @@ class Spec[T: BaseModel]:
 class Result[T: BaseModel]:
     output: T | None = None
     finding: str | None = None  # why there's no output
+    grounding: float | None = (
+        None  # the share of the output its facts state, when it had some
+    )
 
 
 class CallLimitError(Exception):
@@ -55,6 +58,13 @@ def retry(error: str) -> str:
     )
 
 
+def reground(score: float) -> str:
+    return (
+        f"The sources state only {score:.0%} of that answer. Answer again with only what "
+        "the sources state."
+    )
+
+
 def unfit(spec: Spec[Any], error: str) -> Result[Any]:
     return _finding(
         spec, f"the reply didn't fit after {TRIES} tries ({error})", "output_unfit"
@@ -63,6 +73,16 @@ def unfit(spec: Spec[Any], error: str) -> Result[Any]:
 
 def over_limit(spec: Spec[Any]) -> Result[Any]:
     return _finding(spec, f"more than {CALLS} model calls", "call_limit")
+
+
+def ungrounded(spec: Spec[Any], score: float) -> Result[Any]:
+    return _finding(
+        spec, f"its sources state {score:.0%} of it after {TRIES} tries", "ungrounded"
+    )
+
+
+def unchecked(spec: Spec[Any], why: str) -> Result[Any]:
+    return _finding(spec, f"the fact-check failed ({why})", "fact_check_failed")
 
 
 def _finding(spec: Spec[Any], why: str, reason: str) -> Result[Any]:

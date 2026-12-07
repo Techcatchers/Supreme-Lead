@@ -34,13 +34,15 @@ evals/<agent>/   # the eval sets
 - **Inputs and outputs are pydantic models.**
 - **A validation failure** gets one retry, then becomes a *finding*, never a crash and never a guess.
 - **Every claim cites its source.** Uncited claims can't become decisions.
+- **An answer from sources is fact-checked against them.** `run(spec, text, facts=sources)` has a judge on the `fast` alias (`runtime/grounding.py`) read each sentence of the reply (every string in it) against the sources; a reply they state less than `GROUNDED` (0.8) of gets one retry, then is a finding, and a check that fails is a finding too, never a pass. A sentence the judge skips, or a source number it makes up, counts against the reply. Ask for answers in sentences that stand on their own: the judge doesn't see the question, so a bare "07:40" states nothing. The example agent, `app/agents/answer`, shows the pattern.
 
 ## 5. Framework notes
 @@IF agents=adk@@
-### Google ADK (`google-adk==2.14.0`)
+### Google ADK (`google-adk==2.16.0`)
 - **Runtime:** `app/agents/runtime` runs a `Spec` (name, alias, instruction, output model, tools) with `run(spec, text)` and returns a `Result`: the output, or a finding after one retry or past `CALLS` model calls. The spec and the reading of a reply are `runtime/spec.py`, the same for LangGraph, so an agent is written once. An import contract keeps `google` (ADK and `google.genai`) out of everything else.
 - **Models:** the runtime gives ADK's `LiteLlm` the alias's model string, which ADK reads for each provider's quirks, and a client that sends each call through the model facade, so ADK's calls are logged and evals replay them. Gemini goes through LiteLLM too.
 - **Structured output:** the output model is ADK's `output_schema`, enforced by providers that support it, with tools still running first. A local `llama3.1` echoed a schema written into the instruction on most first tries; with `output_schema` it answered right every time.
+- **Fact-checks:** with `facts=`, the runtime adds ADK's `GroundingPlugin` (experimental since 2.16; ADK warns once that it's on) with the facts, and our judge as its backend, so the check runs on any model, its citations land on the response as `grounding_metadata`, and evals replay it. On Google Cloud, ADK's own backend is Vertex AI's Check Grounding API: `GroundingPlugin(client=CheckGroundingClient())` with `google-adk[gcp]`; it isn't a model call, so evals don't replay it. A tool can add a fact for one turn or session with the plugin's `register_fact`.
 - **Long waits:** keep the state in your own database. Each ADK run handles one stage. Tool confirmation is experimental and unsupported on persistent session services. Resume runs tools at least once, so tools must be idempotent.
 - **Built-in Google tools** allow one per agent. Wrap one in a sub-agent behind `AgentTool`.
 - **Evals:** `adk eval` and `AgentEvaluator.evaluate()` from pytest; **custom metrics** for domain scores; **user simulation** (`ConversationScenario`). The simulator defaults to a Gemini model, so configure it.
@@ -50,6 +52,7 @@ evals/<agent>/   # the eval sets
 ### LangGraph (`langgraph`)
 - **Graphs:** `StateGraph` with a typed state (TypedDict or pydantic). Nodes are small functions, and edges and conditional routing live in the graph.
 - **Runtime:** `app/agents/runtime` runs a `Spec` (name, alias, instruction, output model, tools) as a graph: `answer` calls the facade, `act` runs the tool calls and loops back, `check` reads the reply or sends one retry. `run(spec, text)` returns a `Result`: the output, or a finding after one retry or past `CALLS` model calls. The spec is `runtime/spec.py`, the same for ADK, so an agent is written once. An import contract keeps `langgraph` and `langchain_core` out of everything else. Build bigger graphs in the runtime the same way.
+- **Fact-checks:** with `facts=`, `check` runs the judge in `runtime/grounding.py` on each reply that fits, with the same retry and findings as ADK's `GroundingPlugin` path.
 - **Models:** nodes call the **LiteLLM facade** directly, not LangChain chat-model classes, so the provider stays a config choice, every call is logged and evals replay it. Without tools the output model goes as `response_format`, which providers enforce; with tools its schema is in the instruction and `check` holds the line.
 - **Durable runs** use a checkpointer (Postgres) and interrupts for human-in-the-loop. Nodes with side effects must be idempotent, because they replay after a resume.
 - **Evals:** pytest over the compiled graph, using dataset cases, code scorers and an optional LLM judge through the `fast` alias.
