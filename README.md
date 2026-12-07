@@ -10,7 +10,7 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 - CI on GitHub Actions or Azure Pipelines (or none yet);
 - a CHANGELOG with SemVer;
 - Docker and Terraform;
-- **`web/ui/`, the one home for shared components:** HeroUI v3 with our house style on top (`docs/guidelines/frontend.md` §3), in the theme you choose;
+- **`web/ui/`, the one home for shared components:** HeroUI v3 with a house style on top (`docs/guidelines/frontend.md` §3), in the theme you choose;
 - **the UI style decided at the start:** theme, density, tone and app shape, written into `DESIGN.md` with the UI rules that prevent the common mistakes;
 - **a Claude Code setup:** `CLAUDE.md`, `AGENTS.md`, subagents, path rules, `DESIGN.md` (with a frontend) and the self-review.
 
@@ -262,7 +262,7 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
   - name first, then defaults; created `~/demo-shop`;
   - both skills copied in, Impeccable installed, `make setup` done;
   - then `make check`, `pre-commit run --all-files`, `make build-web` (static `web/out/`) and `make tf-validate` all pass.
-- **With your real `HOME`:** `security-audit` was detected as global, and only `web-design-guidelines` was copied in.
+- **With a global `security-audit` already installed:** it was detected, and only `web-design-guidelines` was copied in.
 - **Local stack:** `make up` serves the page (200), and `/api/health` returns 200 through the `next dev` proxy.
 - **A custom look with the first commit, run through a pseudo-terminal:**
   - answers: `#7c3aed`, slate, round corners, Inter;
@@ -276,3 +276,7 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 - **A known vulnerability you can't fix yet:** add its ID to `AUDIT_ACCEPTED` in `make/backend.mk`, with why and what fixes it. Anything not listed fails the audit.
 - **GCP org policy:** public access needs `allUsers` grants. Domain-restricted sharing blocks them, so ask for a project exception.
 - **Versions** were checked on 7 Nov 2026. Bump them in a dedicated PR.
+
+## Licence
+
+Apache-2.0: see `LICENSE` and `NOTICE`. The skills a project fetches keep their own licences (the Skills table above).
