@@ -69,7 +69,7 @@ A workflow on the template repo:
 2. renders a full ADK project and a LangGraph API project;
 3. runs `make check`, `make audit` and `make eval` (replay) in each.
 
-That's the claim a visitor needs to trust: what it generates is green. The provider follows the public remote (later).
+That's the claim a visitor needs to trust: what it generates is green. **Built 7 Dec on GitHub Actions** (the user's choice): `.github/workflows/ci.yml`, a selftest job and a render job per project, which runs what a new user runs on day 0 (`make setup`, then `make check` with the eval's replay, then `make audit`). The ADK project has Next.js, so the web half of `make check` runs too. It runs once the public remote exists.
 
 ### D7. Cleanup before the first public tag
 - The README leads with a quick start that runs in five minutes with `ollama`.
