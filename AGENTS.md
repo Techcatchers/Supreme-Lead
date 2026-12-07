@@ -27,4 +27,6 @@ This repo generates new projects: the same Day-0 setup every time, kept current 
   2. Render one real project and run `make check` and `make audit` in it.
   3. Add a `CHANGELOG.md` entry under Unreleased.
   4. A decision that spans packs gets an ADR in `docs/adr/`.
+
+  CI (`.github/workflows/ci.yml`) runs steps 1 and 2 on every PR: the selftest, then an ADK project with Next.js and a LangGraph API project, each through `make setup`, `make check` and `make audit`.
 - **Git:** work on `feature/*` or `bugfix/*` in a worktree, and ask before committing. Merges into `main` use a merge commit.

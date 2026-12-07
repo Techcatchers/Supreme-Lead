@@ -1,0 +1,60 @@
+# The template's own CI (ADR 0001 D6): what it generates is green. The selftest renders every pack
+# combination and checks the files; then two real projects run what a new user runs on day 0.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with: { version: "0.9.21", enable-cache: false }  # init_project.py's UV_VERSION
+      - run: uv run --no-project --python 3.14 python init_project.py --selftest
+
+  render:
+    name: render (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: adk + nextjs
+            flags: --agents adk --frontend nextjs
+            node: true
+          - name: langgraph api
+            flags: --agents langgraph --frontend none
+            node: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.9.21"  # init_project.py's UV_VERSION
+          cache-dependency-glob: packs/**/pyproject.toml
+      - name: Render a project
+        run: >-
+          uv run --no-project --python 3.14 python init_project.py --name Demo --yes --out demo
+          --no-setup --git init --backend fastapi --docker no --ci github --cloud none --iac none
+          ${{ matrix.flags }}
+      - uses: actions/setup-node@v7
+        if: matrix.node
+        with: { node-version-file: demo/.nvmrc }
+      - name: make setup
+        run: make setup
+        working-directory: demo
+      - name: make check (lint, types, tests, the eval's replay)
+        run: make check
+        working-directory: demo
+      - name: make audit
+        run: make audit
+        working-directory: demo
