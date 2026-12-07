@@ -38,7 +38,7 @@ evals/<agent>/   # the eval sets
 ## 5. Framework notes
 @@IF agents=adk@@
 ### Google ADK (`google-adk==2.14.0`)
-- **Runtime:** `app/agents/runtime` runs a `Spec` (name, alias, instruction, output model, tools) with `run(spec, text)` and returns a `Result`: the output, or a finding after one retry. An import contract keeps `google` (ADK and `google.genai`) out of everything else.
+- **Runtime:** `app/agents/runtime` runs a `Spec` (name, alias, instruction, output model, tools) with `run(spec, text)` and returns a `Result`: the output, or a finding after one retry or past `CALLS` model calls. The spec and the reading of a reply are `runtime/spec.py`, the same for LangGraph, so an agent is written once. An import contract keeps `google` (ADK and `google.genai`) out of everything else.
 - **Models:** the runtime gives ADK's `LiteLlm` the alias's model string, which ADK reads for each provider's quirks, and a client that sends each call through the model facade, so ADK's calls are logged and evals replay them. Gemini goes through LiteLLM too.
 - **Structured output:** the output model is ADK's `output_schema`, enforced by providers that support it, with tools still running first. A local `llama3.1` echoed a schema written into the instruction on most first tries; with `output_schema` it answered right every time.
 - **Long waits:** keep the state in your own database. Each ADK run handles one stage. Tool confirmation is experimental and unsupported on persistent session services. Resume runs tools at least once, so tools must be idempotent.
@@ -49,7 +49,8 @@ evals/<agent>/   # the eval sets
 @@IF agents=langgraph@@
 ### LangGraph (`langgraph`)
 - **Graphs:** `StateGraph` with a typed state (TypedDict or pydantic). Nodes are small functions, and edges and conditional routing live in the graph.
-- **Models:** nodes call the **LiteLLM facade** directly, not LangChain chat-model classes, so the provider stays a config choice.
+- **Runtime:** `app/agents/runtime` runs a `Spec` (name, alias, instruction, output model, tools) as a graph: `answer` calls the facade, `act` runs the tool calls and loops back, `check` reads the reply or sends one retry. `run(spec, text)` returns a `Result`: the output, or a finding after one retry or past `CALLS` model calls. The spec is `runtime/spec.py`, the same for ADK, so an agent is written once. An import contract keeps `langgraph` and `langchain_core` out of everything else. Build bigger graphs in the runtime the same way.
+- **Models:** nodes call the **LiteLLM facade** directly, not LangChain chat-model classes, so the provider stays a config choice, every call is logged and evals replay it. Without tools the output model goes as `response_format`, which providers enforce; with tools its schema is in the instruction and `check` holds the line.
 - **Durable runs** use a checkpointer (Postgres) and interrupts for human-in-the-loop. Nodes with side effects must be idempotent, because they replay after a resume.
 - **Evals:** pytest over the compiled graph, using dataset cases, code scorers and an optional LLM judge through the `fast` alias.
 @@ENDIF@@
