@@ -1,3 +1,6 @@
 {
-  "permissions": { "allow": ["Bash(make eval)", "Bash(make eval *)", "Bash(uv run pytest evals *)"] }
+  "permissions": {
+    "allow": ["Bash(make eval)", "Bash(uv run pytest evals)", "Bash(uv run pytest evals *)"],
+    "ask": ["Bash(make eval LIVE=1*)", "Bash(LIVE=1 *)"]
+  }
 }

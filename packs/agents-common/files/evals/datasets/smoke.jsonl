@@ -1,0 +1,5 @@
+{"id": "q-time", "text": "What time does the store open?", "is_question": true}
+{"id": "q-no-mark", "text": "where is the nearest train station", "is_question": true}
+{"id": "s-statement", "text": "The meeting moved to Thursday.", "is_question": false}
+{"id": "s-request", "text": "Please close the door.", "is_question": false}
+{"id": "s-quoted", "text": "She asked me why, and I didn't answer.", "is_question": false}

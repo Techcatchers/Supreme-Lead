@@ -17,32 +17,35 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 
 ## What the template saves
 
-The same request went to two fresh Claude Code sessions (Sonnet, 7 Dec 2026): *"a FastAPI backend, a Next.js frontend, AI agents with Google ADK on LiteLLM (models configurable in .env), Docker compose, GitHub Actions CI, Terraform for GCP, with linting, type checking, tests, pre-commit hooks and a Claude Code setup; get it to install with its checks passing."* One built it from nothing and the other used this template. Both were scored against a 37-item checklist of what a team keeps working in, written before either ran: it is drawn from what the template sets up, so it favours the template by design.
+**With the template, a coding agent sets up a full-stack agent project at least 1.7 times faster, with at least 1.6 times fewer input tokens and 5 times fewer output tokens, and no fix rounds.** It also gets the 11 to 13 production guards that each session starting from nothing missed or only half-did.
 
-| | From scratch | With the template |
-|---|---|---|
-| Time to green checks | 4.4 min | 2.1 min |
-| Model turns | 11 | 6 |
-| Input tokens (mostly cache reads) | 723,000 | 375,000 |
-| Output tokens | 12,300 | 1,900 |
-| Fix rounds (a check failed, then edit and rerun) | 3 | 0 |
-| What it made (tracked files, lines, lockfiles aside) | 43 files, about 740 lines | 110 files, 4,233 lines |
-| Checklist | 25 of 37 | 36.5 of 37 |
+**How it was measured (7 Dec 2026):** the same request went to six fresh Claude Code sessions on Sonnet, three building from nothing and three using this template: *"a FastAPI backend, a Next.js frontend, AI agents with Google ADK on LiteLLM (models configurable in .env), Docker compose, GitHub Actions CI, Terraform for GCP, with linting, type checking, tests, pre-commit hooks and a Claude Code setup; get it to install with its checks passing."* Every project was then scored against a 37-item checklist written before any of them ran.
 
-**The from-scratch project passed every check it had set up, but these were missing:**
-- import boundaries;
-- a file-length cap;
-- a dependency audit, locally and in CI;
+| Per setup | From scratch (3 runs) | With the template (3 runs) | Saving: at least / on average / up to |
+|---|---|---|---|
+| Time to green checks | 4.4 to 8.7 min | 2.1 to 2.6 min | 1.7× / 2.6× / 4.1× faster |
+| Model turns | 11 to 14 | 6 to 7 | 1.6× / 2.0× / 2.3× fewer |
+| Input tokens (mostly cache reads) | 723,000 to 921,000 | 375,000 to 442,000 | 1.6× / 2.1× / 2.5× fewer |
+| Output tokens | 11,000 to 12,300 | 1,900 to 2,100 | 5.3× / 6.0× / 6.6× fewer |
+| Fix rounds (a check failed: edit, rerun) | 2 to 4 | 0 | none needed |
+| What it made (tracked, lockfiles aside) | 39 to 43 files, 650 to 790 lines | 110 files, 4,233 lines | |
+| Checklist score | 25 to 27 of 37 | 36.5 of 37 | 9.5 to 11.5 points more |
+
+"At least" compares the template's slowest run with the fastest from-scratch run; "up to" compares the template's fastest with the slowest.
+
+**Every from-scratch project passed the checks it had set up, and every one of them left out:**
+- import boundaries and a file-length cap;
 - a guard against committing to `main`;
-- the git hooks: configured but never installed;
-- the agent side: nothing keeping LiteLLM in one module, no log of a model call's tokens or cost, no check of the provider key at startup, no logging facade, no eval entry point;
-- for coding agents: no subagents, no path rules or guidelines, no CHANGELOG.
+- on the agent side: anything keeping LiteLLM in one module, a log of each model call's tokens and cost, a provider-key check at startup, a logging facade, an eval entry point;
+- for coding agents: subagents, path rules or guidelines, and a CHANGELOG.
 
-Each one is found later, usually by a person: a vulnerable package nobody audited, a model bill nobody can trace to a call, a commit straight to `main`.
+Two of the three also had no dependency audit. Each gap is found later, usually by a person: a vulnerable package nobody audited, a model bill nobody can trace to a call, a commit straight to `main`.
 
-**The template's half point** is `make eval`, which has no evals yet; replayed evals are the next step (`docs/adr/0001-open-source-agent-starter.md`).
-
-**Read it as one run per arm, not a benchmark suite.** Both sessions were started from another project, whose agent rules were likely in their context, so if anything the from-scratch one had help. A capable model writes a small project quickly, so the saving at setup is about half the tokens and time. The bigger saving is the 14 items the from-scratch session missed or half-did.
+**Caveats:**
+- **The checklist favours the template by design:** it is drawn from what the template sets up.
+- **The from-scratch sessions may have had help.** They were started from another project whose agent rules were likely in their context.
+- **The template's half point** was `make eval`, which had no evals at the time; the smoke eval with replay has since been added (`evals/README.md`).
+- **The larger saving isn't in the table:** the turns a from-scratch project would still need to add the missing guards. That hasn't been measured.
 
 ## Start a new project
 
@@ -297,6 +300,7 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 ## What was validated
 
 **7 Dec 2026 (Unreleased):**
+- **Evals with replay on a fresh ADK render:** `make eval LIVE=1` against a local `ollama/llama3.1` recorded the 5 smoke calls in 13 seconds (4 of 5 right); then, with no `.env` and an empty environment, `make eval` replayed them in 0.5 seconds with the same result, and `make check` ran lint, Pyright, the 8 unit tests and the eval.
 - **The model facade on a fresh ADK render:** lint, Pyright strict, the tests (100% coverage, every model call on `mock_response`, no key) and the audit pass. LiteLLM's key check was tried offline per provider: it names the missing key for Anthropic, OpenAI and Gemini, Vertex's project and location, and Ollama's address when `MODEL_<ALIAS>_API_BASE` is unset; Bedrock passes on an AWS profile.
 - **A LangGraph render** now passes the same gates (it failed `make test-py` on day 0 before the LangSmith warning filter), and **a FastAPI render without agents** has no facade, no LiteLLM and no `MODEL_` variables, and passes too.
 - **`--selftest`:** all 6 combinations pass.
