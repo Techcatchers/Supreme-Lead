@@ -21,7 +21,7 @@ The template already set up the following. **No feature code until everything be
 | CI | None yet: `make check` and the git hooks are the gate until one is set up |
 @@ENDIF@@
 @@IF agents@@
-| Evals | `evals/`@@IF ci=github@@ and the `evals.yml` workflow@@ENDIF_INLINE@@ |
+| Evals | `evals/`: `make eval` on recorded replies, in `make check` and CI |
 @@ENDIF@@
 @@IF iac@@
 | Infrastructure | `infra/terraform/@@CLOUD@@` (`make tf-validate`) |

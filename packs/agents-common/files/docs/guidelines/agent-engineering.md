@@ -54,7 +54,7 @@ evals/<agent>/   # the eval sets
 
 ## 6. Definition of done
 - [ ] An eval set with at least 10 cases, including adversarial ones.
-- [ ] A subset run with no regression against the last nightly.
+- [ ] A live run (`make eval LIVE=1`) with no regression against the last one, and its new recordings committed.
 - [ ] Prompt hash recorded; the version bumped (patch for wording, minor for tools or prompts, major for schema).
 - [ ] Cost per run measured.
 - [ ] Unit tests for new tools and callbacks, using fakes and no live models.

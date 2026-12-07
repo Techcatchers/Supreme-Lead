@@ -1,3 +1,5 @@
+TEST += eval
+
 .PHONY: eval
-eval:  ## run the eval suite (docs/guidelines/agent-engineering.md)
-	@if ls evals/test_*.py >/dev/null 2>&1; then uv run pytest evals; else echo "No evals yet: add evals/test_smoke.py (evals/README.md)"; fi
+eval:  ## the evals on recorded replies (no key); LIVE=1 calls the models in .env and records them
+	LIVE=$(LIVE) uv run pytest evals

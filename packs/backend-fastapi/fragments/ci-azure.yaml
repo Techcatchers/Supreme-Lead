@@ -22,5 +22,9 @@
         displayName: Modules at 400 lines or fewer
       - bash: uv run pytest --cov --cov-report=xml
         displayName: Unit tests with coverage
+@@IF agents@@
+      - bash: make eval
+        displayName: Evals on recorded replies (no key, no cost)
+@@ENDIF@@
       - bash: make audit-py
         displayName: Audit the locked production dependencies (pip-audit)

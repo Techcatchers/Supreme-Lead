@@ -70,6 +70,9 @@ max-returns = 6
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "PLR0913"]
+@@IF agents@@
+"evals/**" = ["S101"]
+@@ENDIF@@
 
 [tool.ruff.format]
 quote-style = "double"
@@ -77,7 +80,7 @@ docstring-code-format = true
 
 [tool.pyright]
 pythonVersion = "3.14"
-include = ["app", "tests", "scripts"]
+include = ["app", "tests", "scripts"@@IF agents@@, "evals"@@ENDIF_INLINE@@]
 exclude = ["**/node_modules", "**/__pycache__", "**/.venv", "web", "infra"]
 typeCheckingMode = "standard"
 strict = ["app"]

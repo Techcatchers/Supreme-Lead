@@ -1,0 +1,36 @@
+{
+  "alias": "fast",
+  "messages": [
+    {
+      "content": "Is the user's text a question? Reply with JSON only: {\"is_question\": true or false}.",
+      "role": "system"
+    },
+    {
+      "content": "She asked me why, and I didn't answer.",
+      "role": "user"
+    }
+  ],
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "{\"is_question\": true}",
+          "function_call": null,
+          "reasoning_content": null,
+          "role": "assistant",
+          "tool_calls": null
+        }
+      }
+    ],
+    "model": "ollama/llama3.1",
+    "usage": {
+      "completion_tokens": 7,
+      "completion_tokens_details": null,
+      "prompt_tokens": 49,
+      "prompt_tokens_details": null,
+      "total_tokens": 56
+    }
+  }
+}

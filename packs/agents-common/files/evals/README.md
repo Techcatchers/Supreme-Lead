@@ -2,15 +2,17 @@
 
 **No agent change merges without its eval set** (`docs/guidelines/agent-engineering.md`).
 
-- **Datasets:** `evals/datasets/<eval>.jsonl` (versioned). Ground truth comes before metrics.
-- **Harness:** `evals/test_<eval>.py`, run by `make eval`@@IF ci=github@@ and nightly by `.github/workflows/evals.yml`@@ENDIF_INLINE@@.
+- **Run them:** `make eval` plays back the recorded replies in `recordings/`, so it needs no key, costs nothing and gives the same result every time. `make check` and CI run it.
+- **Record:** `make eval LIVE=1` calls the models `.env` names and records each distinct call's reply in `recordings/<key>.json`, with the request it answered. Commit the recordings with the change that made them, after reading them. A changed prompt, dataset case or output model is a new call: replay fails, naming `make eval LIVE=1`. A recording nothing calls any more stays until you delete it; `rm -r evals/recordings` before a live run keeps only the ones in use.
+- **What replay proves:** the code around the model (parsing, output models, scorers, thresholds) still works on the replies the models gave. Whether a new model or prompt is better is a live run's question: compare its results with the last ones.
+- **Datasets:** `datasets/<eval>.jsonl`, versioned. Ground truth comes before metrics.
+- **Each eval** is `test_<eval>.py`: it calls the model facade by alias, scores in code against a threshold, and writes each case through the `results` fixture (`conftest.py`) to `out/<eval>.jsonl` (gitignored), with the alias, prompt hash, dataset version, git SHA and mode (`replay` or `live`).
 @@IF agents=adk@@
-  - It uses ADK's `AgentEvaluator.evaluate()` with eval sets (`.evalset.json`), custom metrics for the domain scores, and user simulation (`ConversationScenario`) for multi-turn cases.
+- **ADK agents:** ADK's `AgentEvaluator.evaluate()` with eval sets (`.evalset.json`), custom metrics for the domain scores, and user simulation (`ConversationScenario`) for multi-turn cases.
 @@ENDIF@@
 @@IF agents=langgraph@@
-  - It's plain pytest over the compiled graph: invoke it with each dataset case, score the results with code (or a calibrated LLM judge through the `fast` alias), and assert against thresholds.
+- **LangGraph agents:** plain pytest over the compiled graph: invoke it with each dataset case, score the results with code (or a calibrated LLM judge through the `fast` alias), and assert against thresholds.
 @@ENDIF@@
-- **Every result** records the model alias, the prompt hash, the dataset version and the git SHA, and is written to `evals/out/` as JSONL.
 - **Baselines:** every metric is compared against a simple baseline, such as a single-prompt answer.
 
-**Day 0:** add `evals/test_smoke.py`, a single trivial case, so the pipeline runs end to end.
+**Day 0:** `test_smoke.py` runs the pipeline end to end on five cases. Replace it with your first agent's eval.
