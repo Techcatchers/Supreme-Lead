@@ -10,6 +10,7 @@ dependencies = [
   "pydantic-settings>=2.16",
   "structlog",
 @@IF agents@@
+  "python-dotenv",  # the model facade reads .env for MODEL_ and provider keys
   "litellm==1.109.5",  # 1.108.2 locked filelock 3, with 40 known vulnerabilities; 1.109.5 is the first to allow filelock 4
   "pyyaml",
 @@ENDIF@@
@@ -95,7 +96,19 @@ markers = [
 ]
 # A warning fails the test. Ignore one only for third-party code, with the reason, e.g.
 # "ignore:<message>:DeprecationWarning:<package>".
-filterwarnings = ["error"]
+filterwarnings = [
+  "error",
+@@IF agents@@
+  # litellm 1.109.5's typed thinking blocks mark TypedDict items ReadOnly, which Pydantic warns it
+  # can't enforce: LiteLLM's own type hints, no behaviour of ours.
+  "ignore:Items? '.*' on TypedDict class '.*' (is|are) using the `ReadOnly` qualifier:UserWarning",
+@@ENDIF@@
+@@IF agents=langgraph@@
+  # langsmith 0.16 (LangGraph's tracing client) calls asyncio.iscoroutinefunction, deprecated in
+  # Python 3.14; its pytest plugin loads it before any test, so without this no test runs.
+  "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:langsmith",
+@@ENDIF@@
+]
 
 [tool.coverage.run]
 branch = true
@@ -118,6 +131,15 @@ source_modules = ["app.domain"]
 forbidden_modules = ["fastapi", "starlette", "structlog", "httpx", "sqlalchemy", "litellm", "google", "anthropic", "langgraph", "langchain_core", "opentelemetry"]
 allow_indirect_imports = true
 
+@@IF agents@@
+[[tool.importlinter.contracts]]
+name = "LiteLLM only in the model facade (app.facades.llm)"
+type = "forbidden"
+source_modules = ["app.api", "app.domain", "app.agents"]
+forbidden_modules = ["litellm"]
+allow_indirect_imports = true
+
+@@ENDIF@@
 [[tool.importlinter.contracts]]
 name = "FastAPI only in app.api"
 type = "forbidden"

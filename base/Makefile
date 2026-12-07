@@ -12,7 +12,8 @@ PRECOMMIT ?= uvx pre-commit
 -include make/*.mk
 
 .PHONY: setup check lint fmt typecheck test audit tidy tidy-worktrees
-setup: $(SETUP)  ## install everything and the git hooks
+setup: $(SETUP)  ## install everything and the git hooks; .env from .env.example if there's none
+	@[ -f .env ] || { cp .env.example .env && echo "Wrote .env from .env.example: fill in its keys."; }
 	$(PRECOMMIT) install --install-hooks
 check: lint typecheck test  ## what CI runs
 lint: $(LINT)

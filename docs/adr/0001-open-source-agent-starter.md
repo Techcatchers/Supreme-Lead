@@ -17,14 +17,14 @@ What it doesn't do yet is set up the agent itself. `agents=adk|langgraph` adds 1
 
 ### D2. "For agents" means two things (decided, 7 Dec)
 1. **Building AI agent applications:** D3 and D4.
-2. **Being built by coding agents such as Claude Code, quickly and with few tokens:** D8. The existing Claude Code setup is the start.
+2. **Being built by coding agents such as Claude Code, quickly and with few tokens:** D8 and D10. Above all at setup: a coding agent that starts a project from the template runs a script and checks the result, where one starting from nothing writes, debugs and has to remember every file, hook and CI job itself (the user, 7 Dec). Every session's loading cost comes second.
 
 ### D3. The agent core is generated, not described
 With `agents=adk` or `langgraph`, a new project gets a working core, about 500 lines. It is written for the template from the patterns a production project proved (a model facade, a runtime with a retry, evals that replay), with nothing copied from that project's domain.
 
 | Piece | Where | What it does |
 |---|---|---|
-| Model facade | `app/llm/` (~150 lines) | Loads `config/models.yaml` into one LiteLLM Router. Bad config fails at boot: an unknown alias, a missing `os.environ/` reference, a malformed entry. `complete(alias, messages, output=Model)` returns a validated pydantic object. Each call is logged through the logging facade: alias, tokens, cost, latency, tries. A deadline per alias. The only module that imports `litellm`. |
+| Model facade | `app/facades/llm.py` (142 lines; built 7 Dec) | Loads `config/models.yaml` into one LiteLLM Router, with a timeout per alias and the Router's retries. Bad config fails at boot (`llm.check()` in the API's startup): an unset `MODEL_` variable or a provider key the model needs, each named. `complete(alias, messages, output=Model)` returns a validated pydantic object. Each call is logged through the logging facade: alias, model, tokens, cost, latency, never the text. The only module that imports `litellm`, by an import contract. |
 | Runtime adapter | `app/agents/runtime/` (~120) | `run(spec, input) -> Result[T]`: the framework's agent (ADK) or graph node (LangGraph) on the facade's models, the reply parsed into the spec's output model, one retry that says what was wrong, then a *finding* rather than a crash (the guideline's §4, as code). The only package that imports the framework. |
 | An example agent | `app/agents/example/` (~60) | A prompt in `prompts/*.md`, an output model, a citation check in code, and its test. Small enough to delete once a real agent exists. |
 | Evals | `evals/` (~150) | `harness.py` writes each result as JSONL with the alias, prompt hash, dataset version and git SHA (what the evals README promises). `test_smoke.py` runs over `datasets/smoke.jsonl` with a code scorer and a threshold. **Replay:** recorded replies in `evals/recordings/` play back through LiteLLM's `mock_response`, so CI runs the evals with no API key; `make eval LIVE=1` calls the models and records. |
@@ -40,8 +40,10 @@ Each is one PR when a project needs it.
 
 ### D4. Models are set in `.env`, for any provider (decided, 7 Dec)
 Any model LiteLLM supports, for each alias, set in `.env` alone: changing a model or a provider never touches code or `config/models.yaml`.
-- **`config/models.yaml`** names the aliases (`workhorse`, `everyday`, `fast`) and reads each one's model from `.env`: `model: os.environ/<PREFIX>MODEL_WORKHORSE`, with an optional `<PREFIX>MODEL_WORKHORSE_API_BASE` (Ollama, a proxy, Azure). Provider keys use LiteLLM's own variable names (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` and so on), so the file names no provider.
-- **The facade resolves every `os.environ/` reference at boot** and fails, naming the variable, when one is unset. There's no silent default model.
+- **`config/models.yaml`** names the aliases (`workhorse`, `everyday`, `fast`) and reads each one's model from `.env`: `model: os.environ/MODEL_WORKHORSE`, with an optional `MODEL_WORKHORSE_API_BASE` (Ollama, a proxy, Azure). Provider keys use LiteLLM's own variable names (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` and so on), so the file names no provider.
+- **No project prefix on the model variables** (the user, 7 Dec): `MODEL_<ALIAS>` is the same in every project, so a model line copies between projects, and the alias, not a vendor, is the name. The app's own settings keep the project's env prefix.
+- **The facade resolves every `os.environ/` reference at boot** and fails, naming the variable, when a `MODEL_` one is unset; an unset address is left out. There's no silent default model. Then LiteLLM's `validate_environment` names any provider key a chosen model needs. It checks variables only: a cloud sign-in (Vertex's application-default credentials, an AWS profile) is checked at the first call, and so is a provider LiteLLM doesn't know.
+- **`make setup` writes `.env`** from `.env.example` when there's none, and `.env` never overrides a variable the environment already sets.
 - **Setup asks for the provider** (`--models=anthropic|openai|gemini|bedrock|vertex|azure-openai|ollama`, default `anthropic`) only to fill `.env.example` with that provider's current IDs and key names. Model IDs are checked at release.
 - **Adding an alias** is one entry in `models.yaml` and one line in `.env`.
 
@@ -77,7 +79,9 @@ That's the claim a visitor needs to trust: what it generates is green. The provi
 Done on 7 Dec: the short-prefix formatting fix, the licence, and the README's and CHANGELOG's references to the project the template was first used on.
 
 ### D8. Few tokens for the coding agent
-**Measured on 7 Dec:**
+**At setup, first.** The template's main saving is the start itself (D2): measured on 7 Dec (Sonnet, one run per arm, the README's "What the template saves"), a fresh session with the template had a full-stack agent project installed and green in 2.1 minutes and 6 model turns, with no fix rounds, scoring 36.5 of a 37-item checklist written before either run. A session building the same request from nothing took 4.4 minutes and 11 turns, about twice the input tokens and six times the output, with 3 fix rounds, and scored 25: it left out import boundaries, the length cap, the audit, the hooks' install, model-call logging, the key check, subagents and the CHANGELOG. So the saving at setup is about half the tokens and time, and the larger one is what a session starting from nothing doesn't think to add.
+
+**Then every session.** Measured on 7 Dec:
 - **At the start, about 1,800 tokens:** a fresh full-stack project loads `CLAUDE.md`, `AGENTS.md` and `docs/HANDOFF.md` into every session, about 7,200 characters.
 - **Loaded on demand:**
   - rules, which are path-scoped;
@@ -105,7 +109,7 @@ Most teams will start a project by opening Claude Code in the template. So that 
 The same setup across projects, updated over time, needs a way back from the template into a project made months ago. `.template.json` already records the version, every answer and the chosen rules. **`init_project.py --update <project>`** re-renders those answers with today's template into a temporary directory and applies the difference on a `chore/template-<version>` branch in the project, for the user to review as a PR. A file the project has changed since setup comes out as a conflict to resolve, never overwritten.
 
 ## Build order
-1. D3 with D4: the facade reading every model from `.env` and the evals with replay, then the runtime adapter for ADK, then for LangGraph, then the example agent. Each step generates a project that passes `make check` and `make eval`.
+1. D3 with D4: the facade reading every model from `.env` (built 7 Dec) and the evals with replay, then the runtime adapter for ADK, then for LangGraph, then the example agent. Each step generates a project that passes `make check` and `make eval`.
 2. D8: the always-loaded budget hook and quiet commands.
 3. D4: the provider question for `.env.example`.
 4. D11: project updates.

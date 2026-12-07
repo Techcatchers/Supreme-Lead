@@ -24,7 +24,7 @@ evals/<agent>/   # the eval sets
 
 | Facade | Responsibility | Never |
 |---|---|---|
-| **Model** (LiteLLM Router) | Every model call, by alias. Timeouts, retries, explicit fallbacks, token caps, cost metering. | Provider SDK imports, or model IDs outside `config/models.yaml` |
+| **Model** (`app/facades/llm.py`, a LiteLLM Router) | Every model call, by alias: `complete(alias, messages, output=Model)`. Each alias's model is `MODEL_<ALIAS>` in `.env`. Timeouts, retries, explicit fallbacks; tokens, cost and latency logged. Bad config fails at startup (`llm.check()`). | Provider SDK or `litellm` imports anywhere else (an import contract), or model IDs in code |
 | **Runtime** | Builds @@AGENTS_FRAMEWORK@@ objects from our specs | Agent modules importing the framework |
 | **Prompts** | Versioned files plus a hash | f-string prompts in code |
 | **Tools** | Scope checks, idempotency, redaction | Agents calling HTTP or the database directly |

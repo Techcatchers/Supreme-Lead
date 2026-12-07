@@ -10,9 +10,39 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 - CI on GitHub Actions or Azure Pipelines (or none yet);
 - a CHANGELOG with SemVer;
 - Docker and Terraform;
+- **with AI agents (ADK or LangGraph):** a model facade over LiteLLM (`app/facades/llm.py`). Code asks for an alias, and each alias's model is one line in `.env`, `MODEL_WORKHORSE=anthropic/claude-opus-5-5`, for any provider LiteLLM supports, local Ollama included. An unset model or a missing key stops the app at startup, naming it, and every call is logged with its tokens, cost and latency, never its text;
 - **`web/ui/`, the one home for shared components:** HeroUI v3 with a house style on top (`docs/guidelines/frontend.md` §3), in the theme you choose;
 - **the UI style decided at the start:** theme, density, tone and app shape, written into `DESIGN.md` with the UI rules that prevent the common mistakes;
 - **a Claude Code setup:** `CLAUDE.md`, `AGENTS.md`, subagents, path rules, `DESIGN.md` (with a frontend) and the self-review.
+
+## What the template saves
+
+The same request went to two fresh Claude Code sessions (Sonnet, 7 Dec 2026): *"a FastAPI backend, a Next.js frontend, AI agents with Google ADK on LiteLLM (models configurable in .env), Docker compose, GitHub Actions CI, Terraform for GCP, with linting, type checking, tests, pre-commit hooks and a Claude Code setup; get it to install with its checks passing."* One built it from nothing and the other used this template. Both were scored against a 37-item checklist of what a team keeps working in, written before either ran: it is drawn from what the template sets up, so it favours the template by design.
+
+| | From scratch | With the template |
+|---|---|---|
+| Time to green checks | 4.4 min | 2.1 min |
+| Model turns | 11 | 6 |
+| Input tokens (mostly cache reads) | 723,000 | 375,000 |
+| Output tokens | 12,300 | 1,900 |
+| Fix rounds (a check failed, then edit and rerun) | 3 | 0 |
+| What it made (tracked files, lines, lockfiles aside) | 43 files, about 740 lines | 110 files, 4,233 lines |
+| Checklist | 25 of 37 | 36.5 of 37 |
+
+**The from-scratch project passed every check it had set up, but these were missing:**
+- import boundaries;
+- a file-length cap;
+- a dependency audit, locally and in CI;
+- a guard against committing to `main`;
+- the git hooks: configured but never installed;
+- the agent side: nothing keeping LiteLLM in one module, no log of a model call's tokens or cost, no check of the provider key at startup, no logging facade, no eval entry point;
+- for coding agents: no subagents, no path rules or guidelines, no CHANGELOG.
+
+Each one is found later, usually by a person: a vulnerable package nobody audited, a model bill nobody can trace to a call, a commit straight to `main`.
+
+**The template's half point** is `make eval`, which has no evals yet; replayed evals are the next step (`docs/adr/0001-open-source-agent-starter.md`).
+
+**Read it as one run per arm, not a benchmark suite.** Both sessions were started from another project, whose agent rules were likely in their context, so if anything the from-scratch one had help. A capable model writes a small project quickly, so the saving at setup is about half the tokens and time. The bigger saving is the 14 items the from-scratch session missed or half-did.
 
 ## Start a new project
 
@@ -95,7 +125,7 @@ Each question has a flag, so a run can be non-interactive (above).
 |---|---|---|
 | Frontend | `nextjs`: a Next.js 16 **static export** (React 19, Tailwind 4, HeroUI v3, light theme) · `none` · `other` | `nextjs` |
 | Backend | `fastapi` (Python 3.14, uv) · `none` · `other` | `fastapi` |
-| AI agents (FastAPI only) | `adk` (Google ADK) · `langgraph` · `none` · `other`. Both frameworks come with the LiteLLM model facade and evals. | `adk` |
+| AI agents (FastAPI only) | `adk` (Google ADK) · `langgraph` · `none` · `other`. Both frameworks come with the LiteLLM model facade (models set in `.env` as `MODEL_<ALIAS>`) and evals. | `adk` |
 | Design skill (Next.js only) | `impeccable` (4.8.0, with hooks) · `none` | `impeccable` |
 | Cloud | `aws` · `gcp` · `azure` · `none` · `other` (the next table shows what each creates) | `aws` |
 | IaC (if there's a cloud) | `terraform` · `none` · `other` | `terraform` |
@@ -265,6 +295,11 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 5. Add a CHANGELOG entry.
 
 ## What was validated
+
+**7 Dec 2026 (Unreleased):**
+- **The model facade on a fresh ADK render:** lint, Pyright strict, the tests (100% coverage, every model call on `mock_response`, no key) and the audit pass. LiteLLM's key check was tried offline per provider: it names the missing key for Anthropic, OpenAI and Gemini, Vertex's project and location, and Ollama's address when `MODEL_<ALIAS>_API_BASE` is unset; Bedrock passes on an AWS profile.
+- **A LangGraph render** now passes the same gates (it failed `make test-py` on day 0 before the LangSmith warning filter), and **a FastAPI render without agents** has no facade, no LiteLLM and no `MODEL_` variables, and passes too.
+- **`--selftest`:** all 6 combinations pass.
 
 **6 Dec 2026 (Unreleased):**
 - **`--selftest`:** all 6 combinations pass.
