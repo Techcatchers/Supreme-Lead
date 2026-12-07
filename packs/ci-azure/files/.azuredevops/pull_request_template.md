@@ -13,7 +13,7 @@
 - [ ] UI: tokens only, axe 0, every state covered (if UI changed)
 - [ ] No secrets or personal data; logs use registered events
 - [ ] `CHANGELOG.md` updated under Unreleased
-- [ ] No Claude attribution: no `Co-Authored-By`, no "Generated with Claude Code", no session links
+- [ ] The working rules in `AGENTS.md` followed
 
 ## Verification evidence
 <!-- Commands and results; screenshots for UI. -->

@@ -20,5 +20,5 @@
 ## Working rules
 - `AGENTS.md`, `docs/guidelines/` and `docs/SELF_REVIEW.md` apply at all times.
 - **Before every handover,** go through `docs/SELF_REVIEW.md` and end with its handover message.
-- **Never commit, tag or push without approval.** Work on a `feature/*` or `bugfix/*` branch in a worktree, and raise a PR to `main`. The user merges it.
+- **The working rules in `AGENTS.md`** apply. Work on a `feature/*` or `bugfix/*` branch in a worktree, and raise a PR to `main`. The user merges it.
 - **Keep this file current** in the same change: the state, what's not yet confirmed, and the next steps in order.

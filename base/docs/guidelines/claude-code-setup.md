@@ -47,8 +47,7 @@ So `CLAUDE.md` stays beside them, and `@AGENTS.md` resolves without a path.
 | `code-reviewer` | opus | Read-only, ranked findings before every handover |
 
 **Models:**
-- **Every agent names its model:** Opus for architecture, design, building and review; Sonnet for routine testing. Opus is the strongest any subagent uses.
-- **Never `inherit`,** so a session on another model can't pass it down. **Never Fable.** The same goes for the `model` of an Agent call.
+- **Every agent names its model:** Opus for architecture, design, building and review; Sonnet for routine testing.@@IF rule-subagent-models@@ The working rules in `AGENTS.md` set the limits.@@ENDIF_INLINE@@
 @@IF design@@
 - Impeccable's installer writes its own agents; check each names `opus` or `sonnet` after `make setup`.
 @@ENDIF@@
@@ -60,12 +59,14 @@ So `CLAUDE.md` stays beside them, and `@AGENTS.md` resolves without a path.
 - **Check that every skill an agent preloads exists,** after Day 0 and after every upgrade.
 
 ## Skills
-The project has **no skills of its own**. Rules say what must hold; guidelines say how and why. Two third-party skills are required, and Impeccable comes with the design choice. Each one is used from your global install (`~/.claude/skills/`) when it's there; otherwise the project has its own copy.
+The project has **no skills of its own**. Rules say what must hold; guidelines say how and why. `security-audit` is required@@IF ui@@, and so is `web-design-guidelines` with a frontend@@ENDIF_INLINE@@@@IF design@@; Impeccable comes with the design choice@@ENDIF_INLINE@@. Each one is used from your global install (`~/.claude/skills/`) when it's there; otherwise the project has its own copy.
 
 | Skill | Source | Licence | Used by | If it's not global |
 |---|---|---|---|---|
 | `security-audit` | `cloudflare/security-audit-skill` | MIT | `code-reviewer`; security questions and audits | `init_project.py` copies it into `.claude/skills/` (recorded in `skills-lock.json`) |
+@@IF ui@@
 | `web-design-guidelines` | `vercel-labs/agent-skills` (Web Interface Guidelines) | MIT | `ui-dev`, `designer`, `code-reviewer` | The same |
+@@ENDIF@@
 @@IF design@@
 | `impeccable` | `pbakaus/impeccable` 4.8.0 | Apache-2.0 | `designer`, `ui-dev`; the design hooks | `make setup` installs it into the project, not committed (it has a 17 MB engine). No live mode or Chrome extension. |
 @@ENDIF@@
@@ -76,8 +77,8 @@ The project has **no skills of its own**. Rules say what must hold; guidelines s
 | Rule | Covers |
 |---|---|
 | **Allow** | Read-only and check commands |
-| **Ask** | Commits, tags and pushes; resets and rebases; dependency changes@@IF iac@@; `terraform apply` and `destroy`@@ENDIF_INLINE@@ |
-| **Deny** | `.env` files, `~/.ssh`; force pushes, pushes to `main`, deleting a branch (local or remote), a bare `git stash` |
+| **Ask** | @@IF rule-approve-commits@@Commits, tags and pushes; @@ENDIF_INLINE@@resets and rebases; dependency changes@@IF iac@@; `terraform apply` and `destroy`@@ENDIF_INLINE@@ |
+| **Deny** | `.env` files, `~/.ssh`; force pushes, pushes to `main`@@IF rule-keep-branches@@, deleting a branch (local or remote)@@ENDIF_INLINE@@@@IF rule-tagged-stash@@, a bare `git stash`@@ENDIF_INLINE@@ |
 
 **Don't widen** the allow list to writes or networked commands without a PR that explains why.
 

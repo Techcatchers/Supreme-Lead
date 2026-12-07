@@ -28,15 +28,14 @@
 4. **Verify:** `qa-tester` writes and runs tests and reports defects.
 5. **Review:** `code-reviewer` produces read-only, ranked findings. Fix every blocker.
 6. **Hand over:** go through `docs/SELF_REVIEW.md` and send its handover message.
-7. **The user approves.** Only then commit on the branch, with `CHANGELOG.md` updated, push it and raise a PR to `main` (`docs/guidelines/versioning.md`). It's ready when @@IF ci@@its CI is green@@ENDIF_INLINE@@@@IF !ci@@`make check` passes (no CI yet)@@ENDIF_INLINE@@. **The user merges.** Commits, tags and pushes always prompt.
+7. **The user approves.** Only then commit on the branch, with `CHANGELOG.md` updated, push it and raise a PR to `main` (`docs/guidelines/versioning.md`). It's ready when @@IF ci@@its CI is green@@ENDIF_INLINE@@@@IF !ci@@`make check` passes (no CI yet)@@ENDIF_INLINE@@. **The user merges.**@@IF rule-tidy-after-merge@@ Then run `make tidy`.@@ENDIF_INLINE@@@@IF rule-approve-commits@@ Commits, tags and pushes always prompt.@@ENDIF_INLINE@@
 
 Small changes can skip steps 1 and 2. Steps 6 and 7 are never skipped.
 
 ## Commands
-`make setup` · `make check` · `make fmt` · `make lint` · `make typecheck` · `make test`@@IF backend@@ · `make up` (local Postgres)@@ENDIF_INLINE@@@@IF agents@@ · `make eval`@@ENDIF_INLINE@@@@IF iac@@ · `make tf-validate` · `make tf-plan`@@ENDIF_INLINE@@
+`make setup` · `make check` · `make fmt` · `make lint` · `make typecheck` · `make test` · `make audit` · `make tidy`@@IF backend@@ · `make up` (local Postgres)@@ENDIF_INLINE@@@@IF agents@@ · `make eval`@@ENDIF_INLINE@@@@IF iac@@ · `make tf-validate` · `make tf-plan`@@ENDIF_INLINE@@
 
 ## Subagents and runs
-- **Every subagent names its model:** `opus` at most, `sonnet` for routine work. Never Fable, and never `inherit`. The same goes for the `model` of an Agent call.
 - **Stop a stalled run early:** an agent, a test loop or a long job that spins, repeats the same failure, or makes calls with no new signal. Retry with a tighter scope.
 - **Brief subagents with the rules that apply,** such as where artifacts go. Details: `docs/guidelines/claude-code-setup.md`.
 

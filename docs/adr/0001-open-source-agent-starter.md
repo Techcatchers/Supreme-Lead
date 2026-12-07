@@ -1,6 +1,6 @@
 # 0001: Release the template as an open-source starter kit for agent projects
 
-**Status:** Accepted (7 Dec 2026), except D5 (proposed) and the remote and name (later).
+**Status:** Accepted (7 Dec 2026). The public remote and the name come later.
 
 ## Context
 The template already sets a project up well for coding agents: `CLAUDE.md` and `AGENTS.md`, subagents, path rules, the self-review, gates, two CI providers, Terraform for three clouds, design tokens with a contrast check, and a dependency audit.
@@ -38,21 +38,28 @@ With `agents=adk` or `langgraph`, a new project gets a working core, about 500 l
 
 Each is one PR when a project needs it.
 
-### D4. The model provider is a setup question
-`--models=anthropic|openai|gemini|bedrock|vertex|azure-openai|ollama`, default `anthropic`. It writes the three aliases (`workhorse`, `everyday`, `fast`) with that provider's current IDs and `.env.example`'s keys. `ollama` runs locally and needs no key, which is the easiest first run. Model IDs are checked at release and dated in the file (today's `fast` names a dated Haiku ID).
+### D4. Models are set in `.env`, for any provider (decided, 7 Dec)
+Any model LiteLLM supports, for each alias, set in `.env` alone: changing a model or a provider never touches code or `config/models.yaml`.
+- **`config/models.yaml`** names the aliases (`workhorse`, `everyday`, `fast`) and reads each one's model from `.env`: `model: os.environ/<PREFIX>MODEL_WORKHORSE`, with an optional `<PREFIX>MODEL_WORKHORSE_API_BASE` (Ollama, a proxy, Azure). Provider keys use LiteLLM's own variable names (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` and so on), so the file names no provider.
+- **The facade resolves every `os.environ/` reference at boot** and fails, naming the variable, when one is unset. There's no silent default model.
+- **Setup asks for the provider** (`--models=anthropic|openai|gemini|bedrock|vertex|azure-openai|ollama`, default `anthropic`) only to fill `.env.example` with that provider's current IDs and key names. Model IDs are checked at release.
+- **Adding an alias** is one entry in `models.yaml` and one line in `.env`.
 
-### D5. The house rules become a profile (proposed)
-`--rules=standard|house`. **Proposed default for the public kit: `standard`.**
-- **Both:** the gates, the self-review, the CHANGELOG, `feature/*` and `bugfix/*` branches with PRs to `main`, worktrees, working material outside the repo, and "CI is green only when its jobs ran".
-- **`house` only:**
-  - commits, pushes and tags wait for the user's approval;
-  - no Claude attribution;
+### D5. The working rules are defaults the user reviews (decided, 7 Dec)
+Setup shows the working rules as defaults, and the user keeps, switches off, rewords or adds to them before anything is written; a coding agent does the same through flags (D10). Built on 7 Dec: `rules.py`, `ask.py` and the project's `AGENTS.md` "Working rules" section.
+- **The defaults:**
+  - never commit, tag or push without approval;
+  - no AI attribution;
+  - merge commits only;
   - never delete a branch;
-  - merge commits only, never squash or rebase;
-  - a tagged `git stash` only;
-  - `git log -1` after every commit;
-  - every subagent names its model: Opus at most, never Fable, never `inherit`;
-  - `.claude/settings.json`'s denies that enforce these.
+  - `make tidy` once a branch merges (added on 7 Dec);
+  - no bare `git stash`;
+  - `git log -1` after a commit;
+  - every subagent names its model, Opus at most, never Fable or `inherit`.
+- **Written once:** the chosen rules are the project's `AGENTS.md` list, and every other doc points there or tests `rule-<key>`. A switched-off rule leaves no line, doc mention or permission behind. A reworded rule is the user's own, and what the template enforced for the old wording goes too, said at the review. The selftest checks both.
+- **`make tidy`** removes the worktrees of branches merged into `main`: a branch just made from `main`, or a worktree with changes, stays. With Docker, it also removes this project's stopped containers, untagged images and week-old build cache. It never touches named volumes: `docker volume prune` would delete a stopped stack's database.
+- **The defaults change by demand:** one entry in `rules.py`'s `RULES` and a CHANGELOG line, as more teams use the kit.
+- **The engineering rules aren't on the list:** facades, the 400-line cap, tests, the CHANGELOG, PRs to `main`, worktrees, working material outside the repo, CI that really ran. The gates depend on them.
 
 ### D6. The template tests itself in CI
 A workflow on the template repo:
@@ -88,11 +95,20 @@ Done on 7 Dec: the short-prefix formatting fix, the licence, and the README's an
 - **Files:** a check before each public tag, by hand, searches for the employer's and its clients' names, people's names and addresses, internal project names, and cloud project, account and organization IDs. The search terms stay outside the repo: listing them in a script would publish them.
 - **Git history:** this repo's commits carry a work address and an internal branch name. **The public repo starts from one fresh commit** under the identity the user picks, and this repo keeps its history privately.
 
+### D10. A new Claude session can start a project (decided, 7 Dec; built)
+Most teams will start a project by opening Claude Code in the template. So that costs few tokens and no guessing:
+- **The template's own `AGENTS.md`** (with `CLAUDE.md` importing it) gives the five steps: get the questions, ask the user, review the working rules, run the script with flags, check the result. It also tells how to change the template.
+- **`init_project.py --questions`** prints every question, option, default and condition, the working rules and their flags, as about 5,000 characters of JSON. That's instead of the agent reading about 550 lines of script.
+- **Every answer is a flag,** so the agent never drives an interactive prompt.
+
+### D11. Projects keep up with the template (proposed)
+The same setup across projects, updated over time, needs a way back from the template into a project made months ago. `.template.json` already records the version, every answer and the chosen rules. **`init_project.py --update <project>`** re-renders those answers with today's template into a temporary directory and applies the difference on a `chore/template-<version>` branch in the project, for the user to review as a PR. A file the project has changed since setup comes out as a conflict to resolve, never overwritten.
+
 ## Build order
-1. D3: the facade and evals with replay, then the runtime adapter for ADK, then for LangGraph, then the example agent. Each step generates a project that passes `make check` and `make eval`.
+1. D3 with D4: the facade reading every model from `.env` and the evals with replay, then the runtime adapter for ADK, then for LangGraph, then the example agent. Each step generates a project that passes `make check` and `make eval`.
 2. D8: the always-loaded budget hook and quiet commands.
-3. D4: the provider question.
-4. D5: the rules profile, once decided.
+3. D4: the provider question for `.env.example`.
+4. D11: project updates.
 5. D6: the template's CI, then D7's docs. D9's check, the fresh history and the public tag come last.
 
 ## Open questions

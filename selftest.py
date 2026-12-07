@@ -10,6 +10,7 @@ from pathlib import Path
 
 import design
 import init_project as ip
+import rules
 
 
 def check_output(out: Path, packs: list[str]) -> list[str]:
@@ -46,7 +47,7 @@ def check_output(out: Path, packs: list[str]) -> list[str]:
         for mk in (ip.HERE / "packs" / pack / "files" / "make").glob("*.mk"):
             if not (out / "make" / mk.name).exists():
                 problems.append(f"missing make/{mk.name}")
-    return problems + check_ci(out, packs) + check_style(out)
+    return problems + check_ci(out, packs) + check_style(out) + check_rules(out)
 
 
 def check_style(out: Path) -> list[str]:
@@ -68,6 +69,26 @@ def check_style(out: Path) -> list[str]:
         problems.append(f"layout's data-theme isn't {theme}")
     if (web / "e2e" / "rows.spec.ts").exists() != (ans["shape"] == "app"):
         problems.append(f"the row-alignment e2e wrong for shape={ans['shape']}")
+    return problems
+
+
+def check_rules(out: Path) -> list[str]:
+    """AGENTS.md lists exactly the chosen working rules, and a rule switched off leaves no text or permission behind."""
+    ans = json.loads((out / ".template.json").read_text())["answers"]
+    chosen = [tuple(r) for r in ans["rules"]]
+    keys = {k for k, _ in chosen}
+    agents, settings = (out / "AGENTS.md").read_text(encoding="utf-8"), json.loads((out / ".claude/settings.json").read_text(encoding="utf-8"))
+    problems = [f"AGENTS.md is missing the rule {k}" for k, text in chosen if f"- {text}" not in agents]
+    for key, text in rules.defaults(docker=ans["docker"] == "yes"):
+        if key not in keys and text in agents:
+            problems.append(f"{key} is off but AGENTS.md still has it")
+        kind, patterns = rules.PERMISSIONS.get(key, ("", []))
+        if key not in keys and any(p in settings["permissions"][kind] for p in patterns):
+            problems.append(f"{key} is off but settings.json keeps its {kind} permissions")
+        if key in keys and any(p not in settings["permissions"][kind] for p in patterns):
+            problems.append(f"{key} is on but settings.json lacks its {kind} permissions")
+    if "subagent-models" not in keys:
+        problems += [f"subagent-models is off but {f.relative_to(out)} mentions Fable" for f in out.rglob("*.m[dk]") if "Fable" in f.read_text(encoding="utf-8")]
     return problems
 
 
@@ -100,7 +121,8 @@ def run() -> int:
          "theme": "both", "density": "compact"},
         {"frontend": "nextjs", "backend": "none", "agents": "none", "design": "impeccable", "cloud": "azure", "iac": "terraform", "docker": "yes", "region": "eastus",
          "accent": "#f59e0b", "neutral": "stone", "corners": "sharp", "font": "dm-sans", "ci": "azure",
-         "theme": "dark", "tone": "expressive", "shape": "site"},
+         "theme": "dark", "tone": "expressive", "shape": "site",
+         "rules": json.dumps(rules.from_flags("keep-branches,subagent-models,approve-commits", ["no-attribution=No AI attribution in commit messages."], ["Write the test first."], docker=True))},
         {"frontend": "none", "backend": "fastapi", "agents": "none", "design": "none", "cloud": "none", "iac": "none", "docker": "yes", "ci": "none"},
         {"frontend": "none", "backend": "none", "agents": "none", "design": "none", "cloud": "none", "iac": "none", "docker": "no", "ci": "azure"},
         {"frontend": "other", "frontend_other": "Vite", "backend": "other", "backend_other": "Django", "agents": "none", "design": "none",
