@@ -5,6 +5,7 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 ## [Unreleased]
 
 ### Added
+- **An Apache-2.0 licence** (`LICENSE`, the canonical text, and `NOTICE`), and ADR 0001 (`docs/adr/`), the plan for releasing the template as an open-source starter kit for agent projects. References to the project the template was first used on are gone from the README and this file.
 - **A dependency audit, in CI and locally** (`make audit`). The backend's `audit-py` runs pip-audit (pinned, 2.10.1) on `uv.lock`'s production packages, and the frontend's `audit-web` runs `npm audit --omit=dev --audit-level=high`; each is the last step of its stack's CI job, on both providers. Any known vulnerability fails it unless its ID is in `AUDIT_ACCEPTED` (`make/backend.mk`, empty), listed with why and what fixes it. The self-review checks it.
 
 ### Changed
@@ -69,7 +70,7 @@ What a real project learned in its first weeks, written for any project: nothing
   - `data-theme="light"` and `color-scheme: light`;
   - no dark styles, theme provider or toggle.
 - **The caps apply to imported code** (ported or copy-pasted). That's why the component library is a package.
-- **Skeletons and loading states** get their own guideline section, adapted from a production project:
+- **Skeletons and loading states** get their own guideline section:
   - co-located `X.skeleton.tsx`;
   - one `ui/skeleton` primitive and no hub;
   - the same footprint as the real component;
