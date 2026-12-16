@@ -32,8 +32,8 @@ jobs:
           - name: adk + nextjs
             flags: --agents adk --frontend nextjs
             node: true
-          - name: langgraph api
-            flags: --agents langgraph --frontend none
+          - name: langgraph api, no changelog
+            flags: --agents langgraph --frontend none --changelog no
             node: false
     steps:
       - uses: actions/checkout@v7

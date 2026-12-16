@@ -4,6 +4,27 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [1.0.0-beta.2] - 2026-12-16
+
+What shipping a production project taught: scan the image as well as the lockfiles, keep one list of accepted vulnerabilities, and let a project choose its change log (ADRs 0002 and 0003).
+
+### Added
+- **A change log question at setup** (ADR 0002): `--changelog yes|no`, `yes` by default. `yes` keeps `CHANGELOG.md`, now its own `changelog` pack, and the CI check that every PR adds an entry. `no` makes the git history the change log: no `CHANGELOG.md`, the docs, checklists and PR templates ask for Conventional Commits with a `Deploy notes:` footer, release notes come from `git log <last tag>..HEAD`, and a `commits` CI job (both providers) fails a PR with a commit subject that isn't a Conventional Commit. The option labels give each choice's pros and cons, in the prompt and in `--questions`. The selftest renders both and fails a `no` project with any mention of a CHANGELOG; the template's LangGraph CI render uses `no`.
+- **An image vulnerability scan** (ADR 0003). With Docker and a backend, `make scan` runs Trivy 0.77.0, pinned by digest, on the image `make images` built: a fixable high or critical vulnerability in its OS or Python packages fails it. The `images` CI job runs it after the build, on both providers; Azure also rebuilds and rescans when `security/` changes.
+- **One list of accepted vulnerabilities, `security/audit-accepted.txt`** (ADR 0003), read by `make audit` (pip-audit's `--ignore-vuln`, through `AUDIT_ACCEPTED` in the Makefile) and by `make scan` (Trivy's ignorefile). `audit-web` now pipes `npm audit --json` through `scripts/npm_audit_gate.mjs`, so an npm advisory can be accepted too: npm audit has no per-advisory ignore.
+- **Weekly dependency-update PRs:** `.github/dependabot.yml` with GitHub CI (uv, npm, the Dockerfiles, Terraform and the actions, minor and patch grouped), and `renovate.json` with Azure CI, with a day-0 note on running Renovate there. Both leave the uv image alone: it moves with `UV_VERSION`.
+- **A `vendor-neutral` working rule:** no customer or third-party product names, real tenant URLs or real people's emails in code, tests, prompts or docs; your own branding is exempt. A pre-commit hook checks staged files against the untracked `.git/info/vendor-denylist`, so the list of names is never committed; with no list it passes. Switched off, the hook goes too, which the selftest checks.
+
+### Changed
+- **The API image takes Debian's security fixes and drops pip:** its runtime stage runs `apt-get upgrade` and uninstalls pip (uv installed everything in the build stage), and `make images` builds with `--pull`. The image is labelled `org.opencontainers.image.revision` with the commit and tagged with `git describe` as well as `latest`, so a pushed tag names its commit; `make tidy` removes those tags. The deploy order in the infrastructure guide pushes that tag.
+- **pytest collects every `test_*.py` in the repo,** not only `tests/`, so a new test folder can't be left out of `make test`; `norecursedirs` skips the web, infra, docs and tool folders, and `evals/`, which `make eval` runs.
+- **The local stack's host ports come from `.env`** (`API_PORT`, `WEB_PORT`, `DB_PORT`), so two projects can run side by side, and `/api/health` names its service (`{"status": "ok", "service": "<slug>"}`), so a check against another project's API on the same port fails.
+- **The backend guideline and rule add: fixtures never sit on a runtime path.** No default that reads a test or sample file, so a missing setting fails instead of serving fake data.
+- **`AUDIT_ACCEPTED` moved** from `make/backend.mk` to the base Makefile, which reads it from `security/audit-accepted.txt`.
+
+### Fixed
+- **`make check` failed on a new project whenever the `security-audit` skill was copied into it** (no global copy, as in CI and on a first install): the skill now ships Python files, and ruff linted them. Ruff skips `.claude/skills/`, as pre-commit already did.
+
 ## [1.0.0-beta.1] - 2026-12-07
 
 The first public release: an open-source starter for AI agent projects, built to be set up by coding agents with few tokens (ADR 0001). The agent core, planned as `0.3.0-dev.1`, ships in it.

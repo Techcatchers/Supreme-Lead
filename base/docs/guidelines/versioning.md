@@ -1,4 +1,4 @@
-# Versioning, changelog and commits
+# Versioning@@IF changelog@@, changelog@@ENDIF_INLINE@@ and commits
 
 ## Semantic Versioning 2.0.0
 
@@ -17,10 +17,21 @@
 - **One product version,** kept in step across `package.json` and `pyproject.toml` (using the Python spelling there).
 - **Tags** take the form `v<version>`, created only with the user's approval.
 
+@@IF changelog@@
 ## CHANGELOG.md (Keep a Changelog 1.1.0)
 - Every change goes under **Unreleased**, grouped as Added, Changed, Deprecated, Removed, Fixed or Security.
 - A release moves those entries under `## [version] - YYYY-MM-DD`. Cut a version only at a milestone the user approves.
 - **Enforced:** the CI job `changelog` fails a PR that changes anything outside `docs/` without touching `CHANGELOG.md`.
+@@ENDIF@@
+@@IF !changelog@@
+## The git history is the change log
+Chosen at setup in place of a change log file: the commit messages are the record, so they must read well on their own.
+- **A release's notes** come from the history: `git log --no-merges --format='- %s' v<last>..HEAD`, grouped by type, go in the annotated tag's message (`git tag -a`)@@IF ci=github@@ and the GitHub release@@ENDIF_INLINE@@. Cut a version only at a milestone the user approves.
+- **Anything a deployer must do** (a migration, a new environment variable, a manual step) goes in a `Deploy notes:` footer of the commit that needs it.
+@@IF ci@@
+- **Enforced:** the CI job `commits` fails a PR with a commit subject that isn't a Conventional Commit.
+@@ENDIF@@
+@@ENDIF@@
 
 ## Conventional Commits
 - **Format:** `type(scope): summary`.

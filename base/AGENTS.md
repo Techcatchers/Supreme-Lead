@@ -20,7 +20,7 @@
 | Logging and debugging | `docs/guidelines/logging-and-debugging.md` |
 | Product facts and design system | `PRODUCT.md`@@IF ui@@ · `DESIGN.md`@@ENDIF_INLINE@@ |
 | Claude setup, subagents, workflow, commits | `docs/guidelines/claude-code-setup.md` |
-| Versioning and changelog | `docs/guidelines/versioning.md` |
+| Versioning@@IF changelog@@ and changelog@@ENDIF_INLINE@@ | `docs/guidelines/versioning.md` |
 | **Before handing over any change** | `docs/SELF_REVIEW.md`. **Mandatory.** |
 
 ## Rules
@@ -35,7 +35,7 @@
 5. **Logs use the structured schema** with registered events. No `print` or `console`. Never log secrets or personal data.
 6. **No silent fallbacks.** Bad config fails at boot.
 7. **Tests ship with the code.**@@IF agents@@ Agent changes ship with their eval set.@@ENDIF_INLINE@@
-8. **Every change gets a `CHANGELOG.md` entry under Unreleased.** Versions follow Semantic Versioning: dev → beta → rc → 1.0.0.
+8. @@IF changelog@@**Every change gets a `CHANGELOG.md` entry under Unreleased.**@@ENDIF_INLINE@@@@IF !changelog@@**The commits are the change log:** Conventional Commits that say why, and a `Deploy notes:` footer for anything a deployer must do.@@ENDIF_INLINE@@ Versions follow Semantic Versioning: dev → beta → rc → 1.0.0.
 9. **Working material stays out of the repo.** Mocks, screenshots, reports and run outputs go in `../@@PROJECT_SLUG@@-notes/`, and scripts write to `/tmp` by default.
 10. **Leave it tidy.** `make check` must pass, and the self-review must be done before every handover. It ends with its handover message.
 
@@ -53,6 +53,8 @@ Chosen at setup; change them here. The other docs point here.
 ## Docs that must stay true
 Update these in the same change that makes them wrong:
 - `README.md` and `docs/HANDOFF.md` (the state, and the next steps in order);
+@@IF changelog@@
 - `CHANGELOG.md`;
+@@ENDIF@@
 - `docs/guidelines/` and `docs/adr/`, when a rule or a decision changes;
 - `PRODUCT.md`@@IF ui@@ and `DESIGN.md`@@ENDIF_INLINE@@.

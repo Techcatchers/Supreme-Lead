@@ -1,0 +1,39 @@
+# Dependabot: weekly PRs that bump the locked dependencies, base images, actions and providers. Minor
+# and patch bumps come grouped, one PR per ecosystem; majors come one at a time. Each PR runs CI like
+# any other, audit@@IF docker@@ and image scan@@ENDIF_INLINE@@ included.
+version: 2
+updates:
+@@IF backend=fastapi@@
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly }
+    groups: { minor-and-patch: { update-types: [minor, patch] } }
+@@ENDIF@@
+@@IF frontend=nextjs@@
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly }
+    groups: { minor-and-patch: { update-types: [minor, patch] } }
+@@ENDIF@@
+@@IF docker@@
+@@IF backend=fastapi@@
+  - package-ecosystem: docker
+    directory: /docker
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "*astral-sh/uv"  # pinned with CI's uv (UV_VERSION): bump both together
+@@ENDIF@@
+@@IF frontend=nextjs@@
+  - package-ecosystem: docker
+    directory: /web
+    schedule: { interval: weekly }
+@@ENDIF@@
+@@ENDIF@@
+@@IF iac=terraform@@
+  - package-ecosystem: terraform
+    directory: /infra/terraform/@@CLOUD@@
+    schedule: { interval: weekly }
+@@ENDIF@@
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

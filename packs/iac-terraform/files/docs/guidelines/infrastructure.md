@@ -25,7 +25,7 @@ All infrastructure lives in `infra/terraform/@@CLOUD@@/`. **No click-ops:** a co
 4. **Apply** only through an approved pipeline, or locally with the user's explicit OK. `terraform apply`, `destroy`, `import` and `state` always ask in Claude Code.
 5. **Deploy order** for a new environment:
    1. apply the registries and IAM;
-   2. push the images (`make images`, then tag and push);
+   2. push the images: `make images && make scan`, then push the tag `make images` gave it (`git describe`, so it names the commit) and set `image_tag` to it;
    3. apply the runtime services;
    4. publish the site (`make publish-web`), if there is one.
 

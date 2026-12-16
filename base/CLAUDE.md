@@ -28,7 +28,7 @@
 4. **Verify:** `qa-tester` writes and runs tests and reports defects.
 5. **Review:** `code-reviewer` produces read-only, ranked findings. Fix every blocker.
 6. **Hand over:** go through `docs/SELF_REVIEW.md` and send its handover message.
-7. **The user approves.** Only then commit on the branch, with `CHANGELOG.md` updated, push it and raise a PR to `main` (`docs/guidelines/versioning.md`). It's ready when @@IF ci@@its CI is green@@ENDIF_INLINE@@@@IF !ci@@`make check` passes (no CI yet)@@ENDIF_INLINE@@. **The user merges.**@@IF rule-tidy-after-merge@@ Then run `make tidy`.@@ENDIF_INLINE@@@@IF rule-approve-commits@@ Commits, tags and pushes always prompt.@@ENDIF_INLINE@@
+7. **The user approves.** Only then commit on the branch@@IF changelog@@, with `CHANGELOG.md` updated@@ENDIF_INLINE@@, push it and raise a PR to `main` (`docs/guidelines/versioning.md`). It's ready when @@IF ci@@its CI is green@@ENDIF_INLINE@@@@IF !ci@@`make check` passes (no CI yet)@@ENDIF_INLINE@@. **The user merges.**@@IF rule-tidy-after-merge@@ Then run `make tidy`.@@ENDIF_INLINE@@@@IF rule-approve-commits@@ Commits, tags and pushes always prompt.@@ENDIF_INLINE@@
 
 Small changes can skip steps 1 and 2. Steps 6 and 7 are never skipped.
 

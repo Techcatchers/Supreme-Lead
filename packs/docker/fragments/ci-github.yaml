@@ -11,6 +11,8 @@
       - run: uv sync --frozen
       - name: Build the api image
         run: make images UV_SEED="$UV_CACHE_DIR"
+      - name: Scan the api image (Trivy; fixable high and critical fail)
+        run: make scan
 @@ENDIF@@
 @@IF frontend@@
       - name: Build the web dev image

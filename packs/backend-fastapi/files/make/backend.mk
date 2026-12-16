@@ -24,9 +24,7 @@ test-py:
 test-int:  ## needs Postgres (make up)
 	uv run pytest -m integration
 
-# A known vulnerability you can't fix yet: add its ID here with why, what fixes it and when it goes.
-# Any vulnerability not listed fails the audit.
-AUDIT_ACCEPTED :=
+# A known vulnerability you can't fix yet goes in security/audit-accepted.txt (AUDIT_ACCEPTED).
 audit-py:  ## pip-audit on the locked production packages (uv.lock, without the dev group)
 	@req=$$(mktemp); uv export --frozen --no-dev --no-hashes --no-emit-project --quiet -o $$req \
 	  && uvx --quiet pip-audit==2.10.1 -r $$req --no-deps --disable-pip --progress-spinner off \

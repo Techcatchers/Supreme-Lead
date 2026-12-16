@@ -54,7 +54,7 @@ So `CLAUDE.md` stays beside them, and `@AGENTS.md` resolves without a path.
 
 **Maintaining agents:**
 - **Descriptions decide automatic delegation,** so keep them specific, starting with "Use proactively…" where that fits.
-- **Agent files are code:** change them through a PR with a CHANGELOG entry.
+- **Agent files are code:** change them through a PR@@IF changelog@@ with a CHANGELOG entry@@ENDIF_INLINE@@.
 - **Add a new agent only** when an existing one can't cover a recurring job.
 - **Check that every skill an agent preloads exists,** after Day 0 and after every upgrade.
 

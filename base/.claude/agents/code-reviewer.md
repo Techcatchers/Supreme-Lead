@@ -28,7 +28,7 @@ You review @@PROJECT_NAME@@ changes. You don't edit anything.
 5. **UI:** an approved artifact for big changes; tokens only; axe clean; every state covered; the layout principles in `docs/SELF_REVIEW.md` §6.
 @@ENDIF@@
 6. **Logs:** registered events and correlation IDs.
-7. **Docs and hygiene:** a CHANGELOG entry; docs or an ADR updated if behaviour changed; no mocks, screenshots, reports or run outputs in the diff; the working rules in `AGENTS.md` followed.
+7. **Docs and hygiene:** @@IF changelog@@a CHANGELOG entry@@ENDIF_INLINE@@@@IF !changelog@@Conventional Commit messages that say why (the history is the change log)@@ENDIF_INLINE@@; docs or an ADR updated if behaviour changed; no mocks, screenshots, reports or run outputs in the diff; the working rules in `AGENTS.md` followed.
 8. **Simplicity:** no unrequested features, no premature abstraction, no dead code.
 
 ## Output

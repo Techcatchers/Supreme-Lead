@@ -20,8 +20,8 @@ variables:
 @@ENDIF@@
 
 # Two shortcuts keep PRs fast; `main` always runs every job:
-# - a docs-only change (only docs/ or .md files) runs only the CHANGELOG check;
-# - images build only when a Dockerfile, the Makefile or a dependency file changes.
+# - a docs-only change (only docs/ or .md files) runs only the @@IF changelog@@CHANGELOG@@ENDIF_INLINE@@@@IF !changelog@@commit-message@@ENDIF_INLINE@@ check;
+# - images build (and are scanned) only when a Dockerfile, the Makefile, a dependency file or security/ changes.
 jobs:
   - job: changes
     displayName: What changed (decides which jobs run)
@@ -40,7 +40,7 @@ jobs:
             code_files=$(echo "$changed" | grep -vE '^docs/|\.md$' || true)
             [ -n "$code_files" ] || code=false
             # no grep -q: it can exit before echo finishes, and pipefail then reads that as no match
-            echo "$code_files" | grep -E '(^|/)Dockerfile$|\.Dockerfile$|^docker/|(^|/)\.dockerignore$|^docker-compose\.ya?ml$|(^|/)pyproject\.toml$|^uv\.lock$|(^|/)package(-lock)?\.json$|^Makefile$|^make/' >/dev/null || images=false
+            echo "$code_files" | grep -E '(^|/)Dockerfile$|\.Dockerfile$|^docker/|(^|/)\.dockerignore$|^docker-compose\.ya?ml$|(^|/)pyproject\.toml$|^uv\.lock$|(^|/)package(-lock)?\.json$|^Makefile$|^make/|^security/' >/dev/null || images=false
           fi
           echo "code=$code images=$images"
           echo "##vso[task.setvariable variable=code;isOutput=true]$code"
@@ -48,6 +48,7 @@ jobs:
         name: detect
         displayName: Compare with the target branch
 
+@@IF changelog@@
   - job: changelog
     displayName: CHANGELOG.md updated when code changes
     condition: ne(variables['Build.SourceBranch'], 'refs/heads/main')
@@ -62,4 +63,22 @@ jobs:
             echo "##vso[task.logissue type=error]Code changed but CHANGELOG.md has no entry under Unreleased"; exit 1
           fi
         displayName: Check CHANGELOG.md has an entry
+@@ENDIF@@
+@@IF !changelog@@
+  - job: commits
+    displayName: Every commit is a Conventional Commit (the history is the change log)
+    condition: ne(variables['Build.SourceBranch'], 'refs/heads/main')
+    steps:
+      - checkout: self
+        fetchDepth: 0
+      - bash: |
+          set -euo pipefail
+          target="${SYSTEM_PULLREQUEST_TARGETBRANCH:-refs/heads/main}"
+          bad=$(git log --no-merges --format=%s "origin/${target#refs/heads/}..HEAD" \
+            | grep -vE '^(feat|fix|docs|refactor|test|perf|build|ci|chore|revert)(\([^)]+\))?!?: .' || true)
+          if [ -n "$bad" ]; then
+            echo "##vso[task.logissue type=error]Not Conventional Commits (docs/guidelines/versioning.md):"; echo "$bad"; exit 1
+          fi
+        displayName: Check the commit subjects
+@@ENDIF@@
 # @@CI_JOBS@@

@@ -28,6 +28,15 @@ repos:
 # @@PRECOMMIT_REPOS@@
   - repo: local
     hooks:
+@@IF rule-vendor-neutral@@
+      # The working rule "Keep the code vendor-neutral": the names live untracked, in the shared .git/info, so
+      # the list itself (customer names) is never committed. No list, no check.
+      - id: vendor-denylist
+        name: no denylisted names (.git/info/vendor-denylist)
+        entry: sh -c 'f=$(git rev-parse --git-path info/vendor-denylist); p=$(grep -v "^[[:space:]]*$" "$f" 2>/dev/null) || exit 0; grep -n -i -I -F -e "$p" -- "$@"; [ $? -eq 1 ]' --
+        language: system
+        types: [text]
+@@ENDIF@@
       - id: tests-before-push
         name: tests before push
         entry: make test

@@ -31,7 +31,8 @@ def create_app() -> FastAPI:
 
     @application.get("/api/health")
     async def health() -> dict[str, str]:
-        return {"status": "ok"}
+        # The service's name: another project's API on the same port also answers 200.
+        return {"status": "ok", "service": "@@PROJECT_SLUG@@"}
 
     return application
 

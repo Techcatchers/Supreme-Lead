@@ -8,6 +8,8 @@ AUDIT :=
 TIDY :=
 PRECOMMIT ?= uvx pre-commit
 .DEFAULT_GOAL := check  # make/*.mk must not hijack the default target
+# The vulnerability IDs the audits accept, each listed with why and when it goes
+AUDIT_ACCEPTED := $(shell grep -oE '^[A-Z]+-[^ ]+' security/audit-accepted.txt)
 
 -include make/*.mk
 
@@ -20,7 +22,7 @@ lint: $(LINT)
 fmt: $(FMT)
 typecheck: $(TYPECHECK)
 test: $(TEST)
-audit: $(AUDIT)  ## the locked production dependencies against the known-vulnerability databases (CI runs it)
+audit: $(AUDIT)  ## the locked production dependencies against the known-vulnerability databases, less security/audit-accepted.txt (CI runs it)
 tidy: tidy-worktrees $(TIDY)  ## once a branch merges: remove merged branches' worktrees (branches stay)
 # A worktree goes when its branch was merged into main: its tip is in main's history but not on
 # main's own line, so a branch just made from main stays. A worktree with changes is never forced.

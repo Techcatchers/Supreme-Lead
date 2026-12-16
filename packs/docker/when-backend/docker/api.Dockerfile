@@ -24,7 +24,11 @@ COPY config ./config
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 
 FROM python:3.14-slim-trixie AS runtime
-RUN useradd --create-home --uid 10001 app
+# The base image lags Debian's security fixes, so take them now (`make images` pulls the newest base).
+# pip only installs, and uv did that in the build stage: it goes, and its vulnerabilities with it.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+    && python -m pip uninstall -y --root-user-action=ignore pip \
+    && useradd --create-home --uid 10001 app
 WORKDIR /app
 COPY --from=build --chown=app:app /app /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1

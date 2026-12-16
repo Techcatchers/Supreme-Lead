@@ -47,7 +47,8 @@ entrypoint = "app.api.main:app"
 [tool.ruff]
 target-version = "py314"
 line-length = 88
-extend-exclude = ["web", "**/node_modules", "infra"]
+# .claude/skills: third-party skills, vendored as published when there is no global copy (as in pre-commit)
+extend-exclude = ["web", "**/node_modules", "infra", ".claude/skills"]
 
 [tool.ruff.lint]
 select = [
@@ -90,7 +91,9 @@ reportUnnecessaryTypeIgnoreComment = "error"
 
 [tool.pytest.ini_options]
 minversion = "9.0"
-testpaths = ["tests"]
+# Every test_*.py in the repo is collected, wherever it sits, so a new test folder can't be left out
+# of `make test`. Skipped: hidden and tool folders, what isn't Python app code@@IF agents@@, and evals/ (`make eval`)@@ENDIF_INLINE@@.
+norecursedirs = [".*", "__pycache__", "node_modules", "build", "dist", "web", "infra", "docs"@@IF agents@@, "evals"@@ENDIF_INLINE@@]
 pythonpath = ["."]
 addopts = ["-ra", "--strict-markers", "--strict-config", "-m", "not integration and not live"]
 markers = [

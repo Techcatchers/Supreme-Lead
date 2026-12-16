@@ -20,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-TEMPLATE_VERSION = "1.0.0-beta.1"
+TEMPLATE_VERSION = "1.0.0-beta.2"
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # design.py and selftest.py sit next to this script (python3 -I drops it)
 import design  # noqa: E402
@@ -40,6 +40,11 @@ QUESTIONS: list[tuple[str, str, dict[str, str], str]] = [
     ("iac", "Infrastructure as code", {"terraform": "Terraform (OpenTofu-compatible)", "none": "No IaC", "other": "Something else (you'll configure it)"}, "terraform"),
     ("docker", "Docker (Dockerfiles + docker compose for local dev)", {"yes": "Containerise the services", "no": "No Docker"}, "yes"),
     ("ci", "CI", {"github": "GitHub Actions", "azure": "Azure Pipelines (Azure DevOps)", "none": "No CI yet"}, "github"),
+    ("changelog", "CHANGELOG.md, or git history as the change log", {
+        "yes": "Keep CHANGELOG.md. Pro: curated release notes for users and customers who don't read commits, and CI makes every PR add its entry. "
+               "Con: a step on every PR, merge conflicts under Unreleased, and it repeats what the commits say",
+        "no": "Git history only. Pro: nothing to keep in step; CI checks every commit is a Conventional Commit, and release notes come from "
+              "`git log <last tag>..HEAD`. Con: no curated notes, so it suits internal tools more than products with outside users"}, "yes"),
 ]
 # Third-party skills a project gets: the global copy (~/.claude/skills) if present, else a project copy.
 REQUIRED_SKILLS = {"security-audit": "cloudflare/security-audit-skill", "web-design-guidelines": "vercel-labs/agent-skills"}
@@ -89,6 +94,8 @@ def packs_for(ans: dict[str, str]) -> list[str]:
         packs += ["iac-terraform", f"iac-terraform-{ans['cloud']}"]
     if ans["ci"] in CI_FILES:
         packs.append(f"ci-{ans['ci']}")
+    if ans["changelog"] == "yes":
+        packs.append("changelog")
     return packs
 
 
@@ -96,9 +103,9 @@ def flags_for(ans: dict[str, str]) -> set[str]:
     flags = set()
     for key, *_ in QUESTIONS:
         value = ans[key]
-        if key == "docker":
+        if key in ("docker", "changelog"):  # yes/no questions: the flag is the key
             if value == "yes":
-                flags.add("docker")
+                flags.add(key)
         elif value == "other":
             flags.add(f"{key}=other")
         elif value != "none":
