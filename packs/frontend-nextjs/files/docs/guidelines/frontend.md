@@ -7,7 +7,7 @@ The exact versions are locked in `web/package-lock.json`.
 
 | Area | Choice |
 |---|---|
-| Framework | **Next.js 16** (App Router), **React 19**, **Node 24 LTS** |
+| Framework | **Next.js 16** (App Router), **React 19**, **Node 26 LTS** |
 | Language | **TypeScript 6.0.x** with `strict`. Not TypeScript 7 yet: typescript-eslint needs a version below 6.1. |
 | Components | **HeroUI v3** (built on React Aria, so accessible, and Tailwind v4), wrapped in **`web/ui/`** with our house style (§3) |
 | Styling | **Tailwind CSS v4**. The `DESIGN.md` tokens in `web/design-system/tokens.css` also set HeroUI's colours (§2). |

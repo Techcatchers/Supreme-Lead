@@ -333,7 +333,7 @@ def main() -> int:
     interactive = not args.yes and sys.stdin.isatty()
     missing = [n for n in skills_for(ans) if not (Path.home() / ".claude" / "skills" / n / "SKILL.md").exists()]
     if missing and not shutil.which("npx"):
-        sys.exit(f"Node.js (npx) is needed to add the {', '.join(missing)} skill(s) to the project. Install Node 24, or the skills globally.")
+        sys.exit(f"Node.js (npx) is needed to add the {', '.join(missing)} skill(s) to the project. Install Node 26, or the skills globally.")
     print(f"\nAbout to create {ans['out']}\n  {tokens_for(ans, [])['CHOICES']}")
     if interactive and input("Create it? [Y/n]: ").strip().lower() in ("n", "no"):
         return 1
