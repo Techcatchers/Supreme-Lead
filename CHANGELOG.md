@@ -4,6 +4,9 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+- **Node 26**, the Active LTS since 2026-10-28 (Node 24 is in maintenance): `.nvmrc`, the web `engines` and `@types/node`, and the web dev image move together.
+
 ## [1.0.0-beta.2] - 2026-12-16
 
 What shipping a production project taught: scan the image as well as the lockfiles, keep one list of accepted vulnerabilities, and let a project choose its change log (ADRs 0002 and 0003).

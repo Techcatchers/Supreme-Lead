@@ -20,7 +20,7 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 
 **You need:**
 - Python 3.14 with [uv](https://docs.astral.sh/uv/);
-- Node 24;
+- Node 26;
 - git, with `user.name` and `user.email` set;
 - [Ollama](https://ollama.com), with the model pulled: `ollama pull llama3.1` (a 4.9 GB download, not counted in the five minutes).
 
@@ -85,7 +85,7 @@ Two of the three also had no dependency audit. Each gap is found later, usually 
 
 **You need:**
 - Python 3.14 (`python3`) and [uv](https://docs.astral.sh/uv/);
-- Node 24 (`nvm use` reads `.nvmrc`), for a frontend or the skills;
+- Node 26 (`nvm use` reads `.nvmrc`), for a frontend or the skills;
 - Docker, for `make up`;
 - git, with your `user.name` and `user.email` set (the first commit needs them);
 - Claude Code;
@@ -372,7 +372,7 @@ Adding a pack, and what every change needs before its PR, is in [CONTRIBUTING.md
 
 ## Notes
 
-- **Use Node 24 (`.nvmrc`).** A lockfile written by another npm version can fail `npm ci` in the Node 24 dev image. If it does, re-lock with Node 24.
+- **Use Node 26 (`.nvmrc`).** A lockfile written by another npm version can fail `npm ci` in the Node 26 dev image. If it does, re-lock with Node 26.
 - **`make audit` checks production dependencies only:** `uv.lock` without the dev group, and npm's at high and above. A full `npm audit`, dev packages included, was clean too on 6 Dec.
 - **A known vulnerability you can't fix yet:** add its ID to `AUDIT_ACCEPTED` in `make/backend.mk`, with why and what fixes it. Anything not listed fails the audit.
 - **GCP org policy:** public access needs `allUsers` grants. Domain-restricted sharing blocks them, so ask for a project exception.
