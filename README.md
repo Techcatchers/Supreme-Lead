@@ -324,6 +324,13 @@ Adding a pack, and what every change needs before its PR, is in [CONTRIBUTING.md
 
 ## What was validated
 
+**16 Dec 2026 (1.0.0-beta.2):**
+- **The quick start, word for word, from cold caches** (a new home directory, so uv, npm, pre-commit and the skills downloaded fresh): creating the project took 55 seconds, `make check` 20 (20 tests), and the fact-checked answer on a local `llama3.1` 6: 81 seconds in all, then 30 for `make eval LIVE=1`. The first try failed `make check`: the `security-audit` skill, copied into a project when there's no global copy, now ships Python files, and ruff linted them. Ruff now skips `.claude/skills/`, as pre-commit already did; the template's CI renders would have failed the same way.
+- **The selftest** passes on every combination, now rendering both change log choices, and checks that the vendor-neutral hook comes and goes with its rule.
+- **A full render** (ADK, Next.js, Docker, GitHub Actions, Terraform on AWS, `--changelog no`): `make setup`, the first commit through every hook (the denylist hook included), `make check` (20 Python tests at 100% coverage, the eval's replay, the web's checks), `make audit`, `make images` and `make scan` pass. The image has no pip, runs as `app`, is tagged with its commit and carries it in `org.opencontainers.image.revision`; a test in a new folder is collected; compose publishes the ports `.env` sets.
+- **The gates fail when they should:** Trivy fails an old `python:3.11.0-slim` on 47 fixable high and critical vulnerabilities and passes it once their IDs are in `security/audit-accepted.txt`; the npm gate passes a listed advisory and fails an unlisted one or an npm error.
+- **The pipelines:** the generated GitHub workflow and the template's own pass actionlint; the Azure pipeline parses with either change log choice, with its `changelog` or `commits` job.
+
 **7 Dec 2026 (1.0.0-beta.1):**
 - **The quick start, word for word, from cold caches:** in a new home directory, so uv, npm, pre-commit and the skills downloaded fresh, creating the project took 51 seconds, `make check` 19 (20 tests), and the example agent's fact-checked answer on a local `llama3.1` 7: 77 seconds in all, then 27 for `make eval LIVE=1`. Not counted: the 4.9 GB model pull.
 - **Before the release:** a search of every file for work-related data (D9) found none. The selftest passes, and the CI's two renders pass `make setup`, `make check` and `make audit`.
