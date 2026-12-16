@@ -43,7 +43,7 @@ QUESTIONS: list[tuple[str, str, dict[str, str], str]] = [
     ("changelog", "CHANGELOG.md, or git history as the change log", {
         "yes": "Keep CHANGELOG.md. Pro: curated release notes for users and customers who don't read commits, and CI makes every PR add its entry. "
                "Con: a step on every PR, merge conflicts under Unreleased, and it repeats what the commits say",
-        "no": "Git history only. Pro: nothing to keep in step; CI checks every commit is a Conventional Commit, and release notes come from "
+        "no": "Git history only. Pro: nothing to keep in step; a commit-msg hook and CI check every commit is a Conventional Commit, and release notes come from "
               "`git log <last tag>..HEAD`. Con: no curated notes, so it suits internal tools more than products with outside users"}, "yes"),
 ]
 # Third-party skills a project gets: the global copy (~/.claude/skills) if present, else a project copy.

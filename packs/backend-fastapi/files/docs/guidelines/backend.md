@@ -51,6 +51,7 @@ tests/
 **Carried rules:**
 - no silent fallbacks;
 - fixtures and sample data never sit on a runtime path: no default that reads a file under `tests/` or a sample set, so a missing setting fails instead of serving fake data (the image copies only `app/`@@IF agents@@ and `config/`@@ENDIF_INLINE@@);
+- uploads go from the client straight to object storage on a presigned URL, so the API never holds the file. When the server must parse a file before saving it, the copy it writes to disk is deleted in `finally` (or lives in a `tempfile.TemporaryDirectory()`) once it's done, and a test checks it's gone after a good and a bad request: one leaked file per request fills a container's disk;
 - battle-tested libraries over hand-written retries, queues and caches;
 - no unrequested features.
 
