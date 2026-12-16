@@ -47,7 +47,8 @@ entrypoint = "app.api.main:app"
 [tool.ruff]
 target-version = "py314"
 line-length = 88
-extend-exclude = ["web", "**/node_modules", "infra"]
+# .claude/skills: third-party skills, vendored as published when there is no global copy (as in pre-commit)
+extend-exclude = ["web", "**/node_modules", "infra", ".claude/skills"]
 
 [tool.ruff.lint]
 select = [
