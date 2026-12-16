@@ -8,6 +8,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+@@IF changelog@@
   changelog:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -20,4 +21,20 @@ jobs:
           if echo "$changed" | grep -qvE '^(docs/|CHANGELOG\.md$)' && ! echo "$changed" | grep -qx 'CHANGELOG.md'; then
             echo "::error::Code changed but CHANGELOG.md has no entry under Unreleased"; exit 1
           fi
+@@ENDIF@@
+@@IF !changelog@@
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: Every commit is a Conventional Commit (the history is the change log)
+        run: |
+          bad=$(git log --no-merges --format=%s "origin/${{ github.base_ref }}..HEAD" \
+            | grep -vE '^(feat|fix|docs|refactor|test|perf|build|ci|chore|revert)(\([^)]+\))?!?: .' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Not Conventional Commits (docs/guidelines/versioning.md):"; echo "$bad"; exit 1
+          fi
+@@ENDIF@@
 # @@CI_JOBS@@

@@ -4,11 +4,12 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 - guidelines;
 - linters, formatters and type checkers;
 - tests and coverage gates;
-- a dependency audit of the locked production packages (`make audit`), in CI too;
+- a dependency audit of the locked production packages (`make audit`) and, with Docker, a vulnerability scan of the API image (`make scan`), in CI too, with one list of accepted exceptions (`security/audit-accepted.txt`);
+- weekly dependency-update PRs (Dependabot on GitHub, a Renovate config on Azure);
 - git hooks;
 - VS Code settings that match the CLI;
 - CI on GitHub Actions or Azure Pipelines (or none yet);
-- a CHANGELOG with SemVer;
+- SemVer, with a CHANGELOG or the git history as the change log (asked at setup);
 - Docker and Terraform;
 - **with AI agents (ADK or LangGraph):** a model facade over LiteLLM (`app/facades/llm.py`). Code asks for an alias, and each alias's model is one line in `.env`, `MODEL_WORKHORSE=anthropic/claude-opus-5-5`, for any provider LiteLLM supports, local Ollama included. An unset model or a missing key stops the app at startup, naming it, and every call is logged with its tokens, cost and latency, never its text. `app/agents/runtime` runs an agent spec on those models, with ADK or LangGraph behind the same `run(spec, text)`, and returns its typed output or a finding;
 - **`web/ui/`, the one home for shared components:** HeroUI v3 with a house style on top (`docs/guidelines/frontend.md` §3), in the theme you choose;
@@ -166,7 +167,8 @@ Each question has a flag, so a run can be non-interactive (above).
 | Cloud | `aws` · `gcp` · `azure` · `none` · `other` (the next table shows what each creates) | `aws` |
 | IaC (if there's a cloud) | `terraform` · `none` · `other` | `terraform` |
 | Docker | `yes`: an API image, and compose for local dev with `next dev` · `no`. It's forced on with Terraform. | `yes` |
-| CI | `github` (GitHub Actions) · `azure` (Azure Pipelines) · `none`. Only the chosen provider's files are generated. Both pin uv, restore its download cache, and build the API image from it. The python and web jobs end with the dependency audit. | `github` |
+| CI | `github` (GitHub Actions) · `azure` (Azure Pipelines) · `none`. Only the chosen provider's files are generated. Both pin uv, restore its download cache, and build the API image from it, then scan it. The python and web jobs end with the dependency audit. | `github` |
+| Change log | `yes`: keep `CHANGELOG.md`: curated release notes for users and customers who don't read commits, and CI makes every PR add its entry; it costs a step per PR, conflicts under Unreleased, and repeats the commits · `no`: the git history is the change log: nothing to keep in step, CI checks every commit is a Conventional Commit, and release notes come from `git log <last tag>..HEAD`; no curated notes, so it suits internal tools more than products with outside users | `yes` |
 
 **The look (Next.js only)** goes into `web/design-system/tokens.css`, `DESIGN.md`, the layout's font and `ATTRIBUTIONS.md`:
 
@@ -217,8 +219,9 @@ The defaults every project starts with. Setup shows them, and each can be kept, 
 | `tagged-stash` | No bare `git stash` | Claude Code is denied a bare `git stash` |
 | `check-commit` | Check `git log -1` after committing | |
 | `subagent-models` | Every subagent names its model: Opus at most, never Fable or `inherit` | `make setup` sets the design skill's subagents to Opus |
+| `vendor-neutral` | Keep the code vendor-neutral: no customer or third-party product names, real tenant URLs or real people's emails; your own branding is exempt | A pre-commit hook checks staged files against the untracked `.git/info/vendor-denylist` (no list, no check) |
 
-**Switched off,** a rule leaves no trace: its line, the docs that mention it and its settings go. **Reworded,** it becomes your own: the wording is yours, and what the template set for the old wording goes too (setup says what). The engineering rules (facades, the 400-line cap, tests, the CHANGELOG, PRs to `main`) aren't on this list: the gates depend on them.
+**Switched off,** a rule leaves no trace: its line, the docs that mention it and its settings go. **Reworded,** it becomes your own: the wording is yours, and what the template set for the old wording goes too (setup says what). The engineering rules (facades, the 400-line cap, tests, PRs to `main`) aren't on this list: the gates depend on them.
 
 **Changing a default** for every new project is one entry in `rules.py`'s `RULES`, plus a CHANGELOG line.
 
@@ -242,7 +245,8 @@ There's no Next.js server anywhere. `next build` writes `web/out/`, and the CDN 
 
 | File | When |
 |---|---|
-| `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `CHANGELOG.md`, `README.md` | Always |
+| `CLAUDE.md`, `AGENTS.md`, `PRODUCT.md`, `README.md`, `security/audit-accepted.txt` | Always |
+| `CHANGELOG.md` | When the change log question is `yes` |
 | `DESIGN.md` | Whenever there's a UI (Next.js or `other`) |
 | `docs/SELF_REVIEW.md` | Always: the checklist run before every handover |
 
@@ -299,6 +303,7 @@ packs/<pack>/fragments/   merged into base files:
 | Design | `design-impeccable` |
 | Containers | `docker` |
 | CI | `ci-github`, `ci-azure` |
+| Change log | `changelog`: `CHANGELOG.md`; the docs, PR templates and CI switch on the `changelog` flag |
 | Infrastructure | `iac-terraform`, then `iac-terraform-aws`, `-gcp` or `-azure` |
 
 **Make targets:** each pack adds a `make/<pack>.mk` that appends to `SETUP`, `LINT`, `FMT`, `TYPECHECK`, `TEST`, `AUDIT` and `TIDY`.
@@ -311,7 +316,7 @@ packs/<pack>/fragments/   merged into base files:
 | `@@IF flag@@` … `@@ENDIF@@` | A block on its own lines. It can be nested. |
 | `@@IF flag@@…@@ENDIF_INLINE@@` | Inline, on one line only. |
 
-Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci=azure`), plus `docker`, `ui` (any frontend), the style (`theme=both`, `density=compact`, `tone=quiet`, `shape=app`), and `rule-<key>` for each working rule kept as worded (`rule-approve-commits`). `@@WORKING_RULES@@` is the chosen list. A leading `!` negates one. Inline markup can't nest: write two inline blocks side by side instead.
+Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci=azure`), plus `docker` and `changelog` (yes/no questions), `ui` (any frontend), the style (`theme=both`, `density=compact`, `tone=quiet`, `shape=app`), and `rule-<key>` for each working rule kept as worded (`rule-approve-commits`). `@@WORKING_RULES@@` is the chosen list. A leading `!` negates one. Inline markup can't nest: write two inline blocks side by side instead.
 
 ## Contributing and security
 

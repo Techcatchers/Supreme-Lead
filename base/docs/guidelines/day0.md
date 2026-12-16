@@ -12,10 +12,10 @@ The template already set up the following. **No feature code until everything be
 | Git hooks | pre-commit (fast checks on commit, tests on push), gitleaks |
 | Editor | `.vscode/`: the same tools and configs as the CLI |
 @@IF ci=github@@
-| CI | `.github/workflows/ci.yml` (GitHub Actions), including the changelog check |
+| CI | `.github/workflows/ci.yml` (GitHub Actions), including the @@IF changelog@@changelog@@ENDIF_INLINE@@@@IF !changelog@@commit-message@@ENDIF_INLINE@@ check |
 @@ENDIF@@
 @@IF ci=azure@@
-| CI | `azure-pipelines.yml` (Azure Pipelines), including the changelog check |
+| CI | `azure-pipelines.yml` (Azure Pipelines), including the @@IF changelog@@changelog@@ENDIF_INLINE@@@@IF !changelog@@commit-message@@ENDIF_INLINE@@ check |
 @@ENDIF@@
 @@IF !ci@@
 | CI | None yet: `make check` and the git hooks are the gate until one is set up |
@@ -52,12 +52,14 @@ The template already set up the following. **No feature code until everything be
 - **The uv cache:** the python job restores uv's download cache, keyed on `uv.lock`, so a run downloads nothing while the lock is unchanged.@@IF docker@@ The image build starts from the same cache (`make images UV_SEED=<dir>`).@@ENDIF_INLINE@@
 @@ENDIF@@
 @@IF ci=azure@@
-- **Shortcuts:** a change that touches only `docs/` or `.md` files runs only the CHANGELOG check, and images build only when a Dockerfile, the Makefile or a dependency file changes. `main` always runs every job.
+- **Shortcuts:** a change that touches only `docs/` or `.md` files runs only the @@IF changelog@@CHANGELOG@@ENDIF_INLINE@@@@IF !changelog@@commit-message@@ENDIF_INLINE@@ check, and images build and are scanned only when a Dockerfile, the Makefile, a dependency file or `security/` changes. `main` always runs every job.
 - **Protect `main`** (Azure Repos, branch policies): a minimum number of reviewers, and a build-validation policy that runs `azure-pipelines.yml`. Changes then arrive only by PR.
+- **Dependency updates:** `renovate.json` configures Renovate. On Azure DevOps it runs from a pipeline you add once, with a token that can open PRs (Renovate's Azure DevOps docs); its PRs then run CI like any other. The uv image is left to you: bump it with `UV_VERSION`.
 - **Without that policy, a PR runs no CI.** Azure Repos ignores the `pr:` trigger, so queue the branch by hand (`az pipelines run --name <pipeline> --branch <branch>`) and watch that run.
 @@ENDIF@@
 @@IF ci=github@@
 - **Protect `main`** (repository settings, branch rules): require a pull request, the `ci` checks and one review, and block force pushes.
+- **Dependency updates:** Dependabot (`.github/dependabot.yml`) opens weekly PRs, minor and patch grouped; they run CI like any other.
 @@ENDIF@@
 - **A local run doesn't stand in for CI.** A Mac can pass what the Linux runner fails. A PR is ready only once its CI run is green; after a merge, check `main`'s run (`docs/guidelines/versioning.md`).
 @@ENDIF@@
@@ -77,4 +79,9 @@ The template already set up the following. **No feature code until everything be
 @@IF iac@@
 - [ ] `make tf-validate` passes. Remote state is configured, and the plan has been reviewed (`docs/guidelines/infrastructure.md`).
 @@ENDIF@@
+@@IF changelog@@
 - [ ] `CHANGELOG.md` records `0.1.0-dev.1`. Tag it only once the user approves.
+@@ENDIF@@
+@@IF !changelog@@
+- [ ] `0.1.0-dev.1` is an annotated tag, made once the user approves.
+@@ENDIF@@

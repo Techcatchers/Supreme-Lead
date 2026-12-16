@@ -20,6 +20,9 @@ RULES: list[tuple[str, str]] = [
     ("tagged-stash", '**No bare `git stash`:** use `git stash push -m "<topic>"` or a WIP commit.'),
     ("check-commit", "**After committing, check `git log -1`** before you push: a hook can refuse a commit quietly."),
     ("subagent-models", "**Every subagent names its model:** `opus` at most, `sonnet` for routine work, never Fable or `inherit`."),
+    ("vendor-neutral", "**Keep the code vendor-neutral:** no customer or third-party product names, real tenant URLs or real people's emails in code, "
+                       "tests, prompts or docs; use `example.com` hosts and made-up names. Your own product's branding is exempt. Names to catch go "
+                       "one per line in the untracked `.git/info/vendor-denylist`, which a pre-commit hook checks staged files against."),
 ]
 TIDY_DOCKER = " and this project's stale containers, images and build cache (named volumes stay)"
 
@@ -36,7 +39,8 @@ PERMISSIONS: dict[str, tuple[str, list[str]]] = {
 ENFORCED = {"approve-commits": "Claude Code asks before git commit, tag and push",
             "keep-branches": "Claude Code is denied deleting a branch",
             "tagged-stash": "Claude Code is denied a bare git stash",
-            "subagent-models": "make setup sets the design skill's subagents to opus"}
+            "subagent-models": "make setup sets the design skill's subagents to opus",
+            "vendor-neutral": "a pre-commit hook checks staged files against .git/info/vendor-denylist"}
 
 
 def defaults(docker: bool) -> list[tuple[str, str]]:

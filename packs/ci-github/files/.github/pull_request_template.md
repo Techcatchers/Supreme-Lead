@@ -12,7 +12,12 @@
 - [ ] Architecture rules: facades, at most 400 lines
 - [ ] UI: tokens only, axe 0, every state covered (if UI changed)
 - [ ] No secrets or personal data; logs use registered events
+@@IF changelog@@
 - [ ] `CHANGELOG.md` updated under Unreleased
+@@ENDIF@@
+@@IF !changelog@@
+- [ ] Every commit is a Conventional Commit that says why (the history is the change log)
+@@ENDIF@@
 - [ ] The working rules in `AGENTS.md` followed
 
 ## Verification evidence

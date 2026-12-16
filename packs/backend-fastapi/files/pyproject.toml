@@ -90,7 +90,9 @@ reportUnnecessaryTypeIgnoreComment = "error"
 
 [tool.pytest.ini_options]
 minversion = "9.0"
-testpaths = ["tests"]
+# Every test_*.py in the repo is collected, wherever it sits, so a new test folder can't be left out
+# of `make test`. Skipped: hidden and tool folders, what isn't Python app code@@IF agents@@, and evals/ (`make eval`)@@ENDIF_INLINE@@.
+norecursedirs = [".*", "__pycache__", "node_modules", "build", "dist", "web", "infra", "docs"@@IF agents@@, "evals"@@ENDIF_INLINE@@]
 pythonpath = ["."]
 addopts = ["-ra", "--strict-markers", "--strict-config", "-m", "not integration and not live"]
 markers = [

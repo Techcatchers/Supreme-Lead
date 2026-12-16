@@ -50,6 +50,7 @@ tests/
 
 **Carried rules:**
 - no silent fallbacks;
+- fixtures and sample data never sit on a runtime path: no default that reads a file under `tests/` or a sample set, so a missing setting fails instead of serving fake data (the image copies only `app/`@@IF agents@@ and `config/`@@ENDIF_INLINE@@);
 - battle-tested libraries over hand-written retries, queues and caches;
 - no unrequested features.
 
@@ -107,7 +108,9 @@ tests/
 - [ ] A new library has its facade and an import contract.
 - [ ] A schema change has its migration and an integration test.
 - [ ] New log events are registered. No secrets or personal data are logged.
+@@IF changelog@@
 - [ ] `CHANGELOG.md` has an entry under **Unreleased** (`docs/guidelines/versioning.md`).
+@@ENDIF@@
 @@IF docker@@
 
 ## 9. Local stack (docker compose)

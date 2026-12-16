@@ -37,9 +37,15 @@ def check_output(out: Path, packs: list[str]) -> list[str]:
         head = agent.read_text(encoding="utf-8").split("---")[1].strip().splitlines()
         if not head or any(not re.match(r"^([a-zA-Z]+:.*|  - \S.*)$", line) for line in head):
             problems.append(f"bad frontmatter in .claude/agents/{agent.name}")
-    required_files = ["AGENTS.md", "CLAUDE.md", "PRODUCT.md", "CHANGELOG.md", "Makefile", ".claude/settings.json", "docs/SELF_REVIEW.md"]
-    if (out / ".template.json").exists() and json.loads((out / ".template.json").read_text())["answers"]["frontend"] != "none":
+    required_files = ["AGENTS.md", "CLAUDE.md", "PRODUCT.md", "Makefile", ".claude/settings.json", "docs/SELF_REVIEW.md"]
+    ans = json.loads((out / ".template.json").read_text())["answers"]
+    if ans["frontend"] != "none":
         required_files.append("DESIGN.md")
+    if ans["changelog"] == "yes":
+        required_files.append("CHANGELOG.md")
+    else:  # no CHANGELOG.md, and no doc, pipeline or checklist that asks for one
+        problems += [f"changelog=no but {p.relative_to(out)} mentions CHANGELOG" for p in out.rglob("*")
+                     if p.is_file() and ".git" not in p.parts and "CHANGELOG" in p.read_text(encoding="utf-8", errors="ignore")]
     for required in required_files:
         if not (out / required).exists():
             problems.append(f"missing {required}")
@@ -87,6 +93,8 @@ def check_rules(out: Path) -> list[str]:
             problems.append(f"{key} is off but settings.json keeps its {kind} permissions")
         if key in keys and any(p not in settings["permissions"][kind] for p in patterns):
             problems.append(f"{key} is on but settings.json lacks its {kind} permissions")
+    if ("vendor-neutral" in keys) != ("vendor-denylist" in (out / ".pre-commit-config.yaml").read_text(encoding="utf-8")):
+        problems.append(f"the vendor-denylist hook doesn't match vendor-neutral {'on' if 'vendor-neutral' in keys else 'off'}")
     if "subagent-models" not in keys:
         problems += [f"subagent-models is off but {f.relative_to(out)} mentions Fable" for f in out.rglob("*.m[dk]") if "Fable" in f.read_text(encoding="utf-8")]
     return problems
@@ -112,21 +120,21 @@ def check_ci(out: Path, packs: list[str]) -> list[str]:
 
 def run() -> int:
     base = {"name": "Self Test", "description": "Template self-test.", "github_repo": "acme/self-test", "env_prefix": "ST_",
-            "region": "", "cloud_account": "", "git": "none",
+            "region": "", "cloud_account": "", "git": "none", "changelog": "yes",
             "accent": design.DEFAULT_ACCENT, "neutral": "zinc", "corners": "soft", "font": "geist",
             "theme": "light", "density": "comfortable", "tone": "quiet", "shape": "app"}
     combos = [
         {"frontend": "nextjs", "backend": "fastapi", "agents": "adk", "design": "impeccable", "cloud": "aws", "iac": "terraform", "docker": "yes", "region": "us-east-1", "ci": "github"},
         {"frontend": "nextjs", "backend": "fastapi", "agents": "langgraph", "design": "none", "cloud": "gcp", "iac": "terraform", "docker": "yes", "region": "us-central1", "ci": "azure",
-         "theme": "both", "density": "compact"},
+         "theme": "both", "density": "compact", "changelog": "no"},
         {"frontend": "nextjs", "backend": "none", "agents": "none", "design": "impeccable", "cloud": "azure", "iac": "terraform", "docker": "yes", "region": "eastus",
          "accent": "#f59e0b", "neutral": "stone", "corners": "sharp", "font": "dm-sans", "ci": "azure",
          "theme": "dark", "tone": "expressive", "shape": "site",
-         "rules": json.dumps(rules.from_flags("keep-branches,subagent-models,approve-commits", ["no-attribution=No AI attribution in commit messages."], ["Write the test first."], docker=True))},
-        {"frontend": "none", "backend": "fastapi", "agents": "none", "design": "none", "cloud": "none", "iac": "none", "docker": "yes", "ci": "none"},
+         "rules": json.dumps(rules.from_flags("keep-branches,subagent-models,approve-commits,vendor-neutral", ["no-attribution=No AI attribution in commit messages."], ["Write the test first."], docker=True))},
+        {"frontend": "none", "backend": "fastapi", "agents": "none", "design": "none", "cloud": "none", "iac": "none", "docker": "yes", "ci": "none", "changelog": "no"},
         {"frontend": "none", "backend": "none", "agents": "none", "design": "none", "cloud": "none", "iac": "none", "docker": "no", "ci": "azure"},
         {"frontend": "other", "frontend_other": "Vite", "backend": "other", "backend_other": "Django", "agents": "none", "design": "none",
-         "cloud": "other", "cloud_other": "Fly.io", "iac": "other", "iac_other": "Pulumi", "docker": "yes", "ci": "github"},
+         "cloud": "other", "cloud_other": "Fly.io", "iac": "other", "iac_other": "Pulumi", "docker": "yes", "ci": "github", "changelog": "no"},
     ]
     failures = len(contrast := design.selfcheck())
     print(f"[{'ok' if not contrast else 'FAIL'}] design contrast: every palette x accent{''.join(chr(10) + '      - ' + c for c in contrast)}")

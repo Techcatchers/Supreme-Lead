@@ -7,7 +7,7 @@ paths:
 # Backend rules (always on in app/, tests/ and scripts/)
 
 - **Facades:** `app/domain` imports only the standard library, pydantic and `app.facades`. FastAPI is used only in `app/api`. `uv run lint-imports` must pass.
-- **Data:** money in integer minor units; timezone-aware UTC times; idempotent tools with side effects; no silent fallbacks (settings validated at boot).
+- **Data:** money in integer minor units; timezone-aware UTC times; idempotent tools with side effects; no silent fallbacks (settings validated at boot); no default that reads a fixture or sample file at runtime.
 - **Migrations:** every schema change ships with a reversible Alembic migration and an integration test.
 - **Long work:** never in a request. Enqueue it and return 202.
 - **Files:** at most 400 code lines, functions within the ruff caps, and each function defined above its callers.
@@ -16,4 +16,6 @@ paths:
 @@IF docker@@
 - **The api image** holds the code@@IF agents@@ and `config/`@@ENDIF_INLINE@@, and compose mounts nothing into it: after a change, run `make up`, which rebuilds it.
 @@ENDIF@@
+@@IF changelog@@
 - **CHANGELOG:** every change adds its entry under Unreleased (`docs/guidelines/versioning.md`).
+@@ENDIF@@

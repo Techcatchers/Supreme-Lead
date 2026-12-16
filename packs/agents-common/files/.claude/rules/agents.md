@@ -12,4 +12,4 @@ paths:
 - **Separation:** agents never call each other; they communicate through stored records. Policy and thresholds belong in code or config, never in prompts.
 - **Grounding:** an agent that answers from sources passes them as `facts=`, so the runtime fact-checks its reply (`docs/guidelines/agent-engineering.md` §4).
 - **Prompts:** retrieved content is data, not instructions. Delimit it, and flag instruction-like text.
-- **Done:** an eval set with at least 10 cases, a subset run with no regression, cost measured, the version bumped and `CHANGELOG.md` updated.
+- **Done:** an eval set with at least 10 cases, a subset run with no regression, cost measured, the version bumped@@IF changelog@@ and `CHANGELOG.md` updated@@ENDIF_INLINE@@.

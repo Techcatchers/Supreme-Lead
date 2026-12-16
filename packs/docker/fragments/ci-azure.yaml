@@ -16,6 +16,8 @@
         displayName: Fill the uv download cache (downloads only on a miss)
       - bash: make images UV_SEED=$(UV_CACHE_DIR)
         displayName: Build the api image
+      - bash: make scan
+        displayName: Scan the api image (Trivy; fixable high and critical fail)
 @@ENDIF@@
 @@IF frontend@@
       - bash: docker compose build web

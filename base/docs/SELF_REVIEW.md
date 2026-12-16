@@ -41,7 +41,12 @@ Go through every section. Each item ends with one of:
 
 ## 4. Tooling is green
 - [ ] `make check` passes, and `pre-commit run --all-files` passes.
-- [ ] `make audit` passes, or each vulnerability it accepts is listed with why and what fixes it.
+- [ ] `make audit` passes, or each vulnerability it accepts is in `security/audit-accepted.txt` with why, what fixes it and when it goes.
+@@IF docker@@
+@@IF backend@@
+- [ ] With a Dockerfile or dependency change: `make images && make scan` passes.
+@@ENDIF@@
+@@ENDIF@@
 @@IF frontend@@
 - [ ] For web changes: `npm run check` and `npm run build` pass.
 @@ENDIF@@
@@ -74,7 +79,7 @@ Go through every section. Each item ends with one of:
 @@ENDIF@@
 
 ## 7. Security and logs
-- [ ] **No secrets or personal data** in code, logs, fixtures, prompts or screenshots. Fixtures are synthetic.
+- [ ] **No secrets or personal data** in code, logs, fixtures, prompts or screenshots. Fixtures are synthetic@@IF rule-vendor-neutral@@, with no customer or third-party names (`example.com` hosts)@@ENDIF_INLINE@@.
 @@IF backend@@
 - [ ] **Access is checked before display,** and SQL is parameterised.
 - [ ] **Schema changes** come with a reversible migration and an integration test.
@@ -82,7 +87,12 @@ Go through every section. Each item ends with one of:
 - [ ] **Logs** go through the facade with registered events and correlation IDs; no `print` or `console`.
 
 ## 8. Docs, versioning and cleanup
+@@IF changelog@@
 - [ ] **`CHANGELOG.md`** has an entry under Unreleased.
+@@ENDIF@@
+@@IF !changelog@@
+- [ ] **Commit messages** are Conventional Commits that say why, with a `Deploy notes:` footer if a deployer must act: they are the change log.
+@@ENDIF@@
 - [ ] **Docs stay true:** `README.md`, `docs/HANDOFF.md`, the guidelines or an ADR are updated if behaviour, decisions or next steps changed. Comments explain *why*, not *what*.
 - [ ] **Nothing left behind:** no debug code, scratch files, stray containers or background processes. No dead code, and no TODO without a linked ticket.
 - [ ] **No working material in git:** `git status` shows no mocks, screenshots, reports or run outputs. They live outside the repo.
@@ -96,5 +106,7 @@ Verified by:      <commands and results; for UI, the screenshot paths outside th
 Not done or risks: <anything ✗, skipped checks, known issues, follow-ups>
 Needs your call:  <decisions or approvals: design artifact, scope, rule exceptions>
 Proposed commit:  <type(scope): summary>@@IF rule-approve-commits@@, for your approval; nothing committed@@ENDIF_INLINE@@
+@@IF changelog@@
 CHANGELOG:        <entry under Unreleased · suggested version>
+@@ENDIF@@
 ```

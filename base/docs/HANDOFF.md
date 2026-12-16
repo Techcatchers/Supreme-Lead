@@ -9,7 +9,7 @@
 - **Not yet confirmed:** `PRODUCT.md`@@IF frontend@@ and `DESIGN.md` v0@@ENDIF_INLINE@@ still need your confirmation.
 
 ## Next steps
-1. **Day 0** (`docs/guidelines/day0.md`): run `make setup && make check`. The checks pass when VS Code shows 0 problems@@IF ci@@ and CI is green on the first PR@@ENDIF_INLINE@@. Then release `0.1.0-dev.1` in `CHANGELOG.md`.
+1. **Day 0** (`docs/guidelines/day0.md`): run `make setup && make check`. The checks pass when VS Code shows 0 problems@@IF ci@@ and CI is green on the first PR@@ENDIF_INLINE@@. Then release `0.1.0-dev.1`@@IF changelog@@ in `CHANGELOG.md`@@ENDIF_INLINE@@@@IF !changelog@@ as an annotated tag, once the user approves@@ENDIF_INLINE@@.
 2. **Fill in `PRODUCT.md`** with confirmed product facts.
 @@IF frontend@@
 3. **Design:** the `designer` produces the design system v0 and the first screens as artifacts, for your approval.
