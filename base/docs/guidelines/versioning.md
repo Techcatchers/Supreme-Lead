@@ -29,13 +29,13 @@ Chosen at setup in place of a change log file: the commit messages are the recor
 - **A release's notes** come from the history: `git log --no-merges --format='- %s' v<last>..HEAD`, grouped by type, go in the annotated tag's message (`git tag -a`)@@IF ci=github@@ and the GitHub release@@ENDIF_INLINE@@. Cut a version only at a milestone the user approves.
 - **Anything a deployer must do** (a migration, a new environment variable, a manual step) goes in a `Deploy notes:` footer of the commit that needs it.
 @@IF ci@@
-- **Enforced:** the CI job `commits` fails a PR with a commit subject that isn't a Conventional Commit.
+- **Enforced:** the `commit-msg` hook refuses a commit whose subject isn't a Conventional Commit, and the CI job `commits` fails a PR that has one.
 @@ENDIF@@
 @@ENDIF@@
 
 ## Conventional Commits
 - **Format:** `type(scope): summary`.
-- **Types:** `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `build`, `ci`, `chore`.
+- **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `perf`, `build`, `ci`, `chore`, `revert`. The subjects git writes itself (`Merge …`, `Revert "…"`, `Reapply "…"`) pass as they are.
 - **Breaking changes:** use `!`.
 - **The body** explains *why*.
 

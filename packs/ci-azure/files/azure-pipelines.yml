@@ -75,7 +75,7 @@ jobs:
           set -euo pipefail
           target="${SYSTEM_PULLREQUEST_TARGETBRANCH:-refs/heads/main}"
           bad=$(git log --no-merges --format=%s "origin/${target#refs/heads/}..HEAD" \
-            | grep -vE '^(feat|fix|docs|refactor|test|perf|build|ci|chore|revert)(\([^)]+\))?!?: .' || true)
+            | grep -vE '^((feat|fix|docs|style|refactor|test|perf|build|ci|chore|revert)(\([^)]+\))?!?: .|(Revert|Reapply) ")' || true)
           if [ -n "$bad" ]; then
             echo "##vso[task.logissue type=error]Not Conventional Commits (docs/guidelines/versioning.md):"; echo "$bad"; exit 1
           fi

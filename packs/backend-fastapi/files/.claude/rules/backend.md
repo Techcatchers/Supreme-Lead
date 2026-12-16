@@ -7,7 +7,7 @@ paths:
 # Backend rules (always on in app/, tests/ and scripts/)
 
 - **Facades:** `app/domain` imports only the standard library, pydantic and `app.facades`. FastAPI is used only in `app/api`. `uv run lint-imports` must pass.
-- **Data:** money in integer minor units; timezone-aware UTC times; idempotent tools with side effects; no silent fallbacks (settings validated at boot); no default that reads a fixture or sample file at runtime.
+- **Data:** money in integer minor units; timezone-aware UTC times; idempotent tools with side effects; no silent fallbacks (settings validated at boot); no default that reads a fixture or sample file at runtime; uploads go to object storage on a presigned URL, and a file the server must parse first is deleted in `finally`.
 - **Migrations:** every schema change ships with a reversible Alembic migration and an integration test.
 - **Long work:** never in a request. Enqueue it and return 202.
 - **Files:** at most 400 code lines, functions within the ruff caps, and each function defined above its callers.

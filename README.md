@@ -168,7 +168,7 @@ Each question has a flag, so a run can be non-interactive (above).
 | IaC (if there's a cloud) | `terraform` · `none` · `other` | `terraform` |
 | Docker | `yes`: an API image, and compose for local dev with `next dev` · `no`. It's forced on with Terraform. | `yes` |
 | CI | `github` (GitHub Actions) · `azure` (Azure Pipelines) · `none`. Only the chosen provider's files are generated. Both pin uv, restore its download cache, and build the API image from it, then scan it. The python and web jobs end with the dependency audit. | `github` |
-| Change log | `yes`: keep `CHANGELOG.md`: curated release notes for users and customers who don't read commits, and CI makes every PR add its entry; it costs a step per PR, conflicts under Unreleased, and repeats the commits · `no`: the git history is the change log: nothing to keep in step, CI checks every commit is a Conventional Commit, and release notes come from `git log <last tag>..HEAD`; no curated notes, so it suits internal tools more than products with outside users | `yes` |
+| Change log | `yes`: keep `CHANGELOG.md`: curated release notes for users and customers who don't read commits, and CI makes every PR add its entry; it costs a step per PR, conflicts under Unreleased, and repeats the commits · `no`: the git history is the change log: nothing to keep in step, a commit-msg hook and CI check every commit is a Conventional Commit, and release notes come from `git log <last tag>..HEAD`; no curated notes, so it suits internal tools more than products with outside users | `yes` |
 
 **The look (Next.js only)** goes into `web/design-system/tokens.css`, `DESIGN.md`, the layout's font and `ATTRIBUTIONS.md`:
 

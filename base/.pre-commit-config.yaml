@@ -1,6 +1,6 @@
 # Runs on commit (fast checks) and on push (tests). `make setup` installs it.
 # Bump revs only with `pre-commit autoupdate`, in a dedicated PR.
-default_install_hook_types: [pre-commit, pre-push]
+default_install_hook_types: [pre-commit, pre-push@@IF !changelog@@, commit-msg@@ENDIF_INLINE@@]
 default_stages: [pre-commit]
 exclude: ^\.claude/skills/  # third-party skills, kept as published
 repos:
@@ -36,6 +36,16 @@ repos:
         entry: sh -c 'f=$(git rev-parse --git-path info/vendor-denylist); p=$(grep -v "^[[:space:]]*$" "$f" 2>/dev/null) || exit 0; grep -n -i -I -F -e "$p" -- "$@"; [ $? -eq 1 ]' --
         language: system
         types: [text]
+@@ENDIF@@
+@@IF !changelog@@
+      # The history is the change log: a subject that isn't a Conventional Commit fails as you commit.
+      # Git's own merge, revert and fixup subjects pass.
+      - id: conventional-commit
+        name: Conventional Commit subject (docs/guidelines/versioning.md)
+        entry: '\A((feat|fix|docs|style|refactor|test|perf|build|ci|chore|revert)(\([^)]+\))?!?: .|(Revert|Reapply) "|(fixup|squash|amend)! |Merge )'
+        language: pygrep
+        args: [--multiline, --negate]
+        stages: [commit-msg]
 @@ENDIF@@
       - id: tests-before-push
         name: tests before push

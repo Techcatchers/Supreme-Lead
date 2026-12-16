@@ -4,8 +4,16 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+- **A `commit-msg` hook** when the git history is the change log (`--changelog no`): a subject that isn't a Conventional Commit fails as you commit, not first in CI.
+- **A backend rule for uploads:** the client uploads straight to object storage on a presigned URL. When the server must parse a file before saving it, the copy it writes to disk is deleted in `finally` (or lives in a `TemporaryDirectory`), with a test after a good and a bad request. A production API leaked one temp file per parsed upload until its disk filled.
+
 ### Changed
-- **Node 26**, the Active LTS since 2026-10-28 (Node 24 is in maintenance): `.nvmrc`, the web `engines` and `@types/node`, and the web dev image move together.
+- **Node 26**, the Active LTS since 2026-10-28 (Node 24 is in maintenance): `.nvmrc`, the web `engines` and `@types/node`, and the web dev image move together. The frontend guideline says when to move to the next LTS, and Dependabot no longer proposes Node or `@types/node` majors, which move by hand (Renovate already keeps to LTS majors).
+- **`make images` tags the commit only from a clean tree.** With uncommitted changes it tags `latest` alone, so no pushable tag holds code that isn't in the commit it names.
+
+### Fixed
+- **The commit subject check accepts `style` and git's own `Revert "…"` and `Reapply "…"` subjects,** so a `git revert` no longer fails the `commits` job. `versioning.md` lists `style` and `revert`.
 
 ## [1.0.0-beta.2] - 2026-12-16
 

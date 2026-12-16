@@ -32,7 +32,7 @@ jobs:
       - name: Every commit is a Conventional Commit (the history is the change log)
         run: |
           bad=$(git log --no-merges --format=%s "origin/${{ github.base_ref }}..HEAD" \
-            | grep -vE '^(feat|fix|docs|refactor|test|perf|build|ci|chore|revert)(\([^)]+\))?!?: .' || true)
+            | grep -vE '^((feat|fix|docs|style|refactor|test|perf|build|ci|chore|revert)(\([^)]+\))?!?: .|(Revert|Reapply) ")' || true)
           if [ -n "$bad" ]; then
             echo "::error::Not Conventional Commits (docs/guidelines/versioning.md):"; echo "$bad"; exit 1
           fi

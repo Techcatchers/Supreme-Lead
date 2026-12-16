@@ -21,12 +21,14 @@ logs:
 @@IF backend@@
 # UV_SEED=<dir>: a uv cache for the build to start from (CI passes its own; uv-seed in docker/api.Dockerfile).
 # --pull takes the newest base image, so a rebuild picks up its security fixes. The image is tagged
-# latest and with `git describe` (push that one: it names the commit), and labelled with the commit.
+# latest, and from a clean tree with `git describe` too (push that one: it names the commit), so no
+# pushable tag holds uncommitted changes. It's labelled with the commit.
 images: uv.lock  ## build the production image (the web is a static export: make build-web)
-	rev=$$(git describe --always --dirty 2>/dev/null || echo uncommitted); \
+	rev=$$(git describe --always 2>/dev/null); \
+	if [ -n "$$(git status --porcelain 2>/dev/null)" ]; then rev=; echo "Uncommitted changes: tagged latest only. Commit for a tag you can push."; fi; \
 	docker build --pull $(if $(UV_SEED),--build-context uv-seed=$(UV_SEED),) \
 	  --label org.opencontainers.image.revision="$$(git rev-parse HEAD 2>/dev/null)" \
-	  -f docker/api.Dockerfile -t @@PROJECT_SLUG@@-api -t "@@PROJECT_SLUG@@-api:$$rev" .
+	  -f docker/api.Dockerfile -t @@PROJECT_SLUG@@-api $${rev:+-t "@@PROJECT_SLUG@@-api:$$rev"} .
 # Trivy, pinned by digest (a tag can be re-pointed), on the image `make images` built: its OS and
 # Python packages. A fixable high or critical vulnerability fails unless security/audit-accepted.txt
 # lists it (Trivy reads each line's first field); one with no fix yet fails the first scan after a
