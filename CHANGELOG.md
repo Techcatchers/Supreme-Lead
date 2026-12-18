@@ -15,6 +15,9 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 ### Fixed
 - **The commit subject check accepts `style` and git's own `Revert "…"` and `Reapply "…"` subjects,** so a `git revert` no longer fails the `commits` job. `versioning.md` lists `style` and `revert`.
 
+### Security
+- **Node 26.15.1, for CVE-2026-143945** (critical: memory corruption in `JSON.parse()`, in Node 26.0.0 to 26.15.0). `.nvmrc` and the web dev image pin 26.15.1 and `engines` requires it; the frontend guideline says a Node security release moves all three the same day.
+
 ## [1.0.0-beta.2] - 2026-12-16
 
 What shipping a production project taught: scan the image as well as the lockfiles, keep one list of accepted vulnerabilities, and let a project choose its change log (ADRs 0002 and 0003).
