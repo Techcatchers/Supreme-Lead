@@ -40,14 +40,42 @@ FONTS = {  # next/font/google export, display name, source, author. All SIL OFL 
 }
 
 QUESTIONS = [  # (key, question, options, default); the accent is asked separately (free hex)
-    ("neutral", "Neutral palette", {"zinc": "Cool grey", "slate": "Blue-grey", "stone": "Warm grey", "neutral": "Pure grey"}, "zinc"),
+    (
+        "neutral",
+        "Neutral palette",
+        {"zinc": "Cool grey", "slate": "Blue-grey", "stone": "Warm grey", "neutral": "Pure grey"},
+        "zinc",
+    ),
     ("corners", "Corners", {"soft": "0.5rem buttons and fields", "sharp": "0.25rem", "round": "0.75rem"}, "soft"),
     ("font", "Font", {"geist": "Geist", "inter": "Inter", "manrope": "Manrope", "dm-sans": "DM Sans"}, "geist"),
     # The style, decided at project start: DESIGN.md's "Decided at project start" and the frontend rules follow it.
-    ("theme", "Theme", {"light": "Light only", "dark": "Dark only", "both": "Light and dark, with a toggle (the OS picks first)"}, "light"),
-    ("density", "Density", {"comfortable": "Roomier rows and controls", "compact": "Tighter rows, for data-heavy screens"}, "comfortable"),
-    ("tone", "Tone", {"quiet": "Quiet and professional: one emphasis per row, muted chips", "expressive": "Expressive: bolder colour and type, more motion"}, "quiet"),
-    ("shape", "App shape", {"app": "A data app: tables, forms, dashboards", "site": "A content site: pages and reading"}, "app"),
+    (
+        "theme",
+        "Theme",
+        {"light": "Light only", "dark": "Dark only", "both": "Light and dark, with a toggle (the OS picks first)"},
+        "light",
+    ),
+    (
+        "density",
+        "Density",
+        {"comfortable": "Roomier rows and controls", "compact": "Tighter rows, for data-heavy screens"},
+        "comfortable",
+    ),
+    (
+        "tone",
+        "Tone",
+        {
+            "quiet": "Quiet and professional: one emphasis per row, muted chips",
+            "expressive": "Expressive: bolder colour and type, more motion",
+        },
+        "quiet",
+    ),
+    (
+        "shape",
+        "App shape",
+        {"app": "A data app: tables, forms, dashboards", "site": "A content site: pages and reading"},
+        "app",
+    ),
 ]
 STYLE = ("theme", "density", "tone", "shape")
 DEFAULT_ACCENT = "#2563eb"
@@ -91,7 +119,10 @@ def dark_tokens(accent: str, neutral: str) -> dict[str, str]:
     and the focus ring 3:1 on every dark surface, and the text on the accent 4.5:1."""
     d950, d900, d800, d700, d400, d300, d100 = NEUTRALS_DARK[neutral]
     surfaces = (d950, d900, d800)
-    on_accent = next((c for c in (WHITE, d950, BLACK) if contrast(c, accent) >= 4.5), WHITE if contrast(WHITE, accent) > contrast(BLACK, accent) else BLACK)
+    on_accent = next(
+        (c for c in (WHITE, d950, BLACK) if contrast(c, accent) >= 4.5),
+        WHITE if contrast(WHITE, accent) > contrast(BLACK, accent) else BLACK,
+    )
     return {
         "DARK_BACKGROUND": d950,
         "DARK_SURFACE": d900,

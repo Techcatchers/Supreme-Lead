@@ -32,33 +32,120 @@ ACCOUNT_LABEL = {"aws": "AWS account id", "gcp": "GCP project id", "azure": "Azu
 
 # (key, question, options, default). Order matters: later questions depend on earlier answers.
 QUESTIONS: list[tuple[str, str, dict[str, str], str]] = [
-    ("frontend", "Frontend framework", {"nextjs": "Next.js 16 static export (React 19, Tailwind v4, HeroUI v3, light theme)", "none": "No frontend", "other": "Something else (you'll configure it)"}, "nextjs"),
-    ("backend", "Backend framework", {"fastapi": "FastAPI (Python 3.14, uv, Pydantic v2)", "none": "No backend", "other": "Something else (you'll configure it)"}, "fastapi"),
-    ("agents", "AI agent framework", {"adk": "Google ADK + LiteLLM model facade + evals", "langgraph": "LangGraph + LiteLLM model facade + evals", "none": "No AI agents", "other": "Something else (you'll configure it)"}, "adk"),
-    ("design", "Design skill for Claude Code", {"impeccable": "Impeccable 4.8.0 (design gate, hooks)", "none": "No design skill"}, "impeccable"),
-    ("cloud", "Cloud", {"aws": "AWS (S3 + CloudFront site, App Runner, RDS)", "gcp": "Google Cloud (Cloud Storage + Cloud CDN site, Cloud Run, Cloud SQL)", "azure": "Azure (Storage + Front Door site, Container Apps, PostgreSQL)", "none": "No cloud yet", "other": "Something else (you'll configure it)"}, "aws"),
-    ("iac", "Infrastructure as code", {"terraform": "Terraform (OpenTofu-compatible)", "none": "No IaC", "other": "Something else (you'll configure it)"}, "terraform"),
-    ("docker", "Docker (Dockerfiles + docker compose for local dev)", {"yes": "Containerise the services", "no": "No Docker"}, "yes"),
-    ("ci", "CI", {"github": "GitHub Actions", "azure": "Azure Pipelines (Azure DevOps)", "none": "No CI yet"}, "github"),
-    ("changelog", "CHANGELOG.md, or git history as the change log", {
-        "yes": "Keep CHANGELOG.md. Pro: curated release notes for users and customers who don't read commits, and CI makes every PR add its entry. "
-               "Con: a step on every PR, merge conflicts under Unreleased, and it repeats what the commits say",
-        "no": "Git history only. Pro: nothing to keep in step; a commit-msg hook and CI check every commit is a Conventional Commit, and release notes come from "
-              "`git log <last tag>..HEAD`. Con: no curated notes, so it suits internal tools more than products with outside users"}, "yes"),
+    (
+        "frontend",
+        "Frontend framework",
+        {
+            "nextjs": "Next.js 16 static export (React 19, Tailwind v4, HeroUI v3, light theme)",
+            "none": "No frontend",
+            "other": "Something else (you'll configure it)",
+        },
+        "nextjs",
+    ),
+    (
+        "backend",
+        "Backend framework",
+        {
+            "fastapi": "FastAPI (Python 3.14, uv, Pydantic v2)",
+            "none": "No backend",
+            "other": "Something else (you'll configure it)",
+        },
+        "fastapi",
+    ),
+    (
+        "agents",
+        "AI agent framework",
+        {
+            "adk": "Google ADK + LiteLLM model facade + evals",
+            "langgraph": "LangGraph + LiteLLM model facade + evals",
+            "none": "No AI agents",
+            "other": "Something else (you'll configure it)",
+        },
+        "adk",
+    ),
+    (
+        "design",
+        "Design skill for Claude Code",
+        {"impeccable": "Impeccable 4.8.0 (design gate, hooks)", "none": "No design skill"},
+        "impeccable",
+    ),
+    (
+        "cloud",
+        "Cloud",
+        {
+            "aws": "AWS (S3 + CloudFront site, App Runner, RDS)",
+            "gcp": "Google Cloud (Cloud Storage + Cloud CDN site, Cloud Run, Cloud SQL)",
+            "azure": "Azure (Storage + Front Door site, Container Apps, PostgreSQL)",
+            "none": "No cloud yet",
+            "other": "Something else (you'll configure it)",
+        },
+        "aws",
+    ),
+    (
+        "iac",
+        "Infrastructure as code",
+        {
+            "terraform": "Terraform (OpenTofu-compatible)",
+            "none": "No IaC",
+            "other": "Something else (you'll configure it)",
+        },
+        "terraform",
+    ),
+    (
+        "docker",
+        "Docker (Dockerfiles + docker compose for local dev)",
+        {"yes": "Containerise the services", "no": "No Docker"},
+        "yes",
+    ),
+    (
+        "ci",
+        "CI",
+        {"github": "GitHub Actions", "azure": "Azure Pipelines (Azure DevOps)", "none": "No CI yet"},
+        "github",
+    ),
+    (
+        "changelog",
+        "CHANGELOG.md, or git history as the change log",
+        {
+            "yes": "Keep CHANGELOG.md. Pro: curated release notes for users and customers who don't read commits, and CI makes every PR add its entry. "
+            "Con: a step on every PR, merge conflicts under Unreleased, and it repeats what the commits say",
+            "no": "Git history only. Pro: nothing to keep in step; a commit-msg hook and CI check every commit is a Conventional Commit, and release notes come from "
+            "`git log <last tag>..HEAD`. Con: no curated notes, so it suits internal tools more than products with outside users",
+        },
+        "yes",
+    ),
 ]
 # Third-party skills a project gets: the global copy (~/.claude/skills) if present, else a project copy.
-REQUIRED_SKILLS = {"security-audit": "cloudflare/security-audit-skill", "web-design-guidelines": "vercel-labs/agent-skills"}
+REQUIRED_SKILLS = {
+    "security-audit": "cloudflare/security-audit-skill",
+    "web-design-guidelines": "vercel-labs/agent-skills",
+}
 UI_SKILLS = {"web-design-guidelines"}  # only with a frontend
 
 
 def skills_for(ans: dict[str, str]) -> dict[str, str]:
     return {k: v for k, v in REQUIRED_SKILLS.items() if k not in UI_SKILLS or ans["frontend"] != "none"}
+
+
 SKILLS_CLI = "skills@1.7.6"
 UV_VERSION = "0.9.21"  # CI and the API image pin uv to it, so a cache CI restores is in the format the image's uv reads
-CI_FILES = {"github": ".github/workflows/ci.yml", "azure": "azure-pipelines.yml"}  # where the packs' ci-<provider>.yaml jobs go
+CI_FILES = {
+    "github": ".github/workflows/ci.yml",
+    "azure": "azure-pipelines.yml",
+}  # where the packs' ci-<provider>.yaml jobs go
 GIT_OPTIONS = {"commit": "git init, then a first commit after setup", "init": "git init only", "none": "No git"}
-LABELS = {"nextjs": "Next.js", "fastapi": "FastAPI", "adk": "Google ADK", "langgraph": "LangGraph", "impeccable": "Impeccable",
-          "aws": "AWS", "gcp": "Google Cloud", "azure": "Azure", "terraform": "Terraform", "github": "GitHub Actions"}
+LABELS = {
+    "nextjs": "Next.js",
+    "fastapi": "FastAPI",
+    "adk": "Google ADK",
+    "langgraph": "LangGraph",
+    "impeccable": "Impeccable",
+    "aws": "AWS",
+    "gcp": "Google Cloud",
+    "azure": "Azure",
+    "terraform": "Terraform",
+    "github": "GitHub Actions",
+}
 
 
 def slugify(text: str) -> str:
@@ -117,12 +204,20 @@ def flags_for(ans: dict[str, str]) -> set[str]:
 
 
 def tokens_for(ans: dict[str, str], extra_tasks: list[str]) -> dict[str, str]:
-    chosen = [f"{k}: {ans.get(k + '_other') or LABELS.get(ans[k], ans[k])}" for k, *_ in QUESTIONS if ans[k] not in ("none", "no")]
+    chosen = [
+        f"{k}: {ans.get(k + '_other') or LABELS.get(ans[k], ans[k])}"
+        for k, *_ in QUESTIONS
+        if ans[k] not in ("none", "no")
+    ]
     look = design.design_tokens(accent=ans["accent"], neutral=ans["neutral"], corners=ans["corners"], font=ans["font"])
     if ans["frontend"] != "none":
         theme = {"light": "light theme", "dark": "dark theme", "both": "light and dark themes"}[ans["theme"]]
-        chosen.append(f"look: {ans['accent']} accent, {ans['neutral']} neutrals, {ans['corners']} corners, {look['FONT_NAME']}, {theme}")
-        chosen.append(f"style: {ans['density']}, {ans['tone']}, {'a data app' if ans['shape'] == 'app' else 'a content site'}")
+        chosen.append(
+            f"look: {ans['accent']} accent, {ans['neutral']} neutrals, {ans['corners']} corners, {look['FONT_NAME']}, {theme}"
+        )
+        chosen.append(
+            f"style: {ans['density']}, {ans['tone']}, {'a data app' if ans['shape'] == 'app' else 'a content site'}"
+        )
     return look | {
         "PROJECT_NAME": ans["name"],
         "PROJECT_SLUG": slugify(ans["name"]),
@@ -146,7 +241,9 @@ def render(text: str, flags: set[str], tokens: dict[str, str], source: str) -> s
     def holds(cond: str) -> bool:
         return (cond[1:] not in flags) if cond.startswith("!") else (cond in flags)
 
-    text = re.sub(r"@@IF (!?[\w=.-]+)@@([^\n]*?)@@ENDIF_INLINE@@", lambda m: m.group(2) if holds(m.group(1)) else "", text)
+    text = re.sub(
+        r"@@IF (!?[\w=.-]+)@@([^\n]*?)@@ENDIF_INLINE@@", lambda m: m.group(2) if holds(m.group(1)) else "", text
+    )
     out, stack = [], []
     for line in text.splitlines(keepends=True):
         stripped = line.strip()
@@ -191,8 +288,12 @@ def merge(a: object, b: object) -> object:
 
 
 def apply_fragments(out: Path, packs: list[str], flags: set[str], tokens: dict[str, str], ci: str) -> None:
-    json_targets = {"vscode-settings.json": ".vscode/settings.json", "vscode-extensions.json": ".vscode/extensions.json",
-                    "vscode-launch.json": ".vscode/launch.json", "claude-settings.json": ".claude/settings.json"}
+    json_targets = {
+        "vscode-settings.json": ".vscode/settings.json",
+        "vscode-extensions.json": ".vscode/extensions.json",
+        "vscode-launch.json": ".vscode/launch.json",
+        "claude-settings.json": ".claude/settings.json",
+    }
     # Each pack writes its CI jobs once per provider (ci-github.yaml, ci-azure.yaml); only the chosen one is merged.
     blocks: dict[str, list[str]] = {"precommit.yaml": [], f"ci-{ci}.yaml": []}
     for pack in packs:
@@ -235,7 +336,8 @@ def other_adrs(ans: dict[str, str], out: Path) -> list[str]:
             f"formatter, linter, type checker, tests, facades, the 400-line cap, pre-commit hooks, a CI job, VS Code settings, and a Claude rule and guideline.\n"
             f"3. Add `make` targets (`make/{key}.mk`) to setup, lint, typecheck and test, plus a Dockerfile and a compose service if it runs as a service.\n"
             f"4. Consider contributing it back as `~/project-template/packs/{key}-{slugify(choice)}`.\n",
-            encoding="utf-8")
+            encoding="utf-8",
+        )
         tasks.append(f"- **Configure {choice} ({key}):** see `docs/adr/{path.name}`.")
         n += 1
     return tasks
@@ -259,8 +361,12 @@ def generate(ans: dict[str, str], *, run_git: bool = True) -> Path:
                 copy_tree(cond_dir, out, flags, tokens, written)
     apply_fragments(out, packs, flags, tokens, ans["ci"])
     rules.enforce(out, {key for key, _ in rules.chosen(ans)})
-    meta = {"template_version": TEMPLATE_VERSION, "generated": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
-            "answers": {**{k: v for k, v in ans.items() if k not in ("out", "rules")}, "rules": rules.chosen(ans)}, "packs": packs}
+    meta = {
+        "template_version": TEMPLATE_VERSION,
+        "generated": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
+        "answers": {**{k: v for k, v in ans.items() if k not in ("out", "rules")}, "rules": rules.chosen(ans)},
+        "packs": packs,
+    }
     (out / ".template.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     if run_git and ans["git"] in ("commit", "init") and shutil.which("git"):
         subprocess.run(["git", "init", "-q", "-b", "main", str(out)], check=True)  # noqa: S603, S607
@@ -291,8 +397,13 @@ def ensure_skills(out: Path, ans: dict[str, str]) -> dict[str, str]:
             where[name] = "global"
             continue
         cmd = ["npx", "--yes", SKILLS_CLI, "add", repo, "--skill", name, "--agent", "claude-code", "--yes", "--copy"]
-        if subprocess.run(cmd, cwd=out, capture_output=True, text=True, check=False).returncode or not (out / ".claude" / "skills" / name / "SKILL.md").exists():  # noqa: S603
-            sys.exit(f"Could not install the {name} skill into {out}. Run this there, then continue:\n  {' '.join(cmd)}")
+        if (
+            subprocess.run(cmd, cwd=out, capture_output=True, text=True, check=False).returncode
+            or not (out / ".claude" / "skills" / name / "SKILL.md").exists()
+        ):  # noqa: S603
+            sys.exit(
+                f"Could not install the {name} skill into {out}. Run this there, then continue:\n  {' '.join(cmd)}"
+            )
         where[name] = "project"
     lock = out / "skills-lock.json"
     if lock.exists():  # keep the end-of-file hook quiet
@@ -302,13 +413,23 @@ def ensure_skills(out: Path, ans: dict[str, str]) -> dict[str, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--selftest", action="store_true", help="render pack combinations into temp dirs and check them")
-    parser.add_argument("--questions", action="store_true", help="print every question, its options and default, and the working rules, as JSON (for a coding agent)")
+    parser.add_argument(
+        "--selftest", action="store_true", help="render pack combinations into temp dirs and check them"
+    )
+    parser.add_argument(
+        "--questions",
+        action="store_true",
+        help="print every question, its options and default, and the working rules, as JSON (for a coding agent)",
+    )
     parser.add_argument("--rules-off", help="working rules to switch off, comma-separated keys (see --questions)")
     parser.add_argument("--rule-text", action="append", metavar="KEY=TEXT", help="reword a working rule (repeatable)")
     parser.add_argument("--rule", action="append", metavar="TEXT", help="add a working rule of your own (repeatable)")
     parser.add_argument("--yes", action="store_true", help="accept defaults for anything not given as a flag")
-    parser.add_argument("--git", choices=list(GIT_OPTIONS), help="commit (default): git init and a first commit; init: git init only; none")
+    parser.add_argument(
+        "--git",
+        choices=list(GIT_OPTIONS),
+        help="commit (default): git init and a first commit; init: git init only; none",
+    )
     parser.add_argument("--no-git", action="store_true", help="the same as --git none")
     parser.add_argument("--accent", help="accent colour as #rrggbb (Next.js projects)")
     for key, _, options, _ in design.QUESTIONS:
@@ -333,7 +454,9 @@ def main() -> int:
     interactive = not args.yes and sys.stdin.isatty()
     missing = [n for n in skills_for(ans) if not (Path.home() / ".claude" / "skills" / n / "SKILL.md").exists()]
     if missing and not shutil.which("npx"):
-        sys.exit(f"Node.js (npx) is needed to add the {', '.join(missing)} skill(s) to the project. Install Node 26, or the skills globally.")
+        sys.exit(
+            f"Node.js (npx) is needed to add the {', '.join(missing)} skill(s) to the project. Install Node 26, or the skills globally."
+        )
     print(f"\nAbout to create {ans['out']}\n  {tokens_for(ans, [])['CHOICES']}")
     if interactive and input("Create it? [Y/n]: ").strip().lower() in ("n", "no"):
         return 1
@@ -343,15 +466,24 @@ def main() -> int:
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     meta["skills"] = skills
     meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-    print(f"\nCreated {out}\n  packs:  {', '.join(packs_for(ans)) or 'base only'}\n  skills: {', '.join(f'{k} ({v})' for k, v in skills.items())}")
-    setup = not args.no_setup and (not interactive or input("\nRun `make setup` now (dependencies, git hooks)? [Y/n]: ").strip().lower() not in ("n", "no"))
+    print(
+        f"\nCreated {out}\n  packs:  {', '.join(packs_for(ans)) or 'base only'}\n  skills: {', '.join(f'{k} ({v})' for k, v in skills.items())}"
+    )
+    setup = not args.no_setup and (
+        not interactive
+        or input("\nRun `make setup` now (dependencies, git hooks)? [Y/n]: ").strip().lower() not in ("n", "no")
+    )
     if setup and subprocess.run(["make", "setup"], cwd=out, check=False).returncode:  # noqa: S603, S607
         print(f"\n`make setup` failed (output above). Fix it, then run it again in {out}.")
         return 1
     if ans["git"] == "commit" and first_commit(out, tokens_for(ans, [])["CHOICES"]):
-        sha = subprocess.run(["git", "log", "-1", "--format=%h %s"], cwd=out, capture_output=True, text=True, check=False).stdout.strip()  # noqa: S603, S607
+        sha = subprocess.run(
+            ["git", "log", "-1", "--format=%h %s"], cwd=out, capture_output=True, text=True, check=False
+        ).stdout.strip()  # noqa: S603, S607
         print(f"\nFirst commit: {sha}")
-    print(f"\nNext:\n  cd {out}\n  {'' if setup else 'make setup && '}make check\n  claude    # CLAUDE.md, the subagents, the rules and the self-review are ready\n")
+    print(
+        f"\nNext:\n  cd {out}\n  {'' if setup else 'make setup && '}make check\n  claude    # CLAUDE.md, the subagents, the rules and the self-review are ready\n"
+    )
     return 0
 
 
