@@ -26,6 +26,7 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ### Security
 - **Node 26.15.1, for CVE-2026-143945** (critical: memory corruption in `JSON.parse()`, in Node 26.0.0 to 26.15.0). `.nvmrc` and the web dev image pin 26.15.1 and `engines` requires it; the frontend guideline says a Node security release moves all three the same day.
+- **`google-adk` 2.17.1** (from 2.16.0), for 2.17.0's security fixes: OAuth state is checked when an `LlmAgent` resumes, and A2A file URIs are denied by default. A fresh ADK render with Next.js passes `make setup`, `make check` (the eval's replay included) and `make audit`.
 
 ## [1.0.0-beta.2] - 2026-12-16
 

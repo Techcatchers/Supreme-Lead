@@ -38,7 +38,7 @@ evals/<agent>/   # the eval sets
 
 ## 5. Framework notes
 @@IF agents=adk@@
-### Google ADK (`google-adk==2.16.0`)
+### Google ADK (`google-adk==2.17.1`)
 - **Runtime:** `app/agents/runtime` runs a `Spec` (name, alias, instruction, output model, tools) with `run(spec, text)` and returns a `Result`: the output, or a finding after one retry or past `CALLS` model calls. The spec and the reading of a reply are `runtime/spec.py`, the same for LangGraph, so an agent is written once. An import contract keeps `google` (ADK and `google.genai`) out of everything else.
 - **Models:** the runtime gives ADK's `LiteLlm` the alias's model string, which ADK reads for each provider's quirks, and a client that sends each call through the model facade, so ADK's calls are logged and evals replay them. Gemini goes through LiteLLM too.
 - **Structured output:** the output model is ADK's `output_schema`, enforced by providers that support it, with tools still running first. A local `llama3.1` echoed a schema written into the instruction on most first tries; with `output_schema` it answered right every time.
