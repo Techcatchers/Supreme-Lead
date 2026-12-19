@@ -2,9 +2,9 @@
 
 ## Reporting a vulnerability
 
-Please report it privately, through GitHub: the repo's **Security** tab, then **Report a vulnerability**. Don't open a public issue or PR for it.
+Please report it privately, through GitHub: https://github.com/Techcatchers/Supreme-Lead/security/advisories/new (the repo's **Security** tab, then **Report a vulnerability**). Don't open a public issue or PR for it.
 
-Say what's affected, how to reproduce it, and what it lets someone do. You'll get an answer as soon as a maintainer can, and the fix is credited to you unless you'd rather it weren't.
+Say what's affected, how to reproduce it, and what it lets someone do. You'll get an answer as soon as a maintainer can. The vulnerability is disclosed once a fix is released, in a GitHub security advisory, on a date agreed with you, and the fix is credited to you unless you'd rather it weren't.
 
 ## What's in scope
 

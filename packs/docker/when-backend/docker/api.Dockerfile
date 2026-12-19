@@ -6,8 +6,9 @@
 # To revert: drop this stage, the bind mount and the `cp` below.
 FROM scratch AS uv-seed
 
-# uv pinned@@IF ci@@ to CI's version@@ENDIF_INLINE@@, so a seeded cache is in the format this uv reads.
-FROM ghcr.io/astral-sh/uv:@@UV_VERSION@@-python3.15-trixie-slim AS build
+# uv pinned@@IF ci@@ to CI's version@@ENDIF_INLINE@@, so a seeded cache is in the format this uv reads. Base images are pinned by
+# digest, as a tag can be re-pointed: the uv one moves with UV_VERSION, the runtime's with Dependabot or Renovate.
+FROM ghcr.io/astral-sh/uv:@@UV_VERSION@@-python3.15-trixie-slim@sha256:864fec3566dc96fed76c6cc5aeb3b7d4f508f857b9ab976f418afcc502baafcf AS build
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=0
 # What is still downloaded waits longer and retries more than uv's defaults (30 s, 3 tries).
@@ -23,8 +24,8 @@ COPY config ./config
 @@ENDIF@@
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 
-FROM python:3.15-slim-trixie AS runtime
-# The base image lags Debian's security fixes, so take them now (`make images` pulls the newest base).
+FROM python:3.15-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS runtime
+# The base image lags Debian's security fixes, so take them now; its digest moves with the weekly dependency PRs.
 # pip only installs, and uv did that in the build stage: it goes, and its vulnerabilities with it.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
     && python -m pip uninstall -y --root-user-action=ignore pip \
