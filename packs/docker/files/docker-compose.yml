@@ -26,9 +26,24 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql+psycopg://app:app@db:5432/app
+@@IF agents@@
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://phoenix:6006  # traces to Phoenix (app/facades/tracing.py)
+@@ENDIF@@
     ports: ["${API_PORT:-8000}:8000"]
     depends_on:
       db: { condition: service_healthy }
+@@IF agents@@
+      phoenix: { condition: service_started }
+  # Traces (OpenTelemetry) from the api and the evals, at http://localhost:6006. Arize Phoenix is
+  # source-available (Elastic License 2.0): free to run, not to offer as a service.
+  phoenix:
+    image: arizephoenix/phoenix:version-23.2.0-nonroot
+    environment:
+      PHOENIX_ENABLE_AUTH: "false"  # on by default since 23: the api and the evals send no token
+    ports: ["127.0.0.1:${PHOENIX_PORT:-6006}:6006"]  # so without auth it's this machine's alone
+    # Its home, which its user owns, so the new volume is the user's too: traces survive `make down`.
+    volumes: [phoenix-data:/home/nonroot]
+@@ENDIF@@
 @@ENDIF@@
 @@IF frontend@@
   web:  # next dev; the deployed site is the static export on the CDN
@@ -44,4 +59,7 @@ services:
 @@IF backend@@
 volumes:
   db-data:
+@@IF agents@@
+  phoenix-data:
+@@ENDIF@@
 @@ENDIF@@

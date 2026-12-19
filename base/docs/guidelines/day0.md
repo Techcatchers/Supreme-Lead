@@ -86,7 +86,7 @@ The template already set up the following. **No feature code until everything be
 - [ ] @@IF ci@@CI is green on the first PR, and @@ENDIF_INLINE@@`main` is protected.
 @@ENDIF@@
 @@IF docker@@
-- [ ] `make up` brings the stack up@@IF backend@@, and `/api/health` returns ok@@ENDIF_INLINE@@.
+- [ ] `make up` brings the stack up@@IF backend@@, and `/api/health` returns ok@@ENDIF_INLINE@@@@IF agents@@; with `OTEL_EXPORTER_OTLP_ENDPOINT` uncommented in `.env`, `make eval` shows its runs in Phoenix at http://localhost:6006@@ENDIF_INLINE@@.
 @@ENDIF@@
 @@IF agents@@
 - [ ] The example agent's eval writes its result (`evals/README.md`).

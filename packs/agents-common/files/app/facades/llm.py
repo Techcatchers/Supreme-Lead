@@ -7,6 +7,7 @@ LiteLLM's own names (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, ...), which LiteLLM 
 
 `check()` runs at startup, so an unset `MODEL_` variable or a missing provider key stops the app
 there, naming it. Every call is logged with its alias, model, tokens, cost and time; never its text.
+Each call is a span too (`app/facades/tracing.py`), with the same numbers.
 """
 
 import os
@@ -21,6 +22,7 @@ from dotenv import load_dotenv
 from litellm.router import Router
 from pydantic import BaseModel
 
+from app.facades import tracing
 from app.facades.logging import get_logger
 
 # LiteLLM's own types are partial, so it's reached through Any and every value is typed where it leaves.
@@ -110,22 +112,36 @@ def model(alias: str) -> str:
     return models[alias]
 
 
-async def acompletion(alias: str, **params: Any) -> Any:
+async def acompletion(alias: str, *, own_span: bool = True, **params: Any) -> Any:
     """One raw call by alias: LiteLLM's whole response, for a runtime adapter that reads tool calls.
-    Logged as every call is; `complete` is the doorway for everything else."""
+    Logged and traced as every call is; `complete` is the doorway for everything else.
+    `own_span=False`: the framework opened the call's span already (`tracing.model_call`)."""
     name = model(alias)
     started = time.monotonic()
-    response: Any = await cast("Any", _config()[0]).acompletion(model=alias, **params)
-    usage = getattr(response, "usage", None)
+    with tracing.model_call(alias, name, params.get("messages"), own=own_span) as span:
+        response: Any = await cast("Any", _config()[0]).acompletion(
+            model=alias, **params
+        )
+        usage = getattr(response, "usage", None)
+        tokens_in = cast("int", getattr(usage, "prompt_tokens", 0) or 0)
+        tokens_out = cast("int", getattr(usage, "completion_tokens", 0) or 0)
+        cost = cast(
+            "dict[str, Any]", getattr(response, "_hidden_params", None) or {}
+        ).get("response_cost")
+        span.usage(
+            model=getattr(response, "model", None),
+            tokens_in=tokens_in,
+            tokens_out=tokens_out,
+            cost_usd=cost,
+        )
+        span.output(response.choices[0].message.model_dump(exclude_none=True))
     _log.info(
         "llm.call",
         alias=alias,
         model=name,
-        tokens_in=getattr(usage, "prompt_tokens", 0),
-        tokens_out=getattr(usage, "completion_tokens", 0),
-        cost_usd=cast(
-            "dict[str, Any]", getattr(response, "_hidden_params", None) or {}
-        ).get("response_cost"),
+        tokens_in=tokens_in,
+        tokens_out=tokens_out,
+        cost_usd=cost,
         ms=round((time.monotonic() - started) * 1000),
     )
     return response
