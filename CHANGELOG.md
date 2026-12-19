@@ -58,6 +58,11 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - **This repo:** each render runs only for the generator, `base/` and the packs it renders (a Docker, IaC or Azure pack change runs the selftest alone). Ruff runs for Python, the workflow lint for `.github/`, and the dependency review for manifests and actions.
   - **Selftest:** it checks 37 project paths and 26 repo paths, and each render's pattern against `init_project.py`'s packs for its flags.
 - **The README's Day-0 numbers, rerun** after Python 3.15, uv 0.14.0, tracing and the CI areas, with `bench/day0.py`'s method: 12 runs, all green. Day 0 now has 27 Python tests at 96% coverage (the tracing facade's OTLP path runs only with an endpoint) and 6 import contracts. Each Claude session loads about 1,710 to 2,210 tokens, up from 1,590 to 2,050 with the guard rule and the subagent guidance. Warm, the quick start reaches green in 33 s, the full stack in 63 s and the LangGraph API in 29 s.
+- **Base images pinned by digest** (OpenSSF Scorecard's Pinned-Dependencies): the API image's uv and Python stages, and the web dev image's Node.
+  - **How they move:** Dependabot or Renovate moves the Python and Node digests in the weekly PRs. The uv digest moves with `UV_VERSION`, beside it in `init_project.py` as `UV_IMAGE_DIGEST`.
+  - **Selftest:** it fails a `FROM` with no digest, and a uv image that isn't `UV_IMAGE_DIGEST`. ADR 0003 records that `--pull` no longer brings in a newer base.
+  - **Tested:** a full-stack render passes `make images`, `make scan` and the web image build.
+- **`SECURITY.md` links to the private report form,** and says a vulnerability is disclosed in a GitHub security advisory once a fix is released, on a date agreed with the reporter (Scorecard's Security-Policy).
 - **The import contracts use import-linter's `ignored_imports`,** since `ignore_imports` is deprecated.
 
 ### Fixed

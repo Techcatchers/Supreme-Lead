@@ -414,6 +414,18 @@ def _jobs(pipeline: str, ci: str) -> list[tuple[str, str]]:
     return list(zip(parts[1::2], parts[2::2], strict=True))
 
 
+def check_pins() -> list[str]:
+    """Every base image is pinned by digest (Scorecard's Pinned-Dependencies), and the uv image by UV_IMAGE_DIGEST."""
+    problems = []
+    for dockerfile in sorted((ip.HERE / "packs").rglob("*Dockerfile")):
+        for line in dockerfile.read_text(encoding="utf-8").splitlines():
+            if line.startswith("FROM ") and not line.startswith("FROM scratch") and "@sha256:" not in line:
+                problems.append(f"{dockerfile.relative_to(ip.HERE)}: {line} has no digest")
+            if line.startswith("FROM ghcr.io/astral-sh/uv:") and ip.UV_IMAGE_DIGEST not in line:
+                problems.append(f"{dockerfile.relative_to(ip.HERE)}: the uv image isn't UV_IMAGE_DIGEST")
+    return problems
+
+
 def check_ci(out: Path, packs: list[str]) -> list[str]:
     """Only the chosen provider's files exist, and each pack's jobs were merged into its pipeline."""
     ci = json.loads((out / ".template.json").read_text())["answers"]["ci"]
@@ -572,6 +584,11 @@ def run() -> int:
     counts = ", ".join(f"{len(v)} {k or 'let through'}" for k, v in GUARD_CASES.items())
     print(
         f"[{'ok' if not guard else 'FAIL'}] destructive-command guard: {counts}{''.join(chr(10) + '      - ' + g for g in guard)}"
+    )
+    pins = check_pins()
+    failures += bool(pins)
+    print(
+        f"[{'ok' if not pins else 'FAIL'}] base images pinned by digest{''.join(chr(10) + '      - ' + p for p in pins)}"
     )
     repo = (
         check_areas(
