@@ -2,7 +2,7 @@
 name = "@@PROJECT_SLUG@@"
 version = "0.1.0.dev1"  # the product version, in its Python spelling (docs/guidelines/versioning.md)
 description = "@@PROJECT_DESCRIPTION@@"
-requires-python = ">=3.14,<3.15"
+requires-python = ">=3.15,<3.16"
 dependencies = [
   "fastapi>=0.162",
   "uvicorn[standard]",
@@ -11,14 +11,14 @@ dependencies = [
   "structlog",
 @@IF agents@@
   "python-dotenv",  # the model facade reads .env for MODEL_ and provider keys
-  "litellm==1.109.5",  # 1.108.2 locked filelock 3, with 40 known vulnerabilities; 1.109.5 is the first to allow filelock 4
+  "litellm==1.114.2",  # 1.109.5 or later: 1.108.2 locked filelock 3, with 40 known vulnerabilities
   "pyyaml",
 @@ENDIF@@
 @@IF agents=adk@@
-  "google-adk==2.16.0",
+  "google-adk==2.17.1",
 @@ENDIF@@
 @@IF agents=langgraph@@
-  "langgraph==1.2.20",
+  "langgraph==1.3.5",
 @@ENDIF@@
 ]
 
@@ -26,9 +26,9 @@ dependencies = [
 package = false
 
 [dependency-groups]
-# Gate tools pinned exactly (verified 7 Nov 2026); everything else is locked by uv.lock.
+# Gate tools pinned exactly (verified 19 Dec 2026); everything else is locked by uv.lock.
 dev = [
-  "ruff==0.17.4",
+  "ruff==0.17.8",
   "pyright==1.1.414",
   "pre-commit>=4.7",
   "import-linter",
@@ -45,7 +45,7 @@ dev = [
 entrypoint = "app.api.main:app"
 
 [tool.ruff]
-target-version = "py314"
+target-version = "py315"
 line-length = 88
 # .claude/skills: third-party skills, vendored as published when there is no global copy (as in pre-commit)
 extend-exclude = ["web", "**/node_modules", "infra", ".claude/skills"]
@@ -80,7 +80,7 @@ quote-style = "double"
 docstring-code-format = true
 
 [tool.pyright]
-pythonVersion = "3.14"
+pythonVersion = "3.15"
 include = ["app", "tests", "scripts"@@IF agents@@, "evals"@@ENDIF_INLINE@@]
 exclude = ["**/node_modules", "**/__pycache__", "**/.venv", "web", "infra"]
 typeCheckingMode = "standard"
@@ -105,19 +105,14 @@ markers = [
 filterwarnings = [
   "error",
 @@IF agents@@
-  # litellm 1.109.5's typed thinking blocks mark TypedDict items ReadOnly, which Pydantic warns it
-  # can't enforce: LiteLLM's own type hints, no behaviour of ours.
+  # litellm's typed thinking blocks (1.109.5 to 1.114.2 at least) mark TypedDict items ReadOnly,
+  # which Pydantic warns it can't enforce: LiteLLM's own type hints, no behaviour of ours.
   "ignore:Items? '.*' on TypedDict class '.*' (is|are) using the `ReadOnly` qualifier:UserWarning",
 @@ENDIF@@
 @@IF agents=adk@@
   # ADK warns once that its experimental GroundingPlugin is on: the runtime's fact-check uses it
   # on purpose (app/agents/runtime).
   "ignore:\\[EXPERIMENTAL\\] feature CHECK_GROUNDING is enabled:UserWarning",
-@@ENDIF@@
-@@IF agents=langgraph@@
-  # langsmith 0.16 (LangGraph's tracing client) calls asyncio.iscoroutinefunction, deprecated in
-  # Python 3.14; its pytest plugin loads it before any test, so without this no test runs.
-  "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:langsmith",
 @@ENDIF@@
 ]
 

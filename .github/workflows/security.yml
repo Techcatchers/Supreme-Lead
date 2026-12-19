@@ -2,6 +2,8 @@
 # - CodeQL on the Python (the generator and every pack's code) and on the workflows;
 # - dependency review: a PR that adds a dependency with a known vulnerability fails;
 # - gitleaks on every commit, so no secret reaches main's history.
+# A change to the docs alone skips the dependency review (.github/actions/changes). CodeQL and gitleaks still
+# run: the ruleset's code scanning rule needs a CodeQL result on every PR, and a doc can leak a secret.
 name: security
 on:
   pull_request:
@@ -16,6 +18,17 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - id: changes
+        uses: ./.github/actions/changes # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
   codeql:
     name: codeql (${{ matrix.language }})
     runs-on: ubuntu-latest
@@ -40,7 +53,8 @@ jobs:
           category: /language:${{ matrix.language }}
 
   dependency-review:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

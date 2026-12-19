@@ -2,7 +2,7 @@
     displayName: terraform (fmt and validate)
     dependsOn: changes
     condition: and(succeeded(), eq(dependencies.changes.outputs['detect.code'], 'true'))
-    variables: { TERRAFORM_VERSION: 1.14.4 }
+    variables: { TERRAFORM_VERSION: 1.17.3 }
     steps:
       - bash: |
           curl -fsSLo /tmp/tf.zip "https://releases.hashicorp.com/terraform/$(TERRAFORM_VERSION)/terraform_$(TERRAFORM_VERSION)_linux_amd64.zip"

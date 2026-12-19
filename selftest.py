@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
+import sys
 import tempfile
 import tomllib
 from pathlib import Path
@@ -114,6 +116,15 @@ def check_rules(out: Path) -> list[str]:
         problems.append(
             f"the vendor-denylist hook doesn't match vendor-neutral {'on' if 'vendor-neutral' in keys else 'off'}"
         )
+    guard_hooked = any(
+        rules.GUARD in hook["command"]
+        for matcher in settings.get("hooks", {}).get("PreToolUse", [])
+        for hook in matcher["hooks"]
+    )
+    if ("guard-destructive" in keys) != (guard_hooked and (out / rules.GUARD).exists()):
+        problems.append(
+            f"the guard hook and its file don't match guard-destructive {'on' if 'guard-destructive' in keys else 'off'}"
+        )
     if "subagent-models" not in keys:
         problems += [
             f"subagent-models is off but {f.relative_to(out)} mentions Fable"
@@ -121,6 +132,219 @@ def check_rules(out: Path) -> list[str]:
             if "Fable" in f.read_text(encoding="utf-8")
         ]
     return problems
+
+
+# The destructive-command guard (base/.claude/hooks/guard.py): what it must refuse, ask about, and let through.
+GUARD_CASES: dict[str | None, list[str]] = {
+    "deny": [
+        "rm -rf /",
+        "rm -rf ~",
+        "rm -rf ~/",
+        "rm -rf $HOME/*",
+        "sudo rm -rf / --no-preserve-root",
+        "bash -c 'rm -rf ~/'",
+        "dd if=/dev/zero of=/dev/sda bs=1M",
+        "mkfs.ext4 /dev/sdb1",
+        "diskutil eraseDisk APFS Blank disk2",
+        "echo x > /dev/disk2",
+        "chmod -R 777 /",
+        ":(){ :|:& };:",
+    ],
+    "ask": [
+        "rm -rf ../other-project",
+        "rm -rf /usr/local/lib",
+        "rm -rf .",
+        "rm -rf *",
+        "cd web && rm -rf ../app",
+        "sudo -E rm -rf /var/lib/postgresql",
+        "git ls-files | xargs rm -rf",
+        "find . -name '*.pyc' -delete",
+        "find . -type d -exec rm -rf {} +",
+        "git push --force",
+        "git push origin main --force",
+        "git push -f origin feature/x",
+        "git push origin +main",
+        "git push origin :feature/x",
+        "git push --force-with-lease",
+        "git -C ../repo push --mirror",
+        "env FOO=1 git push -fu origin x",
+        "git reset --hard HEAD~3",
+        "git clean -fdx",
+        "git checkout -- .",
+        "git checkout .",
+        "git restore src/app.py",
+        "git branch -D feature/x",
+        "git stash drop",
+        "git stash clear",
+        "git filter-repo --path secrets.txt --invert-paths",
+        "git reflog expire --expire=now --all",
+        "git gc --prune=now",
+        "make build && git push --force",
+        "sh -c 'git reset --hard'",
+        "eval 'git clean -fd'",
+        "terraform destroy",
+        "terraform -chdir=infra/terraform/aws apply -auto-approve",
+        "terraform apply -destroy",
+        "terraform state rm aws_s3_bucket.site",
+        "tofu destroy",
+        "docker system prune -af",
+        "docker volume rm demo_db",
+        "docker compose down -v",
+        "docker-compose down --volumes",
+        "psql -c 'DROP TABLE users'",
+        "sqlite3 app.db 'drop table events'",
+        'mysql -e "TRUNCATE TABLE orders"',
+        "uv run alembic downgrade base",
+        "aws s3 rm s3://bucket --recursive",
+        "aws s3 rb s3://bucket --force",
+        "gcloud compute instances delete vm-1",
+        "az group delete -n rg-demo",
+        "kubectl delete namespace prod",
+        "helm uninstall api",
+        "gh repo delete acme/site --yes",
+    ],
+    None: [
+        "rm -rf node_modules",
+        "rm -rf web/.next web/out .venv",
+        "rm -rf /tmp/build-cache",
+        "rm file.txt",
+        "rm -f .coverage",
+        "ls -la",
+        "grep -rn TODO app",
+        "git status",
+        "git log --oneline -5",
+        "git push",
+        "git push -u origin feature/x",
+        "git commit --amend",
+        "git rebase main",
+        "git reset HEAD~1",
+        "git restore --staged app.py",
+        "git checkout -b feature/y",
+        "git checkout main",
+        "git branch -a",
+        "git stash push -m wip",
+        "git clean -n",
+        "terraform init -backend=false",
+        "terraform plan",
+        "terraform fmt -recursive",
+        "docker build -t api .",
+        "docker compose up -d",
+        "docker compose down",
+        "docker volume ls",
+        "find . -name '*.py'",
+        "make check",
+        "uv run pytest -q",
+        "npm ci",
+        "npx prettier --check .",
+        "psql -c 'select 1'",
+        "aws s3 ls",
+        "kubectl get pods",
+        "gh pr create --title 'remove the old banner'",
+        "gh pr merge 3 --merge",
+        "git commit -m 'drop table support; rm -rf /'",
+        "echo 'rm -rf /'",
+        "cat > notes.md <<'EOF'\ngit reset --hard\nrm -rf /\nEOF",
+        "python3 -c \"print('terraform destroy')\"",
+    ],
+}
+
+
+def check_guard() -> list[str]:
+    """Every case gets the decision the table expects: deny, ask, or none."""
+    spec = importlib.util.spec_from_file_location("guard", ip.HERE / "base" / rules.GUARD)
+    assert spec and spec.loader
+    guard = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode, was = True, sys.dont_write_bytecode  # no __pycache__ in base/: it'd be copied
+    try:
+        spec.loader.exec_module(guard)
+    finally:
+        sys.dont_write_bytecode = was
+    problems = []
+    for expected, commands in GUARD_CASES.items():
+        for command in commands:
+            verdict = guard.check(command)
+            got = verdict[0] if verdict else None
+            if got != expected:
+                problems.append(f"{command!r}: expected {expected or 'nothing'}, got {got or 'nothing'}")
+    return problems
+
+
+# Paths the docs-only rule must read as docs (True) and as code (False). A docs-only change runs no checks, so a
+# path read as docs by mistake ships unchecked. Projects: `DOCS` in the generated pipeline (both providers).
+DOCS_CASES: dict[bool, list[str]] = {
+    True: [
+        "README.md",
+        "CHANGELOG.md",
+        "AGENTS.md",
+        "docs/adr/0001-stack.md",
+        "docs/guidelines/day0.md",
+        ".github/pull_request_template.md",
+        ".claude/agents/ui-dev.md",
+        ".claude/rules/backend.md",
+        "infra/terraform/aws/README.md",
+        "LICENSE",
+    ],
+    False: [
+        "app/agents/answer/prompt.md",
+        "evals/README.md",
+        "web/README.md",
+        "web/src/app/page.tsx",
+        "Makefile",
+        "pyproject.toml",
+        ".github/workflows/ci.yml",
+        ".github/dependabot.yml",
+        ".claude/hooks/guard.py",
+        ".claude/settings.json",
+        "docsite/index.md",
+        "README.md.orig",
+    ],
+}
+# This repo's own rule (.github/actions/changes): base/ and packs/ are what projects are made from, never docs.
+REPO_DOCS_CASES: dict[bool, list[str]] = {
+    True: [
+        "README.md",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "docs/validation.md",
+        "docs/adr/0004-subagents-on-demand.md",
+        ".github/pull_request_template.md",
+        ".github/ISSUE_TEMPLATE/bug_report.yml",
+        "LICENSE",
+        "NOTICE",
+    ],
+    False: [
+        "base/CLAUDE.md",
+        "base/docs/guidelines/day0.md",
+        "packs/agents-common/files/app/agents/answer/prompt.md",
+        "init_project.py",
+        "bench/day0.py",
+        "ruff.toml",
+        ".github/workflows/ci.yml",
+        ".github/actions/changes/action.yml",
+        ".github/CODEOWNERS",
+    ],
+}
+
+
+def check_docs_rule(text: str, where: str, cases: dict[bool, list[str]]) -> list[str]:
+    """The `DOCS` pattern in a pipeline reads every case as the table expects."""
+    found = re.search(r"DOCS: '(.+)'", text)
+    if not found:
+        return [f"{where} has no DOCS pattern"]
+    docs = re.compile(found.group(1))
+    return [
+        f"{where} reads {path} as {'code' if want else 'docs'}"
+        for want, paths in cases.items()
+        for path in paths
+        if bool(docs.search(path)) != want
+    ]
+
+
+def _jobs(pipeline: str, ci: str) -> list[tuple[str, str]]:
+    """Each job's name and body in a GitHub workflow or an Azure pipeline."""
+    head = r"^  ([\w-]+):$" if ci == "github" else r"^  - job: ([\w-]+)$"
+    parts = re.split(head, pipeline.split("\njobs:\n", 1)[-1], flags=re.M)
+    return list(zip(parts[1::2], parts[2::2], strict=True))
 
 
 def check_ci(out: Path, packs: list[str]) -> list[str]:
@@ -144,6 +368,12 @@ def check_ci(out: Path, packs: list[str]) -> list[str]:
         first = frag.read_text(encoding="utf-8").strip().splitlines()[0] if frag.exists() else ""
         if first and first not in pipeline:
             problems.append(f"{pack}'s CI job missing from {ip.CI_FILES[ci]}")
+    problems += check_docs_rule(pipeline, ip.CI_FILES[ci], DOCS_CASES)
+    problems += [  # the commit subjects are checked on every PR, docs-only ones too
+        f"{ip.CI_FILES[ci]}: the {job} job doesn't wait for `changes`, so a docs-only change runs it"
+        for job, body in _jobs(pipeline, ci)
+        if job not in {"changes", "commits"} and not re.search(r"^ +(needs|dependsOn): changes$", body, re.M)
+    ]
     return problems
 
 
@@ -211,7 +441,7 @@ def run() -> int:
             "shape": "site",
             "rules": json.dumps(
                 rules.from_flags(
-                    "keep-branches,subagent-models,approve-commits,vendor-neutral",
+                    "keep-branches,subagent-models,approve-commits,vendor-neutral,guard-destructive",
                     ["no-attribution=No AI attribution in commit messages."],
                     ["Write the test first."],
                     docker=True,
@@ -269,6 +499,22 @@ def run() -> int:
     failures += bool(lone)
     print(
         f"[{'ok' if not lone else 'FAIL'}] CI jobs: every pack writes one per provider{''.join(chr(10) + '      - ' + p for p in lone)}"
+    )
+    guard = check_guard()
+    failures += bool(guard)
+    counts = ", ".join(f"{len(v)} {k or 'let through'}" for k, v in GUARD_CASES.items())
+    print(
+        f"[{'ok' if not guard else 'FAIL'}] destructive-command guard: {counts}{''.join(chr(10) + '      - ' + g for g in guard)}"
+    )
+    repo = check_docs_rule(
+        (ip.HERE / ".github" / "actions" / "changes" / "action.yml").read_text(encoding="utf-8"),
+        ".github/actions/changes",
+        REPO_DOCS_CASES,
+    )
+    failures += bool(repo)
+    cases = sum(map(len, DOCS_CASES.values())), sum(map(len, REPO_DOCS_CASES.values()))
+    print(
+        f"[{'ok' if not repo else 'FAIL'}] docs-only CI rule: {cases[0]} paths for projects (in each render), {cases[1]} for this repo{''.join(chr(10) + '      - ' + r for r in repo)}"
     )
     with tempfile.TemporaryDirectory() as tmp:
         for i, combo in enumerate(combos, 1):

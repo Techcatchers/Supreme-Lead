@@ -38,6 +38,12 @@ RULES: list[tuple[str, str]] = [
         "tests, prompts or docs; use `example.com` hosts and made-up names. Your own product's branding is exempt. Names to catch go "
         "one per line in the untracked `.git/info/vendor-denylist`, which a pre-commit hook checks staged files against.",
     ),
+    (
+        "guard-destructive",
+        "**Destructive commands ask first:** a hook asks the user before force pushes, hard resets, recursive deletes "
+        "outside the project, `terraform destroy`, dropping a table or a volume, and deleting cloud resources, and "
+        "refuses to delete `/` or `~`. Don't work around it.",
+    ),
 ]
 TIDY_DOCKER = " and this project's stale containers, images and build cache (named volumes stay)"
 
@@ -67,7 +73,9 @@ ENFORCED = {
     "tagged-stash": "Claude Code is denied a bare git stash",
     "subagent-models": "make setup sets the design skill's subagents to opus",
     "vendor-neutral": "a pre-commit hook checks staged files against .git/info/vendor-denylist",
+    "guard-destructive": "a Claude Code hook (.claude/hooks/guard.py) asks before destructive commands",
 }
+GUARD = ".claude/hooks/guard.py"
 
 
 def defaults(docker: bool) -> list[tuple[str, str]]:
@@ -133,10 +141,21 @@ def markdown(rules: list[tuple[str, str]]) -> str:
 
 
 def enforce(out: Path, keys: set[str]) -> None:
-    """Drop the permissions of the rules switched off."""
+    """Drop the permissions and the hook of the rules switched off."""
     path = out / ".claude" / "settings.json"
     settings = json.loads(path.read_text(encoding="utf-8"))
     for key, (kind, patterns) in PERMISSIONS.items():
         if key not in keys:
             settings["permissions"][kind] = [p for p in settings["permissions"][kind] if p not in patterns]
+    if "guard-destructive" not in keys:
+        hooks = settings.get("hooks", {})
+        kept = [m for m in hooks.get("PreToolUse", []) if not any(GUARD in h["command"] for h in m["hooks"])]
+        if kept:
+            hooks["PreToolUse"] = kept
+        else:
+            hooks.pop("PreToolUse", None)
+        (out / GUARD).unlink(missing_ok=True)
+        hooks_dir = out / ".claude" / "hooks"
+        if hooks_dir.is_dir() and not any(hooks_dir.iterdir()):
+            hooks_dir.rmdir()
     path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
