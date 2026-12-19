@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Senior code reviewer. Use proactively before handing any change to the user, after self-review. Reviews the diff against AGENTS.md, docs/guidelines and docs/SELF_REVIEW.md; reports ranked findings with file:line and concrete fixes. Read-only.
+description: Senior code reviewer. Use proactively before handing any change to the user (docs-only changes aside), after self-review. Reviews the diff against AGENTS.md, docs/guidelines and docs/SELF_REVIEW.md; reports ranked findings with file:line and concrete fixes. Read-only.
 tools: Read, Grep, Glob, Bash, Skill, WebFetch
 disallowedTools: Edit, Write
 model: opus
