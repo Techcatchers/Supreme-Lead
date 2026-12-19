@@ -16,8 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.9.21", enable-cache: false }  # init_project.py's UV_VERSION
       - run: uv run --no-project --python 3.14 python init_project.py --selftest
 
@@ -36,8 +37,9 @@ jobs:
             flags: --agents langgraph --frontend none --changelog no
             node: false
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.9.21"  # init_project.py's UV_VERSION
           cache-dependency-glob: packs/**/pyproject.toml
@@ -46,7 +48,7 @@ jobs:
           uv run --no-project --python 3.14 python init_project.py --name Demo --yes --out demo
           --no-setup --git init --backend fastapi --docker no --ci github --cloud none --iac none
           ${{ matrix.flags }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: matrix.node
         with: { node-version-file: demo/.nvmrc }
       - name: make setup
