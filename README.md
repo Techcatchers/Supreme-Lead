@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml/badge.svg)](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.0--beta.2-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0-brightgreen)](CHANGELOG.md)
 ![Python 3.15](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)
 ![Node 26](https://img.shields.io/badge/node-26-5FA04E?logo=nodedotjs&logoColor=white)
 ![Agents: ADK or LangGraph](https://img.shields.io/badge/agents-ADK%20%7C%20LangGraph-7c3aed)

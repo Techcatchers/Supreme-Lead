@@ -14,7 +14,7 @@ license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Rishabh Agrawal" }]
 keywords = ["project-template", "scaffold", "ai-agents", "google-adk", "langgraph", "fastapi", "nextjs", "claude-code"]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",

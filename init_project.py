@@ -20,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-TEMPLATE_VERSION = "1.0.0-beta.2"
+TEMPLATE_VERSION = "1.0.0"
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # design.py and selftest.py sit next to this script (python3 -I drops it)
 import design  # noqa: E402

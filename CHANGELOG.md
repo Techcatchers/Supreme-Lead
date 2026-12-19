@@ -4,6 +4,15 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-19
+
+The first stable release, and the first public one: a Day-0 project that is green from its first commit, kept up to date afterwards.
+- **Install:** in one line, with no clone, through `uvx` or the Claude Code plugin.
+- **Agents:** they trace to Phoenix or any OpenTelemetry backend, and each model alias can have an opt-in fallback.
+- **Projects keep up:** `--update` brings an existing project up to today's template, as a branch to review.
+- **CI** runs only what a change touches.
+- **Dependencies:** every pinned dependency is at its latest release, with base images pinned by digest.
+
 ### Added
 - **A `commit-msg` hook** when the git history is the change log (`--changelog no`): a subject that isn't a Conventional Commit fails as you commit, not first in CI.
 - **A backend rule for uploads:** the client uploads straight to object storage on a presigned URL. When the server must parse a file before saving it, the copy it writes to disk is deleted in `finally` (or lives in a `TemporaryDirectory`), with a test after a good and a bad request. A production API leaked one temp file per parsed upload until its disk filled.
