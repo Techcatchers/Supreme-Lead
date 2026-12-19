@@ -4,7 +4,7 @@ Thanks for helping. The template's promise is that what it generates is green on
 
 ## How the repo is laid out
 
-`base/` goes into every project; `packs/<pack>/` holds `files/`, `fragments/` and `when-<flag>/` for files only some projects get. `init_project.py` renders them, `ask.py` asks the questions, `rules.py` holds the working rules, `design.py` the design tokens and `selftest.py` the checks. The README's [How it's built](README.md#how-its-built) has the markup and the packs, and [`AGENTS.md`](AGENTS.md) the same for a coding agent. Root files, `docs/` included, never go into a project.
+`base/` goes into every project; `packs/<pack>/` holds `files/`, `fragments/` and `when-<flag>/` for files only some projects get. `init_project.py` renders them, `ask.py` asks the questions, `rules.py` holds the working rules, `design.py` the design tokens and `selftest.py` the checks. The README's [Reference](README.md#reference) ("How it's built") has the markup and the packs, and [`AGENTS.md`](AGENTS.md) the same for a coding agent. Root files, `docs/` included, never go into a project.
 
 ## Every change
 

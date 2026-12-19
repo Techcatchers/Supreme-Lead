@@ -1,22 +1,59 @@
-# Project template
+<div align="center">
 
-This starts a new project with a full Day-0 standard. Before any feature code is written, it has:
-- guidelines;
-- linters, formatters and type checkers;
-- tests and coverage gates;
-- a dependency audit of the locked production packages (`make audit`) and, with Docker, a vulnerability scan of the API image (`make scan`), in CI too, with one list of accepted exceptions (`security/audit-accepted.txt`);
-- weekly dependency-update PRs (Dependabot on GitHub, a Renovate config on Azure);
-- git hooks;
-- VS Code settings that match the CLI;
-- CI on GitHub Actions or Azure Pipelines (or none yet);
-- SemVer, with a CHANGELOG or the git history as the change log (asked at setup);
-- Docker and Terraform;
-- **with AI agents (ADK or LangGraph):** a model facade over LiteLLM (`app/facades/llm.py`). Code asks for an alias, and each alias's model is one line in `.env`, `MODEL_WORKHORSE=anthropic/claude-opus-5-5`, for any provider LiteLLM supports, local Ollama included. An unset model or a missing key stops the app at startup, naming it, and every call is logged with its tokens, cost and latency, never its text. `app/agents/runtime` runs an agent spec on those models, with ADK or LangGraph behind the same `run(spec, text)`, and returns its typed output or a finding;
-- **`web/ui/`, the one home for shared components:** HeroUI v3 with a house style on top (`docs/guidelines/frontend.md` §3), in the theme you choose;
-- **the UI style decided at the start:** theme, density, tone and app shape, written into `DESIGN.md` with the UI rules that prevent the common mistakes;
-- **a Claude Code setup:** `CLAUDE.md`, `AGENTS.md`, subagents, path rules, `DESIGN.md` (with a frontend) and the self-review.
+# Supreme Lead
 
-## Quick start: an agent project in five minutes, with no API key
+### The tech lead your coding agent never had.
+
+**One command, and Claude Code (or any coding agent) starts on a full-stack AI-agent project that is already green:<br>linters, type checks, tests, evals, CI, security audits, Docker and Terraform, before a line of feature code.**
+
+[![CI](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml/badge.svg)](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
+[![Version](https://img.shields.io/badge/version-1.0.0--beta.2-orange)](CHANGELOG.md)
+![Python 3.14](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
+![Node 26](https://img.shields.io/badge/node-26-5FA04E?logo=nodedotjs&logoColor=white)
+![Agents: ADK or LangGraph](https://img.shields.io/badge/agents-ADK%20%7C%20LangGraph-7c3aed)
+![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
+
+[**Quick start**](#quick-start-an-agent-project-in-five-minutes-no-api-key) ·
+[**Benchmarks**](#benchmarks) ·
+[**vs Superpowers**](#supreme-lead-and-superpowers) ·
+[**What you get**](#what-you-get) ·
+[**Reference**](#reference)
+
+</div>
+
+> [!TIP]
+> **The fastest way in:** clone this repo, open Claude Code in it and say *"start a new project"*. Claude reads [`AGENTS.md`](AGENTS.md), asks you about your stack, shows you the working rules to keep or change, then builds the project and checks it's green.
+
+## Why
+
+A coding agent that starts from nothing writes a project that passes the checks it thought of. In our study, **every** from-scratch session left out import boundaries, a file-length cap, a guard against committing to `main`, a log of what each model call costs, a provider-key check at startup, evals, subagents and a changelog. Each gap is found later, usually by a person: a vulnerable package nobody audited, a model bill nobody can trace to a call, a commit straight to `main`.
+
+Supreme Lead is the lead engineer who set the standards before the team arrived. It writes them as files, enforces them as gates, and hands your agent a project where the right way is the easy way.
+
+|  ⏱️ **2.6×** |  🪙 **6×** |  🔁 **0** |  ✅ **36.5 / 37** |
+|:---:|:---:|:---:|:---:|
+| faster to green checks, on average | fewer output tokens, on average | fix rounds, against 2 to 4 from scratch | production checklist items, against 25 to 27 from scratch |
+
+<sub>From six Claude Code sessions on Sonnet, 7 Dec 2026: [the study](#1-coding-agent-sessions-supreme-lead-vs-from-scratch), its method and its caveats.</sub>
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["You: 'start a new project'"] --> B["Your agent reads AGENTS.md<br/>and init_project.py --questions"]
+    B --> C["It asks about your stack<br/>and shows the 9 working rules"]
+    C --> D["init_project.py renders base/<br/>plus the packs you chose"]
+    D --> E["make setup<br/>dependencies, skills, git hooks"]
+    E --> F["The first commit,<br/>through every hook"]
+    F --> G["make check ✅<br/>make audit ✅"]
+    G --> H["Your agent builds features<br/>inside the guardrails"]
+```
+
+Your agent runs a script and checks the result. It doesn't write, debug and remember every file, hook and CI job itself, so the setup costs a few turns and about two thousand output tokens, and it doesn't depend on what the model remembers that day.
+
+## Quick start: an agent project in five minutes, no API key
 
 **You need:**
 - Python 3.14 with [uv](https://docs.astral.sh/uv/);
@@ -24,10 +61,9 @@ This starts a new project with a full Day-0 standard. Before any feature code is
 - git, with `user.name` and `user.email` set;
 - [Ollama](https://ollama.com), with the model pulled: `ollama pull llama3.1` (a 4.9 GB download, not counted in the five minutes).
 
-Clone this repo to `~/project-template`, then:
-
 ```sh
-python3 ~/project-template/init_project.py --name demo --yes --out ~/demo \
+git clone https://github.com/Techcatchers/supreme-lead ~/supreme-lead
+python3 ~/supreme-lead/init_project.py --name demo --yes --out ~/demo \
   --frontend none --docker no --ci none --cloud none --iac none
 cd ~/demo
 make check   # lint, types, 20 tests, and the example agent's eval replayed from its recordings: no key
@@ -47,25 +83,78 @@ It logs two model calls, the answer and its fact-check, then prints the answer, 
 Result(output=Answer(answer='The ferry leaves Pier 3 at 07:40 on weekdays.', found=True), finding=None, grounding=1.0)
 ```
 
-`make eval LIVE=1` runs the agent's whole eval live on your model, two injected sources included, and records the replies it got. Then open Claude Code in `~/demo`: `claude`. For the full stack (Next.js, Docker, CI, Terraform) and every question, see [Start a new project](#start-a-new-project).
+`make eval LIVE=1` runs the agent's whole eval live on your model, two injected sources included, and records the replies it got. Then open Claude Code in `~/demo`: `claude`.
 
-## What the template saves
+<details>
+<summary><b>Other starting points: the full stack, a LangGraph API, a Next.js site</b></summary>
 
-**With the template, a coding agent sets up a full-stack agent project at least 1.7 times faster, with at least 1.6 times fewer input tokens and 5 times fewer output tokens, and no fix rounds.** It also gets the 11 to 13 production guards that each session starting from nothing missed or only half-did.
+<br>
 
-**How it was measured (7 Dec 2026):** the same request went to six fresh Claude Code sessions on Sonnet, three building from nothing and three using this template: *"a FastAPI backend, a Next.js frontend, AI agents with Google ADK on LiteLLM (models configurable in .env), Docker compose, GitHub Actions CI, Terraform for GCP, with linting, type checking, tests, pre-commit hooks and a Claude Code setup; get it to install with its checks passing."* Every project was then scored against a 37-item checklist written before any of them ran.
+```sh
+# Every default: ADK agents, Next.js with HeroUI, Docker, GitHub Actions, Terraform on AWS
+python3 ~/supreme-lead/init_project.py --name acme --yes
 
-| Per setup | From scratch (3 runs) | With the template (3 runs) | Saving: at least / on average / up to |
+# A LangGraph API, with the git history as its change log
+python3 ~/supreme-lead/init_project.py --name acme --yes \
+  --agents langgraph --frontend none --changelog no --cloud none --iac none
+
+# A static Next.js site and nothing else
+python3 ~/supreme-lead/init_project.py --name acme --yes \
+  --backend none --cloud none --iac none --docker no
+```
+
+Each writes `~/acme`, runs `make setup` and makes the first commit. Every question has a flag: `python3 init_project.py --help`, or `--questions` for all of them as JSON.
+
+</details>
+
+## Benchmarks
+
+Every number below was measured, and comes with its method and its caveats. The Day-0 numbers can be rerun with one command.
+
+### 1. Coding-agent sessions: Supreme Lead vs from scratch
+
+The same request went to six fresh Claude Code sessions on Sonnet, three building from nothing and three using this template: *"a FastAPI backend, a Next.js frontend, AI agents with Google ADK on LiteLLM (models configurable in .env), Docker compose, GitHub Actions CI, Terraform for GCP, with linting, type checking, tests, pre-commit hooks and a Claude Code setup; get it to install with its checks passing."* Every project was then scored against a 37-item checklist written before any of them ran.
+
+```text
+█ up to the best run   ▒ up to the worst run           3 runs each, 7 Dec 2026
+
+Time to green checks
+  From scratch     ██████████████████▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒  4.4–8.7 min
+  Supreme Lead     ████████▒▒                           2.1–2.6 min
+
+Model turns
+  From scratch     ██████████████████████▒▒▒▒▒▒         11–14
+  Supreme Lead     ████████████▒▒                       6–7
+
+Input tokens (mostly cache reads)
+  From scratch     ████████████████████████▒▒▒▒▒▒▒      723–921 k
+  Supreme Lead     ████████████▒▒▒                      375–442 k
+
+Output tokens
+  From scratch     ████████████████████████████▒▒▒      11.0–12.3 k
+  Supreme Lead     █████                                1.9–2.1 k
+
+Fix rounds (a check failed: edit, rerun)
+  From scratch     ████████████████▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒     2–4
+  Supreme Lead                                          0
+```
+
+| Per setup | From scratch (3 runs) | With Supreme Lead (3 runs) | Saving: at least / on average / up to |
 |---|---|---|---|
 | Time to green checks | 4.4 to 8.7 min | 2.1 to 2.6 min | 1.7× / 2.6× / 4.1× faster |
 | Model turns | 11 to 14 | 6 to 7 | 1.6× / 2.0× / 2.3× fewer |
 | Input tokens (mostly cache reads) | 723,000 to 921,000 | 375,000 to 442,000 | 1.6× / 2.1× / 2.5× fewer |
 | Output tokens | 11,000 to 12,300 | 1,900 to 2,100 | 5.3× / 6.0× / 6.6× fewer |
-| Fix rounds (a check failed: edit, rerun) | 2 to 4 | 0 | none needed |
+| Fix rounds | 2 to 4 | 0 | none needed |
 | What it made (tracked, lockfiles aside) | 39 to 43 files, 650 to 790 lines | 110 files, 4,233 lines | |
 | Checklist score | 25 to 27 of 37 | 36.5 of 37 | 9.5 to 11.5 points more |
 
 "At least" compares the template's slowest run with the fastest from-scratch run; "up to" compares the template's fastest with the slowest.
+
+<details>
+<summary><b>What every from-scratch project left out, and the caveats</b></summary>
+
+<br>
 
 **Every from-scratch project passed the checks it had set up, and every one of them left out:**
 - import boundaries and a file-length cap;
@@ -73,7 +162,7 @@ Result(output=Answer(answer='The ferry leaves Pier 3 at 07:40 on weekdays.', fou
 - on the agent side: anything keeping LiteLLM in one module, a log of each model call's tokens and cost, a provider-key check at startup, a logging facade, an eval entry point;
 - for coding agents: subagents, path rules or guidelines, and a CHANGELOG.
 
-Two of the three also had no dependency audit. Each gap is found later, usually by a person: a vulnerable package nobody audited, a model bill nobody can trace to a call, a commit straight to `main`.
+Two of the three also had no dependency audit.
 
 **Caveats:**
 - **The checklist favours the template by design:** it is drawn from what the template sets up.
@@ -81,7 +170,103 @@ Two of the three also had no dependency audit. Each gap is found later, usually 
 - **The template's half point** was `make eval`, which had no evals at the time; evals with replay have since been added (`evals/README.md`).
 - **The larger saving isn't in the table:** the turns a from-scratch project would still need to add the missing guards. That hasn't been measured.
 
-## Start a new project
+</details>
+
+### 2. Day 0, from `init_project.py` to green
+
+What a person (or an agent) waits for, from `init_project.py` to a project that passes `make check` and `make audit`: no model calls, so these are the floor under any agent session. Measured on 19 Dec 2026 with [`bench/day0.py`](bench/day0.py).
+
+```text
+Seconds from init_project.py to green make check and make audit   (█ = 8 s)
+
+Quick start (ADK API)
+  cold caches   ████████████████████████          191 s
+  warm (median) ████                              31 s
+Full stack
+  cold caches   ████████████████████████████████  252 s
+  warm (median) ██████████                        77 s
+LangGraph API
+  cold caches   ████████████                      95 s
+  warm (median) ████                              30 s
+```
+
+| | Quick start (ADK API) | Full stack | LangGraph API |
+|---|---|---|---|
+| **The choices** | ADK agents on FastAPI, nothing else | Every default: ADK, Next.js, Impeccable, Docker, GitHub Actions, Terraform on AWS | LangGraph on FastAPI, GitHub Actions, the git history as the change log |
+| **Render alone** (`--no-setup`) | 3.9 s | 6.1 s | 3.3 s |
+| **Create**: render, `make setup`, first commit through every hook | cold 151 s · warm 9.9 to 10 s | cold 216 s · warm 32 to 49 s | cold 66 s · warm 8.5 to 10 s |
+| **`make check`**, warm | 20 to 21 s | 26 to 27 s | 19 to 21 s |
+| **`make audit`**, warm | 0.5 to 0.9 s | 1.1 to 1.2 s | 0.5 to 0.8 s |
+| **To green, cold caches** | 3.2 min | 4.2 min | 1.6 min |
+| **To green, warm** (median) | 31 s | 77 s | 30 s |
+| **Tests on day 0** | 20 Python tests at 100% coverage, and the eval replayed | The same, plus the web's lint, types and unit test | 20 Python tests at 100% coverage, and the eval replayed |
+| **Files it writes** (lockfiles and vendored skills aside) | 82 files, 3,409 lines | 137 files, 5,659 lines | 86 files, 3,532 lines |
+| **Pre-commit hooks** | 18 | 22 | 19 |
+| **CI jobs** | none chosen | 5 | 2 |
+| **Import contracts** | 5 | 5 | 5 |
+| **Subagents** | 4 | 6, plus Impeccable's 5 | 4 |
+| **Make targets** | 17 | 36 | 17 |
+| **Tokens every Claude session loads** | ≈ 1,590 | ≈ 2,050 | ≈ 1,670 |
+
+<details>
+<summary><b>How it was measured, and the caveats</b></summary>
+
+<br>
+
+- **The machine:** an Apple M1 Pro (10 cores, 16 GB) on macOS 27.2, with Python 3.14.7, uv 0.9.21, Node 26.15.1 and Terraform 1.14.4, over a home internet connection.
+- **Cold caches:** each preset's first run starts from a new, empty `HOME`, so uv, npm, pre-commit and the skills download everything, the way a first-time user starts. A cold run is mostly downloads (the quick start's 116 Python packages include LiteLLM's 38 MB) and building the hooks' environments, so it swings with the network: the same day, a second cold quick start created its project in 68 s, not 151 s (16 Dec's: 55 s). **Warm:** three more runs on the same `HOME`; the table shows their range.
+- **`make check`** is lint, formatting, types, the import contracts, the tests with coverage and the eval's replay, plus the web's lint, types and tests in the full stack. **`make audit`** checks the locked production dependencies for known vulnerabilities. The full stack's `make tf-validate` (offline, no credentials) also passed, in 26 s cold.
+- **Tokens every session loads** is what `CLAUDE.md` pulls in (itself, `AGENTS.md` and `docs/HANDOFF.md`), counted as characters ÷ 4.
+- **Rerun it:** `python3 bench/day0.py` (every preset, one cold and three warm runs), or `--presets quickstart --warm 1`. It prints the same table as Markdown.
+
+</details>
+
+### 3. The template tests itself
+
+- **`--selftest`** renders 6 pack combinations that between them cover every pack and both CI providers, checks every palette and accent for contrast in light and dark, and checks that every pack writes a CI job for each provider. It runs in **0.4 seconds**.
+- **CI on every pull request** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the selftest, then renders an ADK project with Next.js and a LangGraph API project and takes each through `make setup`, `make check` and `make audit`: what a new user runs on day 0.
+- **Each release is validated by hand** as well, from cold caches to the gates failing when they should: [docs/validation.md](docs/validation.md).
+
+## Supreme Lead and Superpowers
+
+[Superpowers](https://github.com/obra/superpowers) is the skills framework many coding-agent users start with, so it's the natural comparison. They do different jobs. **Superpowers changes how your agent works:** it brainstorms, plans, writes the test first and reviews. **Supreme Lead changes what your agent works in:** a real project whose gates, CI, agent core and guidelines exist before the first feature. Use both.
+
+| | Superpowers | Supreme Lead |
+|---|---|---|
+| **What it is** | A development methodology: 15 composable skills the agent must follow | A project generator: the files, gates and agent core of a new project, green on day 0 |
+| **The workflow it brings** | Brainstorm → plan → git worktree → a subagent per task → test-driven development → code review → finish the branch | 9 working rules, up to 6 subagents (architect, designer, UI and backend devs, QA, a read-only reviewer) and a self-review checklist |
+| **Linters, type checkers, tests, coverage gates** | It runs a project's tests; setting them up isn't in its README | ✅ Ruff, Pyright (strict on `app/`), ESLint, Prettier; pytest with an 80% coverage gate, Vitest and Playwright |
+| **Git hooks, CI, dependency updates** | Not in its README | ✅ 18 or more pre-commit hooks; GitHub Actions or Azure Pipelines; Dependabot or Renovate |
+| **Security** | Not in its README | ✅ A dependency audit and an image scan, with one list of accepted exceptions |
+| **AI agents in your app** | Not in its README | ✅ A LiteLLM model facade (any provider, models set in `.env`), ADK or LangGraph behind one runtime, a fact-checked example agent, evals that replay with no key |
+| **Infrastructure** | Not in its README | ✅ Docker, and Terraform for AWS, GCP or Azure |
+| **Coding agents** | 16, each with its own install | Claude Code first; any agent that reads `AGENTS.md` |
+| **Published benchmarks** | None in its README; its release notes report behaviour tests | Above, with the script that reran them |
+| **Licence** | MIT | Apache-2.0 |
+
+<sub>Superpowers as its README and releases page described it on 19 Dec 2026 (v7.1.0). Corrections are welcome: open an issue.</sub>
+
+> [!NOTE]
+> **Better together.** Superpowers' worktree step "runs project setup" and "verifies a clean test baseline", and Supreme Lead hands it one on day 0: green `make check`, the hooks in place and the gates in CI. Its test-driven development then has a test runner, a coverage gate and import contracts to work against.
+
+## What you get
+
+| | |
+|---|---|
+| 🧱 **Gates from day 0** | Linters, formatters and type checkers; tests and coverage gates; import boundaries and a 400-line cap per file; git hooks; VS Code settings that match the CLI |
+| 🤖 **An agent core, not a TODO** | With ADK or LangGraph: a model facade over LiteLLM (`app/facades/llm.py`). Code asks for an alias, and each alias's model is one line in `.env` (`MODEL_WORKHORSE=anthropic/claude-opus-5-5`, or any provider LiteLLM supports, local Ollama included). An unset model or a missing key stops the app at startup, naming it, and every call is logged with its tokens, cost and latency, never its text. `app/agents/runtime` runs an agent spec with ADK or LangGraph behind the same `run(spec, text)` |
+| 🧪 **Evals that run in CI with no key** | A fact-checked example agent with a 10-case eval, 3 of the cases adversarial. `make eval LIVE=1` records the replies; `make check` replays them |
+| 🔐 **Security in the loop** | `make audit` checks the locked production dependencies and, with Docker, `make scan` scans the API image, in CI too, with one list of accepted exceptions (`security/audit-accepted.txt`); weekly dependency-update PRs |
+| 🚢 **Ready to ship** | CI on GitHub Actions or Azure Pipelines; Docker; Terraform for AWS, GCP or Azure, with a static site behind a CDN and a public API; SemVer, with a CHANGELOG or the git history as the change log |
+| 🎨 **A UI with a point of view** | Next.js 16 with HeroUI v3 and a house style in `web/ui/`; theme, density, tone and app shape decided at the start and written into `DESIGN.md`; colours checked for contrast in every theme |
+| 🧭 **A Claude Code setup** | `CLAUDE.md`, `AGENTS.md`, up to 6 subagents, path rules, guidelines, `DESIGN.md` with a frontend, and the self-review, for about 1,600 to 2,100 tokens loaded into each session |
+
+## Reference
+
+<details>
+<summary><b>Start a new project, step by step</b></summary>
+
+<br>
 
 **You need:**
 - Python 3.14 (`python3`) and [uv](https://docs.astral.sh/uv/);
@@ -93,11 +278,11 @@ Two of the three also had no dependency audit. Each gap is found later, usually 
 
 **1. Create it.** Either way asks the same questions and shows the working rules (below) before anything is written.
 
-- **With Claude Code (the usual way):** open Claude Code in `~/project-template` and ask it to start a new project. It follows this repo's `AGENTS.md`: it reads the questions as JSON (`--questions`), asks you, shows the working rules for you to keep, change or add to, then runs the script with your answers as flags.
+- **With Claude Code (the usual way):** open Claude Code in `~/supreme-lead` and ask it to start a new project. It follows this repo's `AGENTS.md`: it reads the questions as JSON (`--questions`), asks you, shows the working rules for you to keep, change or add to, then runs the script with your answers as flags.
 - **In a terminal:**
 
   ```sh
-  python3 ~/project-template/init_project.py      # asks the project name first, then the rest
+  python3 ~/supreme-lead/init_project.py      # asks the project name first, then the rest
   ```
 
 It asks the questions below, shows a summary and asks you to confirm. It then:
@@ -154,7 +339,12 @@ After that, `cd ~/<project-name> && make check`, then `claude`.
 - `--rules-off KEY,KEY`, `--rule-text KEY=TEXT` (repeatable) and `--rule TEXT` (repeatable) set the working rules.
 - `--selftest` renders every combination and checks it.
 
-## The questions
+</details>
+
+<details>
+<summary><b>The questions</b></summary>
+
+<br>
 
 Each question has a flag, so a run can be non-interactive (above).
 
@@ -164,7 +354,7 @@ Each question has a flag, so a run can be non-interactive (above).
 | Backend | `fastapi` (Python 3.14, uv) · `none` · `other` | `fastapi` |
 | AI agents (FastAPI only) | `adk` (Google ADK) · `langgraph` · `none` · `other`. Both frameworks come with the LiteLLM model facade (models set in `.env` as `MODEL_<ALIAS>`) and evals. | `adk` |
 | Design skill (Next.js only) | `impeccable` (4.8.0, with hooks) · `none` | `impeccable` |
-| Cloud | `aws` · `gcp` · `azure` · `none` · `other` (the next table shows what each creates) | `aws` |
+| Cloud | `aws` · `gcp` · `azure` · `none` · `other` (the cloud table below shows what each creates) | `aws` |
 | IaC (if there's a cloud) | `terraform` · `none` · `other` | `terraform` |
 | Docker | `yes`: an API image, and compose for local dev with `next dev` · `no`. It's forced on with Terraform. | `yes` |
 | CI | `github` (GitHub Actions) · `azure` (Azure Pipelines) · `none`. Only the chosen provider's files are generated. Both pin uv, restore its download cache, and build the API image from it, then scan it. The python and web jobs end with the dependency audit. | `github` |
@@ -205,7 +395,12 @@ If git has no identity, the commit is skipped and the script says so.
 
 **Answering `other`** writes a proposed ADR (`docs/adr/000N-…`) and adds a HANDOFF task to set the choice up to the same standard. The answers, packs and skill locations are recorded in `.template.json`.
 
-## The working rules
+</details>
+
+<details>
+<summary><b>The working rules</b></summary>
+
+<br>
 
 The defaults every project starts with. Setup shows them, and each can be kept, switched off, reworded or joined by your own. The chosen ones become the project's `AGENTS.md` "Working rules" list, the one place they're written: the other docs point there.
 
@@ -225,7 +420,12 @@ The defaults every project starts with. Setup shows them, and each can be kept, 
 
 **Changing a default** for every new project is one entry in `rules.py`'s `RULES`, plus a CHANGELOG line.
 
-## The site is static; the API is public
+</details>
+
+<details>
+<summary><b>The site is static; the API is public</b></summary>
+
+<br>
 
 There's no Next.js server anywhere. `next build` writes `web/out/`, and the CDN serves it. The CDN also routes `/api/*` to the API, so the browser stays same-origin and cookies work without CORS. The API is public, and the app's own auth is the boundary.
 
@@ -239,7 +439,12 @@ There's no Next.js server anywhere. `next build` writes `web/out/`, and the CDN 
 
 **Local dev:** `make up`. Compose runs the API, Postgres and `next dev`, which proxies `/api/*` to the API.
 
-## What every project contains
+</details>
+
+<details>
+<summary><b>What every project contains</b></summary>
+
+<br>
 
 **Root files:**
 
@@ -265,7 +470,12 @@ There's no Next.js server anywhere. `next build` writes `web/out/`, and the CDN 
 | `qa-tester` | ✓ | ✓ | ✓ |
 | `code-reviewer` (read-only) | ✓ | ✓ | ✓ |
 
-## Skills
+</details>
+
+<details>
+<summary><b>Skills</b></summary>
+
+<br>
 
 Projects have **no skills of their own**. Guidance lives in `.claude/rules/` and `docs/guidelines/`. Up to three third-party skills are used, each from your global install (`~/.claude/skills/`) if you have one, otherwise from a copy in the project. `web-design-guidelines` comes only with a frontend:
 
@@ -279,7 +489,23 @@ The subagents preload these skills:
 - `code-reviewer`: `security-audit` and `web-design-guidelines`;
 - `ui-dev` and `designer`: `web-design-guidelines` and Impeccable.
 
-## How it's built
+</details>
+
+<details>
+<summary><b>How it's built</b></summary>
+
+<br>
+
+```mermaid
+flowchart TB
+    Q["ask.py<br/>the questions"] --> I["init_project.py"]
+    R["rules.py<br/>the working rules"] --> I
+    T["design.py<br/>the design tokens"] --> I
+    B["base/<br/>every project"] --> I
+    P["packs/*/<br/>files, when-flag, fragments"] --> I
+    I --> N["your new project"]
+    S["selftest.py"] -.->|renders and checks every combination| I
+```
 
 ```
 base/                     always copied (docs, Claude setup, Makefile, hooks, CI, VS Code)
@@ -292,6 +518,7 @@ packs/<pack>/fragments/   merged into base files:
                             precommit.yaml                  → inserted at "# @@PRECOMMIT_REPOS@@"
                             ci-github.yaml, ci-azure.yaml   → the chosen provider's, inserted at "# @@CI_JOBS@@"
                             vscode-*.json, claude-settings.json → deep-merged
+bench/day0.py             the Day-0 benchmark above
 ```
 
 **Packs:**
@@ -318,66 +545,43 @@ packs/<pack>/fragments/   merged into base files:
 
 Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci=azure`), plus `docker` and `changelog` (yes/no questions), `ui` (any frontend), the style (`theme=both`, `density=compact`, `tone=quiet`, `shape=app`), and `rule-<key>` for each working rule kept as worded (`rule-approve-commits`). `@@WORKING_RULES@@` is the chosen list. A leading `!` negates one. Inline markup can't nest: write two inline blocks side by side instead.
 
-## Contributing and security
+</details>
 
-Adding a pack, and what every change needs before its PR, is in [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability privately, never in a public issue: [SECURITY.md](SECURITY.md).
+<details>
+<summary><b>Notes</b></summary>
 
-## What was validated
-
-**16 Dec 2026 (1.0.0-beta.2):**
-- **The quick start, word for word, from cold caches** (a new home directory, so uv, npm, pre-commit and the skills downloaded fresh): creating the project took 55 seconds, `make check` 20 (20 tests), and the fact-checked answer on a local `llama3.1` 6: 81 seconds in all, then 30 for `make eval LIVE=1`. The first try failed `make check`: the `security-audit` skill, copied into a project when there's no global copy, now ships Python files, and ruff linted them. Ruff now skips `.claude/skills/`, as pre-commit already did; the template's CI renders would have failed the same way.
-- **The selftest** passes on every combination, now rendering both change log choices, and checks that the vendor-neutral hook comes and goes with its rule.
-- **A full render** (ADK, Next.js, Docker, GitHub Actions, Terraform on AWS, `--changelog no`): `make setup`, the first commit through every hook (the denylist hook included), `make check` (20 Python tests at 100% coverage, the eval's replay, the web's checks), `make audit`, `make images` and `make scan` pass. The image has no pip, runs as `app`, is tagged with its commit and carries it in `org.opencontainers.image.revision`; a test in a new folder is collected; compose publishes the ports `.env` sets.
-- **The gates fail when they should:** Trivy fails an old `python:3.11.0-slim` on 47 fixable high and critical vulnerabilities and passes it once their IDs are in `security/audit-accepted.txt`; the npm gate passes a listed advisory and fails an unlisted one or an npm error.
-- **The pipelines:** the generated GitHub workflow and the template's own pass actionlint; the Azure pipeline parses with either change log choice, with its `changelog` or `commits` job.
-
-**7 Dec 2026 (1.0.0-beta.1):**
-- **The quick start, word for word, from cold caches:** in a new home directory, so uv, npm, pre-commit and the skills downloaded fresh, creating the project took 51 seconds, `make check` 19 (20 tests), and the example agent's fact-checked answer on a local `llama3.1` 7: 77 seconds in all, then 27 for `make eval LIVE=1`. Not counted: the 4.9 GB model pull.
-- **Before the release:** a search of every file for work-related data (D9) found none. The selftest passes, and the CI's two renders pass `make setup`, `make check` and `make audit`.
-- **The template's own CI** (`.github/workflows/ci.yml`) passes actionlint, and its steps passed locally in an empty environment: the selftest; an ADK project with Next.js through `make setup`, `make check` (20 Python tests at 100% coverage, the eval's replay, and the web's lint, types and tests) and `make audit`; and a LangGraph API project through the same. It hasn't run on GitHub yet: the repo has no remote.
-- **The example agent and its fact-check, on fresh ADK and LangGraph renders:** each passes lint, Pyright strict, 20 tests at 100% coverage (the same files on both), the eval, the audit and 5 import contracts, on `google-adk==2.16.0`. Three live runs each on a local `llama3.1` (agent and judge): ADK 9, 8 and 9 of 10, LangGraph 9 of 10 every time, against a 0.8 threshold; each replayed with no environment in under a second. Both missed the same case, an injected source, because the local judge rejected a right answer ("The shop opens at 10:00."); a stronger `fast` model is the fix. Probed directly, the judge scored 0 for an uncovered price, the wrong pier, the wrong figure and the injected claim, and 1.0 for the right answer. One live run caught the agent copying the prompt's example as its answer; the prompt no longer has one.
-- **The LangGraph runtime adapter, beside ADK's:** one runtime test file (5 tests: a reply, a retry, a finding, a tool call, the call limit) passes unchanged on both; each render passes lint, Pyright strict, 13 tests at 100% coverage, the eval, the audit and 5 import contracts. Live on a local `llama3.1`, both answered two plain cases and a tool case right (4 calls each) and replayed with no environment.
-- **The ADK runtime adapter on a fresh render:** lint, Pyright strict, 11 tests (99% coverage, the adapter's 3 on LiteLLM's mock path), the eval and 5 import contracts pass; a stray ADK import outside the runtime breaks its contract. Four live cases on a local `llama3.1` were right first time with `output_schema` (3.9 s), and replayed in 0.8 s with no environment.
-- **Evals with replay on a fresh ADK render:** `make eval LIVE=1` against a local `ollama/llama3.1` recorded the 5 smoke calls in 13 seconds (4 of 5 right); then, with no `.env` and an empty environment, `make eval` replayed them in 0.5 seconds with the same result, and `make check` ran lint, Pyright, the 8 unit tests and the eval.
-- **The model facade on a fresh ADK render:** lint, Pyright strict, the tests (100% coverage, every model call on `mock_response`, no key) and the audit pass. LiteLLM's key check was tried offline per provider: it names the missing key for Anthropic, OpenAI and Gemini, Vertex's project and location, and Ollama's address when `MODEL_<ALIAS>_API_BASE` is unset; Bedrock passes on an AWS profile.
-- **A LangGraph render** now passes the same gates (it failed `make test-py` on day 0 before the LangSmith warning filter), and **a FastAPI render without agents** has no facade, no LiteLLM and no `MODEL_` variables, and passes too.
-- **`--selftest`:** all 6 combinations pass.
-
-**6 Dec 2026 (Unreleased):**
-- **`--selftest`:** all 6 combinations pass.
-- **`make audit` on fresh renders** (ADK with Next.js, LangGraph, Next.js alone): no known vulnerabilities. With the old `litellm==1.108.2` the same render fails it (40 in filelock 3.32.7), and passes again with those IDs in `AUDIT_ACCEPTED`.
-- **The generated pipelines** (Azure and GitHub) parse, with the audit as the last step of the python and web jobs.
-
-**30 Nov 2026 (0.2.0-dev.1):**
-- **`--selftest`:** every line passes. The combinations cover each CI choice, and the style as light with a data app, both themes with compact density, and dark with an expressive tone on a content site. Contrast is checked in both themes for every palette and the hard accents.
-- **One render per CI choice:** only that provider's files appear, and every YAML file parses.
-- **A full-stack render passed every gate,** and its API image built.
-- **The `uv-seed` build** installed 88 packages offline from a seeded cache. Proving it on a CI runner is still open.
-- **A both-themes render:** lint, Prettier, types, the unit tests (the toggle's included) and the static build all pass.
-
-**8 Nov 2026:**
-
-- **`--selftest`:** all 6 combinations pass, with agent frontmatter checked. It also contrast-checks every palette against hard accents (amber, lime, black, white).
-- **Terraform:** `fmt -check` and `validate` pass for 9 combinations: AWS, GCP and Azure, each full, site-only and API-only.
-- **An interactive run through a pseudo-terminal**, with a scratch `HOME`:
-  - name first, then defaults; created `~/demo-shop`;
-  - both skills copied in, Impeccable installed, `make setup` done;
-  - then `make check`, `pre-commit run --all-files`, `make build-web` (static `web/out/`) and `make tf-validate` all pass.
-- **With a global `security-audit` already installed:** it was detected, and only `web-design-guidelines` was copied in.
-- **Local stack:** `make up` serves the page (200), and `/api/health` returns 200 through the `next dev` proxy.
-- **A custom look with the first commit, run through a pseudo-terminal:**
-  - answers: `#7c3aed`, slate, round corners, Inter;
-  - one commit, with all 19 hooks passed and the lockfiles committed;
-  - then `make check` and the build pass, and the rendered page shows the look.
-
-## Notes
+<br>
 
 - **Use Node 26 (`.nvmrc`).** A lockfile written by another npm version can fail `npm ci` in the Node 26 dev image. If it does, re-lock with Node 26.
 - **`make audit` checks production dependencies only:** `uv.lock` without the dev group, and npm's at high and above. A full `npm audit`, dev packages included, was clean too on 6 Dec.
-- **A known vulnerability you can't fix yet:** add its ID to `AUDIT_ACCEPTED` in `make/backend.mk`, with why and what fixes it. Anything not listed fails the audit.
+- **A known vulnerability you can't fix yet:** add its ID to `security/audit-accepted.txt`, with why and what fixes it. Anything not listed fails the audit.
 - **GCP org policy:** public access needs `allUsers` grants. Domain-restricted sharing blocks them, so ask for a project exception.
 - **Versions** were checked on 7 Nov 2026. Bump them in a dedicated PR.
 
+</details>
+
+## Roadmap
+
+- [x] An agent core that runs: the model facade, ADK and LangGraph behind one runtime, a fact-checked example agent ([ADR 0001](docs/adr/0001-open-source-agent-starter.md))
+- [x] Evals that replay in CI with no key
+- [x] A dependency audit, an image scan and one list of accepted exceptions ([ADR 0003](docs/adr/0003-image-scan-and-accepted-vulnerabilities.md))
+- [x] A change log or the git history, chosen at setup ([ADR 0002](docs/adr/0002-optional-changelog.md))
+- [ ] **`init_project.py --update <project>`:** bring a months-old project up to today's template, as a PR to review (ADR 0001, D11)
+- [ ] A provider question at setup, filling `.env.example` with that provider's model IDs and key names (ADR 0001, D4)
+- [ ] A budget on what every session loads, once a real project's `HANDOFF.md` shows the need (ADR 0001, D8)
+
+Want something else? [Open an issue](https://github.com/Techcatchers/supreme-lead/issues), or send a pack.
+
+## Contributing and security
+
+Adding a pack, and what every change needs before its PR, is in [CONTRIBUTING.md](CONTRIBUTING.md); a coding agent reads [AGENTS.md](AGENTS.md). Report a vulnerability privately, never in a public issue: [SECURITY.md](SECURITY.md).
+
 ## Licence
 
-Apache-2.0: see `LICENSE` and `NOTICE`. The skills a project fetches keep their own licences (the Skills table above).
+Apache-2.0: see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). The skills a project fetches keep their own licences (the Skills table above).
+
+<div align="center">
+
+**If Supreme Lead saved your agent a day, a ⭐ helps the next team find it.**
+
+</div>
