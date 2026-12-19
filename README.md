@@ -67,7 +67,7 @@ git clone https://github.com/Techcatchers/supreme-lead ~/supreme-lead
 python3 ~/supreme-lead/init_project.py --name demo --yes --out ~/demo \
   --frontend none --docker no --ci none --cloud none --iac none
 cd ~/demo
-make check   # lint, types, 20 tests, and the example agent's eval replayed from its recordings: no key
+make check   # lint, types, 27 tests, and the example agent's eval replayed from its recordings: no key
 ```
 
 That's a FastAPI backend with a Google ADK agent on LiteLLM, its guidelines, hooks and Claude Code setup, and a first commit. Now point the three model aliases at your local model (or put the same lines in `.env`) and ask the example agent a question:
@@ -178,45 +178,45 @@ Two of the three also had no dependency audit.
 What a person (or an agent) waits for, from `init_project.py` to a project that passes `make check` and `make audit`: no model calls, so these are the floor under any agent session. Measured on 19 Dec 2026 with [`bench/day0.py`](bench/day0.py).
 
 ```text
-Seconds from init_project.py to green make check and make audit   (█ = 8 s)
+Seconds from init_project.py to green make check and make audit   (█ = 16 s)
 
 Quick start (ADK API)
-  cold caches   ████████████████████████          191 s
-  warm (median) ████                              31 s
+  cold caches   ███████████████████████████████████  563 s
+  warm (median) ██                                   33 s
 Full stack
-  cold caches   ████████████████████████████████  252 s
-  warm (median) ██████████                        77 s
+  cold caches   ████████████████████                 328 s
+  warm (median) ████                                 63 s
 LangGraph API
-  cold caches   ████████████                      95 s
-  warm (median) ████                              30 s
+  cold caches   ███████                              118 s
+  warm (median) ██                                   29 s
 ```
 
 | | Quick start (ADK API) | Full stack | LangGraph API |
 |---|---|---|---|
 | **The choices** | ADK agents on FastAPI, nothing else | Every default: ADK, Next.js, Impeccable, Docker, GitHub Actions, Terraform on AWS | LangGraph on FastAPI, GitHub Actions, the git history as the change log |
-| **Render alone** (`--no-setup`) | 3.9 s | 6.1 s | 3.3 s |
-| **Create**: render, `make setup`, first commit through every hook | cold 151 s · warm 9.9 to 10 s | cold 216 s · warm 32 to 49 s | cold 66 s · warm 8.5 to 10 s |
-| **`make check`**, warm | 20 to 21 s | 26 to 27 s | 19 to 21 s |
-| **`make audit`**, warm | 0.5 to 0.9 s | 1.1 to 1.2 s | 0.5 to 0.8 s |
-| **To green, cold caches** | 3.2 min | 4.2 min | 1.6 min |
-| **To green, warm** (median) | 31 s | 77 s | 30 s |
-| **Tests on day 0** | 20 Python tests at 100% coverage, and the eval replayed | The same, plus the web's lint, types and unit test | 20 Python tests at 100% coverage, and the eval replayed |
-| **Files it writes** (lockfiles and vendored skills aside) | 82 files, 3,409 lines | 137 files, 5,659 lines | 86 files, 3,532 lines |
+| **Render alone** (`--no-setup`) | 3.7 s | 5.8 s | 6.2 s |
+| **Create**: render, `make setup`, first commit through every hook | cold 520 s · warm 9.6 to 11 s | cold 250 s · warm 32 to 55 s | cold 85 s · warm 7.6 to 9.3 s |
+| **`make check`**, warm | 22 to 27 s | 27 to 29 s | 20 to 21 s |
+| **`make audit`**, warm | 0.5 to 1.2 s | 1.0 to 1.1 s | 0.4 s |
+| **To green, cold caches** | 9.4 min | 5.5 min | 2.0 min |
+| **To green, warm** (median) | 33 s | 63 s | 29 s |
+| **Tests on day 0** | 27 Python tests at 96% coverage, and the eval replayed | The same, plus the web's lint, types and unit test | 27 Python tests at 96% coverage, and the eval replayed |
+| **Files it writes** (lockfiles and vendored skills aside) | 85 files, 4,247 lines | 140 files, 6,576 lines | 89 files, 4,412 lines |
 | **Pre-commit hooks** | 18 | 22 | 19 |
 | **CI jobs** | none chosen | 6 | 3 |
 | **Import contracts** | 6 | 6 | 6 |
 | **Subagents** | 4 | 6, plus Impeccable's 5 | 4 |
 | **Make targets** | 17 | 36 | 17 |
-| **Tokens every Claude session loads** | ≈ 1,590 | ≈ 2,050 | ≈ 1,670 |
+| **Tokens every Claude session loads** | ≈ 1,710 | ≈ 2,210 | ≈ 1,790 |
 
 <details>
 <summary><b>How it was measured, and the caveats</b></summary>
 
 <br>
 
-- **The machine:** an Apple M1 Pro (10 cores, 16 GB) on macOS 27.2, with Python 3.14.7, uv 0.9.21, Node 26.15.1 and Terraform 1.14.4, over a home internet connection.
-- **Cold caches:** each preset's first run starts from a new, empty `HOME`, so uv, npm, pre-commit and the skills download everything, the way a first-time user starts. A cold run is mostly downloads (the quick start's 116 Python packages include LiteLLM's 38 MB) and building the hooks' environments, so it swings with the network: the same day, a second cold quick start created its project in 68 s, not 151 s (16 Dec's: 55 s). **Warm:** three more runs on the same `HOME`; the table shows their range.
-- **`make check`** is lint, formatting, types, the import contracts, the tests with coverage and the eval's replay, plus the web's lint, types and tests in the full stack. **`make audit`** checks the locked production dependencies for known vulnerabilities. The full stack's `make tf-validate` (offline, no credentials) also passed, in 26 s cold.
+- **The machine:** an Apple M1 Pro (10 cores, 16 GB) on macOS 27.2, with Python 3.14.7 for the generator (each project installs its own 3.15.3), uv 0.14.0, Node 26.15.1 and Terraform 1.14.4, over a home internet connection.
+- **Cold caches:** each preset's first run starts from a new, empty `HOME`, so uv, npm, pre-commit and the skills download everything, the way a first-time user starts. A cold run is mostly downloads (the quick start locks 123 Python packages, and uv fetches Python 3.15 itself) and building the hooks' environments, so it swings with the network: right after, a second cold quick start created its project in 74 s, not 520 s, and was green in 107 s. **Warm:** three more runs on the same `HOME`; the table shows their range.
+- **`make check`** is lint, formatting, types, the import contracts, the tests with coverage and the eval's replay, plus the web's lint, types and tests in the full stack. **`make audit`** checks the locked production dependencies for known vulnerabilities. The full stack's `make tf-validate` (offline, no credentials) also passed, in 25 s cold.
 - **Tokens every session loads** is what `CLAUDE.md` pulls in (itself, `AGENTS.md` and `docs/HANDOFF.md`), counted as characters ÷ 4.
 - **Rerun it:** `python3 bench/day0.py` (every preset, one cold and three warm runs), or `--presets quickstart --warm 1`. It prints the same table as Markdown.
 
@@ -241,7 +241,7 @@ Each piece below exists somewhere. As of 19 Dec 2026, going by each project's RE
 - **Evals that run in CI with no API key,** replayed from recorded model replies, so every PR checks the agent.
 - **Tracing on day 0, to any backend:** every agent run, model call and tool call is an OpenTelemetry span with its alias, tokens and cost, the same on ADK and LangGraph. `make up` runs Phoenix beside the app, and one line of `.env` sends traces to Langfuse or a cloud instead. No prompt or reply text, unless you turn it on.
 - **Day-0 gates beyond lint and tests:** import contracts, a 400-line cap per file, 18 or more pre-commit hooks, and a dependency audit and an image scan with one list of accepted exceptions.
-- **A coding-agent setup decided with you at setup:** working rules you keep, reword or switch off, subagents, path rules and a self-review, for about 1,600 to 2,100 tokens per session.
+- **A coding-agent setup decided with you at setup:** working rules you keep, reword or switch off, subagents, path rules and a self-review, for about 1,700 to 2,200 tokens per session.
 - **A Day-0 benchmark anyone can rerun:** `bench/day0.py`.
 
 ### Against the other project generators
@@ -297,7 +297,7 @@ The others are ahead in places, and the roadmap says where we'll follow: Agents 
 | 🔐 **Security in the loop** | `make audit` checks the locked production dependencies and, with Docker, `make scan` scans the API image, in CI too, with one list of accepted exceptions (`security/audit-accepted.txt`); weekly dependency-update PRs |
 | 🚢 **Ready to ship** | CI on GitHub Actions or Azure Pipelines; Docker; Terraform for AWS, GCP or Azure, with a static site behind a CDN and a public API; SemVer, with a CHANGELOG or the git history as the change log |
 | 🎨 **A UI with a point of view** | Next.js 16 with HeroUI v3 and a house style in `web/ui/`; theme, density, tone and app shape decided at the start and written into `DESIGN.md`; colours checked for contrast in every theme |
-| 🧭 **A Claude Code setup** | `CLAUDE.md`, `AGENTS.md`, up to 6 subagents, path rules, guidelines, `DESIGN.md` with a frontend, the self-review, and a guard that asks before destructive commands, for about 1,600 to 2,100 tokens loaded into each session |
+| 🧭 **A Claude Code setup** | `CLAUDE.md`, `AGENTS.md`, up to 6 subagents, path rules, guidelines, `DESIGN.md` with a frontend, the self-review, and a guard that asks before destructive commands, for about 1,700 to 2,200 tokens loaded into each session |
 
 ## Reference
 
