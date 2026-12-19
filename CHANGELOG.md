@@ -27,6 +27,17 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - **Gating:** it exits 1 on a regression.
 - **Tested:** 6 tests (3 for the fallback, 3 for the comparison). ADK and LangGraph projects pass `make check`.
 
+- **Install in one line, with no clone.**
+  - **The command:** `uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new [flags]` runs the generator from a wheel (`pyproject.toml`, `supreme_lead/`) that holds it, the scripts beside it, `base/` and `packs/`, versioned from `TEMPLATE_VERSION`.
+  - **The Claude Code plugin:** `/plugin install supreme-lead --marketplace Techcatchers/Supreme-Lead`. Its `/supreme-lead:new` skill asks the setup questions, makes the project and checks it, as `AGENTS.md`'s steps do. It adds about 83 tokens to a session.
+  - **PyPI:** `release.yml` publishes to PyPI on a `v<TEMPLATE_VERSION>` tag, through trusted publishing, once a pending publisher is set up there.
+  - **Checks:** CI builds the wheel and checks it makes the same project as the clone, file for file. The selftest checks the plugin's version and the packaging.
+  - **Tested:** the quick start, made through `uvx` and the wheel, passes `make check` and `make audit`. `claude plugin validate` passes, and the plugin installs in a throwaway HOME.
+- **`--update <project>`: a project brought up to today's template, as a branch to review** (ADR 0001, D11).
+  - **How:** it renders the project's answers with today's template onto a `template` branch in the project, starting from the setup commit, and merges that into `chore/template-<version>`. The template's changes come in, the project's stay, and a file both changed is a conflict, never overwritten.
+  - **Rules and questions:** lockfiles and vendored skills stay as setup made them. Kept rules take today's wording, and new questions take their defaults. `.template.json` now records the rules switched off.
+  - **Where:** `supreme-lead --update`, a line in each project's day-0 guide, and the plugin skill.
+  - **Tested:** the selftest checks a template change, addition and removal against a project's own edit. A project from before tracing took its 15 files with a README edit, a new file and a config change kept, then passed `make check`. A clash was a conflict, and a second update found nothing to do.
 ### Changed
 - **Node 26**, the Active LTS since 2026-10-28 (Node 24 is in maintenance): `.nvmrc`, the web `engines` and `@types/node`, and the web dev image move together. The frontend guideline says when to move to the next LTS, and Dependabot no longer proposes Node or `@types/node` majors, which move by hand (Renovate already keeps to LTS majors).
 - **`make images` tags the commit only from a clean tree.** With uncommitted changes it tags `latest` alone, so no pushable tag holds code that isn't in the commit it names.

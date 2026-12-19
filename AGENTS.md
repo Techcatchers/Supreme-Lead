@@ -9,6 +9,9 @@ This repo generates new projects: the same Day-0 setup every time, kept current 
 4. **Create it:** `python3 init_project.py --yes --name "<name>" <flags>`. It writes `~/<slug>` (or `--out <dir>`), runs `make setup` (`--no-setup` skips it) and makes the first commit: `--git init` makes the repo with no commit, `--git none` no repo.
 5. **Check it** in the new directory, `make check` and `make audit` (after `--no-setup`, run `make setup` first). Then tell the user to open Claude Code there, where its own `CLAUDE.md`, `AGENTS.md`, subagents and rules take over.
 
+## Update a project made from the template
+`python3 init_project.py --update <project>` (or `supreme-lead --update`) renders the project's answers from its `.template.json` with today's template. It commits the result onto a `template` branch in the project, starting from the setup commit, then merges that into a new `chore/template-<version>` branch. What the template changed comes in, what the project changed stays, and a file both changed is a conflict, never an overwrite. Tell the user what it printed: the template's changes, any conflicts, and the next steps (`make setup` for the lockfiles, `make check`, then a PR). `--base <commit>` names the template's output when the project's first commit isn't the template's own.
+
 ## Change the template
 - **Layout:**
   - `base/`: every project;
@@ -20,6 +23,8 @@ This repo generates new projects: the same Day-0 setup every time, kept current 
   - `selftest.py`: the checks.
 
   Root files, `docs/` included, are never copied into a project.
+- **The packaged command** (`pyproject.toml`, `supreme_lead/`): `uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new` runs `init_project.py` from a wheel that holds it, the scripts beside it, `base/` and `packs/`. A new script the generator imports goes in `pyproject.toml`'s `force-include` too. CI checks that the wheel makes the same project as the clone.
+- **The Claude Code plugin** (`.claude-plugin/marketplace.json`, `plugin/`): its `/supreme-lead:new` skill runs the packaged command, with the same steps as "Start a new project" above. Change both together. Check it with `claude plugin validate .`.
 - **Markers:** `@@IF flag@@` … `@@ENDIF@@` around lines, `@@IF flag@@…@@ENDIF_INLINE@@` within a line, and `@@TOKEN@@`. The flags are each answer (`agents`, `agents=adk`, `ci=github`), `ui`, and `rule-<key>` for each working rule kept as worded.
 - **A working rule** is written once, in `rules.py`'s `RULES`: it becomes the project's `AGENTS.md` list. Other docs point there, or test `rule-<key>`.
 - **After any change:**

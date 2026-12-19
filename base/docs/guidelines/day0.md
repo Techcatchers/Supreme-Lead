@@ -31,6 +31,7 @@ The template already set up the following. **No feature code until everything be
 - **The lockfiles are the pins.** Commit them with the change that moves them.
 - **Never bypass the hooks** with `--no-verify`.@@IF ci@@ CI runs the same checks, so a bypass only moves the failure.@@ENDIF_INLINE@@
 - **Bump hook revisions** only with `pre-commit autoupdate`, in a dedicated PR.
+- **Take the template's improvements** with `uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead --update .`: it merges today's template into this project on a `chore/template-<version>` branch, for review as a PR. Your changes stay, and a file you and the template both changed is a conflict to resolve, never overwritten. Then `make setup` (it refreshes the lockfiles) and `make check`.
 - **Secrets:** `.env.example` documents every variable. A real `.env` is never committed, and gitleaks blocks it.
 @@IF ci@@
 
