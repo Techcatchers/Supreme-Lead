@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
+import sys
 import tempfile
 import tomllib
 from pathlib import Path
@@ -114,12 +116,156 @@ def check_rules(out: Path) -> list[str]:
         problems.append(
             f"the vendor-denylist hook doesn't match vendor-neutral {'on' if 'vendor-neutral' in keys else 'off'}"
         )
+    guard_hooked = any(
+        rules.GUARD in hook["command"]
+        for matcher in settings.get("hooks", {}).get("PreToolUse", [])
+        for hook in matcher["hooks"]
+    )
+    if ("guard-destructive" in keys) != (guard_hooked and (out / rules.GUARD).exists()):
+        problems.append(
+            f"the guard hook and its file don't match guard-destructive {'on' if 'guard-destructive' in keys else 'off'}"
+        )
     if "subagent-models" not in keys:
         problems += [
             f"subagent-models is off but {f.relative_to(out)} mentions Fable"
             for f in out.rglob("*.m[dk]")
             if "Fable" in f.read_text(encoding="utf-8")
         ]
+    return problems
+
+
+# The destructive-command guard (base/.claude/hooks/guard.py): what it must refuse, ask about, and let through.
+GUARD_CASES: dict[str | None, list[str]] = {
+    "deny": [
+        "rm -rf /",
+        "rm -rf ~",
+        "rm -rf ~/",
+        "rm -rf $HOME/*",
+        "sudo rm -rf / --no-preserve-root",
+        "bash -c 'rm -rf ~/'",
+        "dd if=/dev/zero of=/dev/sda bs=1M",
+        "mkfs.ext4 /dev/sdb1",
+        "diskutil eraseDisk APFS Blank disk2",
+        "echo x > /dev/disk2",
+        "chmod -R 777 /",
+        ":(){ :|:& };:",
+    ],
+    "ask": [
+        "rm -rf ../other-project",
+        "rm -rf /usr/local/lib",
+        "rm -rf .",
+        "rm -rf *",
+        "cd web && rm -rf ../app",
+        "sudo -E rm -rf /var/lib/postgresql",
+        "git ls-files | xargs rm -rf",
+        "find . -name '*.pyc' -delete",
+        "find . -type d -exec rm -rf {} +",
+        "git push --force",
+        "git push origin main --force",
+        "git push -f origin feature/x",
+        "git push origin +main",
+        "git push origin :feature/x",
+        "git push --force-with-lease",
+        "git -C ../repo push --mirror",
+        "env FOO=1 git push -fu origin x",
+        "git reset --hard HEAD~3",
+        "git clean -fdx",
+        "git checkout -- .",
+        "git checkout .",
+        "git restore src/app.py",
+        "git branch -D feature/x",
+        "git stash drop",
+        "git stash clear",
+        "git filter-repo --path secrets.txt --invert-paths",
+        "git reflog expire --expire=now --all",
+        "git gc --prune=now",
+        "make build && git push --force",
+        "sh -c 'git reset --hard'",
+        "eval 'git clean -fd'",
+        "terraform destroy",
+        "terraform -chdir=infra/terraform/aws apply -auto-approve",
+        "terraform apply -destroy",
+        "terraform state rm aws_s3_bucket.site",
+        "tofu destroy",
+        "docker system prune -af",
+        "docker volume rm demo_db",
+        "docker compose down -v",
+        "docker-compose down --volumes",
+        "psql -c 'DROP TABLE users'",
+        "sqlite3 app.db 'drop table events'",
+        'mysql -e "TRUNCATE TABLE orders"',
+        "uv run alembic downgrade base",
+        "aws s3 rm s3://bucket --recursive",
+        "aws s3 rb s3://bucket --force",
+        "gcloud compute instances delete vm-1",
+        "az group delete -n rg-demo",
+        "kubectl delete namespace prod",
+        "helm uninstall api",
+        "gh repo delete acme/site --yes",
+    ],
+    None: [
+        "rm -rf node_modules",
+        "rm -rf web/.next web/out .venv",
+        "rm -rf /tmp/build-cache",
+        "rm file.txt",
+        "rm -f .coverage",
+        "ls -la",
+        "grep -rn TODO app",
+        "git status",
+        "git log --oneline -5",
+        "git push",
+        "git push -u origin feature/x",
+        "git commit --amend",
+        "git rebase main",
+        "git reset HEAD~1",
+        "git restore --staged app.py",
+        "git checkout -b feature/y",
+        "git checkout main",
+        "git branch -a",
+        "git stash push -m wip",
+        "git clean -n",
+        "terraform init -backend=false",
+        "terraform plan",
+        "terraform fmt -recursive",
+        "docker build -t api .",
+        "docker compose up -d",
+        "docker compose down",
+        "docker volume ls",
+        "find . -name '*.py'",
+        "make check",
+        "uv run pytest -q",
+        "npm ci",
+        "npx prettier --check .",
+        "psql -c 'select 1'",
+        "aws s3 ls",
+        "kubectl get pods",
+        "gh pr create --title 'remove the old banner'",
+        "gh pr merge 3 --merge",
+        "git commit -m 'drop table support; rm -rf /'",
+        "echo 'rm -rf /'",
+        "cat > notes.md <<'EOF'\ngit reset --hard\nrm -rf /\nEOF",
+        "python3 -c \"print('terraform destroy')\"",
+    ],
+}
+
+
+def check_guard() -> list[str]:
+    """Every case gets the decision the table expects: deny, ask, or none."""
+    spec = importlib.util.spec_from_file_location("guard", ip.HERE / "base" / rules.GUARD)
+    assert spec and spec.loader
+    guard = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode, was = True, sys.dont_write_bytecode  # no __pycache__ in base/: it'd be copied
+    try:
+        spec.loader.exec_module(guard)
+    finally:
+        sys.dont_write_bytecode = was
+    problems = []
+    for expected, commands in GUARD_CASES.items():
+        for command in commands:
+            verdict = guard.check(command)
+            got = verdict[0] if verdict else None
+            if got != expected:
+                problems.append(f"{command!r}: expected {expected or 'nothing'}, got {got or 'nothing'}")
     return problems
 
 
@@ -211,7 +357,7 @@ def run() -> int:
             "shape": "site",
             "rules": json.dumps(
                 rules.from_flags(
-                    "keep-branches,subagent-models,approve-commits,vendor-neutral",
+                    "keep-branches,subagent-models,approve-commits,vendor-neutral,guard-destructive",
                     ["no-attribution=No AI attribution in commit messages."],
                     ["Write the test first."],
                     docker=True,
@@ -269,6 +415,12 @@ def run() -> int:
     failures += bool(lone)
     print(
         f"[{'ok' if not lone else 'FAIL'}] CI jobs: every pack writes one per provider{''.join(chr(10) + '      - ' + p for p in lone)}"
+    )
+    guard = check_guard()
+    failures += bool(guard)
+    counts = ", ".join(f"{len(v)} {k or 'let through'}" for k, v in GUARD_CASES.items())
+    print(
+        f"[{'ok' if not guard else 'FAIL'}] destructive-command guard: {counts}{''.join(chr(10) + '      - ' + g for g in guard)}"
     )
     with tempfile.TemporaryDirectory() as tmp:
         for i, combo in enumerate(combos, 1):

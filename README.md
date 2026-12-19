@@ -44,7 +44,7 @@ Supreme Lead is the lead engineer who set the standards before the team arrived.
 ```mermaid
 flowchart LR
     A["You: 'start a new project'"] --> B["Your agent reads AGENTS.md<br/>and init_project.py --questions"]
-    B --> C["It asks about your stack<br/>and shows the 9 working rules"]
+    B --> C["It asks about your stack<br/>and shows the 10 working rules"]
     C --> D["init_project.py renders base/<br/>plus the packs you chose"]
     D --> E["make setup<br/>dependencies, skills, git hooks"]
     E --> F["The first commit,<br/>through every hook"]
@@ -271,7 +271,7 @@ The others are ahead in places, and the roadmap says where we'll follow: Agents 
 | | Superpowers | Supreme Lead |
 |---|---|---|
 | **What it is** | A development methodology: 15 composable skills the agent must follow | A project generator: the files, gates and agent core of a new project, green on day 0 |
-| **The workflow it brings** | Brainstorm → plan → git worktree → a subagent per task → test-driven development → code review → finish the branch | 9 working rules, up to 6 subagents (architect, designer, UI and backend devs, QA, a read-only reviewer) and a self-review checklist |
+| **The workflow it brings** | Brainstorm → plan → git worktree → a subagent per task → test-driven development → code review → finish the branch | 10 working rules, up to 6 subagents (architect, designer, UI and backend devs, QA, a read-only reviewer) and a self-review checklist |
 | **Linters, type checkers, tests, coverage gates** | It runs a project's tests; setting them up isn't in its README | ✅ Ruff, Pyright (strict on `app/`), ESLint, Prettier; pytest with an 80% coverage gate, Vitest and Playwright |
 | **Git hooks, CI, dependency updates** | Not in its README | ✅ 18 or more pre-commit hooks; GitHub Actions or Azure Pipelines; Dependabot or Renovate |
 | **Security** | Not in its README | ✅ A dependency audit and an image scan, with one list of accepted exceptions |
@@ -296,7 +296,7 @@ The others are ahead in places, and the roadmap says where we'll follow: Agents 
 | 🔐 **Security in the loop** | `make audit` checks the locked production dependencies and, with Docker, `make scan` scans the API image, in CI too, with one list of accepted exceptions (`security/audit-accepted.txt`); weekly dependency-update PRs |
 | 🚢 **Ready to ship** | CI on GitHub Actions or Azure Pipelines; Docker; Terraform for AWS, GCP or Azure, with a static site behind a CDN and a public API; SemVer, with a CHANGELOG or the git history as the change log |
 | 🎨 **A UI with a point of view** | Next.js 16 with HeroUI v3 and a house style in `web/ui/`; theme, density, tone and app shape decided at the start and written into `DESIGN.md`; colours checked for contrast in every theme |
-| 🧭 **A Claude Code setup** | `CLAUDE.md`, `AGENTS.md`, up to 6 subagents, path rules, guidelines, `DESIGN.md` with a frontend, and the self-review, for about 1,600 to 2,100 tokens loaded into each session |
+| 🧭 **A Claude Code setup** | `CLAUDE.md`, `AGENTS.md`, up to 6 subagents, path rules, guidelines, `DESIGN.md` with a frontend, the self-review, and a guard that asks before destructive commands, for about 1,600 to 2,100 tokens loaded into each session |
 
 ## Reference
 
@@ -452,6 +452,7 @@ The defaults every project starts with. Setup shows them, and each can be kept, 
 | `check-commit` | Check `git log -1` after committing | |
 | `subagent-models` | Every subagent names its model: Opus at most, never Fable or `inherit` | `make setup` sets the design skill's subagents to Opus |
 | `vendor-neutral` | Keep the code vendor-neutral: no customer or third-party product names, real tenant URLs or real people's emails; your own branding is exempt | A pre-commit hook checks staged files against the untracked `.git/info/vendor-denylist` (no list, no check) |
+| `guard-destructive` | Destructive commands ask first | A Claude Code hook (`.claude/hooks/guard.py`) asks you before force pushes, hard resets, recursive deletes outside the project, `terraform destroy`, dropping a table or a volume, and deleting cloud resources, and refuses to delete `/` or `~`. The selftest holds it to 104 commands. |
 
 **Switched off,** a rule leaves no trace: its line, the docs that mention it and its settings go. **Reworded,** it becomes your own: the wording is yours, and what the template set for the old wording goes too (setup says what). The engineering rules (facades, the 400-line cap, tests, PRs to `main`) aren't on this list: the gates depend on them.
 
@@ -494,7 +495,7 @@ There's no Next.js server anywhere. `next build` writes `web/out/`, and the CDN 
 
 **Why they're at the root.** Claude Code would also read `.claude/CLAUDE.md`. But other coding agents read `AGENTS.md` at the root, and Impeccable reads `PRODUCT.md` and `DESIGN.md` there, so `CLAUDE.md` stays beside them.
 
-**`.claude/` is committed:** agents, rules, `settings.json`, and any vendored skills with `skills-lock.json`. Only `settings.local.json`, `CLAUDE.local.md`, `worktrees/` and Impeccable's local install are gitignored.
+**`.claude/` is committed:** agents, rules, `settings.json`, the destructive-command guard (`hooks/guard.py`), and any vendored skills with `skills-lock.json`. Only `settings.local.json`, `CLAUDE.local.md`, `worktrees/` and Impeccable's local install are gitignored.
 
 **Subagents, by project type:**
 
