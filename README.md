@@ -13,6 +13,7 @@
 ![Node 26](https://img.shields.io/badge/node-26-5FA04E?logo=nodedotjs&logoColor=white)
 ![Agents: ADK or LangGraph](https://img.shields.io/badge/agents-ADK%20%7C%20LangGraph-7c3aed)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Techcatchers/supreme-lead/badge)](https://scorecard.dev/viewer/?uri=github.com/Techcatchers/supreme-lead)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
 [**Quick start**](#quick-start-an-agent-project-in-five-minutes-no-api-key) ·
@@ -224,7 +225,7 @@ LangGraph API
 ### 3. The template tests itself
 
 - **`--selftest`** renders 6 pack combinations that between them cover every pack and both CI providers, checks every palette and accent for contrast in light and dark, and checks that every pack writes a CI job for each provider. It runs in **0.4 seconds**.
-- **CI on every pull request** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the selftest, then renders an ADK project with Next.js and a LangGraph API project and takes each through `make setup`, `make check` and `make audit`: what a new user runs on day 0.
+- **CI on every pull request** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the selftest, then renders an ADK project with Next.js and a LangGraph API project and takes each through `make setup`, `make check` and `make audit`: what a new user runs on day 0. Beside it, ruff, actionlint and zizmor lint the template's own code and workflows, and CodeQL, dependency review and gitleaks check its security. All of them must pass before anything merges into `main`.
 - **Each release is validated by hand** as well, from cold caches to the gates failing when they should: [docs/validation.md](docs/validation.md).
 
 ## Supreme Lead and Superpowers

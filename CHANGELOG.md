@@ -8,6 +8,7 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 - **A `commit-msg` hook** when the git history is the change log (`--changelog no`): a subject that isn't a Conventional Commit fails as you commit, not first in CI.
 - **A backend rule for uploads:** the client uploads straight to object storage on a presigned URL. When the server must parse a file before saving it, the copy it writes to disk is deleted in `finally` (or lives in a `TemporaryDirectory`), with a test after a good and a bad request. A production API leaked one temp file per parsed upload until its disk filled.
 - **`bench/day0.py`, the Day-0 benchmark:** it times a new project from `init_project.py` to green `make check` and `make audit`, per preset, from a new empty HOME (cold caches) and then warm, and counts what it made: files, lines, tests, hooks, CI jobs, import contracts, subagents and the tokens each session loads. The README's Day-0 table comes from it.
+- **The template repo's own guards, required before anything merges into `main`:** `lint.yml` (ruff lint and format on the scripts beside `init_project.py`, set in `ruff.toml`; actionlint and zizmor on the workflows) and `security.yml` (CodeQL on the Python and the workflows, dependency review, gitleaks on every commit), beside `ci.yml`. Also an OpenSSF Scorecard workflow and badge, Dependabot for the workflows' actions with a week's cooldown, every action pinned by commit SHA, and CODEOWNERS, a PR template, issue forms and the Contributor Covenant 2.1.
 
 ### Changed
 - **Node 26**, the Active LTS since 2026-10-28 (Node 24 is in maintenance): `.nvmrc`, the web `engines` and `@types/node`, and the web dev image move together. The frontend guideline says when to move to the next LTS, and Dependabot no longer proposes Node or `@types/node` majors, which move by hand (Renovate already keeps to LTS majors).
@@ -15,10 +16,12 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 - **The README, for the public release, under the working name Supreme Lead** (ADR 0001): the pitch and the headline numbers first, a diagram of how a project is made, the benchmarks (the 7 Dec agent-session study, charted, and the Day-0 table), a comparison with Superpowers as a complementary tool, a feature table and a roadmap. The reference sections are folded, word for word, into collapsible sections, and the clone path is `~/supreme-lead`.
 - **The validation log moved from the README to `docs/validation.md`,** unchanged.
 - **ADR 0001, D9: the public repo keeps its history, rewritten** in a separate clone with the chosen identity and no internal names, instead of starting from one fresh commit (the user, 19 Dec). The name's open question records the working name.
+- **`init_project.py`, `ask.py`, `rules.py`, `design.py` and `selftest.py` are formatted with ruff:** whitespace and line wrapping only. Four renders (the full stack, the quick start, a LangGraph API on Azure CI and GCP, and a site alone) are byte-identical before and after, bar `.template.json`'s timestamp.
 
 ### Fixed
 - **The commit subject check accepts `style` and git's own `Revert "…"` and `Reapply "…"` subjects,** so a `git revert` no longer fails the `commits` job. `versioning.md` lists `style` and `revert`.
 - **The README's note on accepting a vulnerability** pointed to `AUDIT_ACCEPTED` in `make/backend.mk`; since 1.0.0-beta.2 it's `security/audit-accepted.txt`.
+- **A generated project's GitHub CI pinned `astral-sh/setup-uv@v10`, a tag that doesn't exist** (setup-uv publishes full versions only), so its `python` and `images` jobs would fail at their first step. They pin `v10.4.2`. The template's own CI had the same pin; it hadn't run on GitHub yet.
 
 ### Security
 - **Node 26.15.1, for CVE-2026-143945** (critical: memory corruption in `JSON.parse()`, in Node 26.0.0 to 26.15.0). `.nvmrc` and the web dev image pin 26.15.1 and `engines` requires it; the frontend guideline says a Node security release moves all three the same day.

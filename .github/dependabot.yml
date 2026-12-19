@@ -1,0 +1,15 @@
+# The template repo's own workflows: keep the pinned action SHAs current. (A generated project gets its own
+# dependabot.yml from packs/ci-github.) A new release waits a week before its PR, in case it's pulled.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
