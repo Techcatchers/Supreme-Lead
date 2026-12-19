@@ -15,7 +15,7 @@ The exact versions are locked in `web/package-lock.json`.
 | Tests | **Vitest 5** and Testing Library; **Playwright** with `@axe-core/playwright` |
 | Hygiene | knip |
 
-**Node** is the Active LTS, pinned to its patch: `.nvmrc`@@IF docker@@ and the image@@ENDIF_INLINE@@ name it and `engines` sets it as the minimum, so a Node security release moves them the same day. When the next even major becomes LTS (late October), move `.nvmrc`, `engines`, `@types/node`@@IF docker@@ and `web/Dockerfile`'s image@@ENDIF_INLINE@@ to it in one PR, never an odd major (no LTS).@@IF ci@@ The update bots leave Node majors alone (Dependabot by an ignore, Renovate by its Node versioning).@@ENDIF_INLINE@@
+**Node** is the Active LTS, pinned to its patch: `.nvmrc`@@IF docker@@ and the image (by tag and digest)@@ENDIF_INLINE@@ name it and `engines` sets it as the minimum, so a Node security release moves them the same day. When the next even major becomes LTS (late October), move `.nvmrc`, `engines`, `@types/node`@@IF docker@@ and `web/Dockerfile`'s image@@ENDIF_INLINE@@ to it in one PR, never an odd major (no LTS).@@IF ci@@ The update bots leave Node majors alone (Dependabot by an ignore, Renovate by its Node versioning).@@ENDIF_INLINE@@
 
 ## 2. Design system and the design gate
 - **Styling:** tokens only. No raw hex, no px (except 1px hairlines), no ad-hoc fonts. Use `rem` for type and spacing, and `%`, `fr`, `ch`, `min()`, `max()` and `clamp()` for fluid sizes.
