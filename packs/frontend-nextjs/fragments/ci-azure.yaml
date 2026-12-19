@@ -1,7 +1,7 @@
   - job: web
     displayName: web (lint, types, tests, static build)
     dependsOn: changes
-    condition: and(succeeded(), eq(dependencies.changes.outputs['detect.code'], 'true'))
+    condition: and(succeeded(), eq(dependencies.changes.outputs['detect.web'], 'true'))
     steps:
       - bash: echo "##vso[task.setvariable variable=NODE_VERSION]$(cat .nvmrc)"
         displayName: Read the Node version from .nvmrc

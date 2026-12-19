@@ -1,7 +1,7 @@
   - job: python
     displayName: python (lint, types, contracts, unit tests)
     dependsOn: changes
-    condition: and(succeeded(), eq(dependencies.changes.outputs['detect.code'], 'true'))
+    condition: and(succeeded(), eq(dependencies.changes.outputs['detect.python'], 'true'))
     steps:
       - bash: curl -LsSf https://astral.sh/uv/$(UV_VERSION)/install.sh | sh && echo "##vso[task.prependpath]$HOME/.local/bin"
         displayName: Install uv
