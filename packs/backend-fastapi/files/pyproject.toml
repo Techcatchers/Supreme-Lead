@@ -163,7 +163,7 @@ name = "The agent framework (Google ADK) only in app.agents.runtime"
 type = "forbidden"
 source_modules = ["app.api", "app.domain", "app.facades", "app.agents"]
 forbidden_modules = ["google"]
-ignore_imports = ["app.agents.runtime -> google"]
+ignored_imports = ["app.agents.runtime -> google"]
 allow_indirect_imports = true
 
 @@ENDIF@@
@@ -173,7 +173,7 @@ name = "The agent framework (LangGraph) only in app.agents.runtime"
 type = "forbidden"
 source_modules = ["app.api", "app.domain", "app.facades", "app.agents"]
 forbidden_modules = ["langgraph", "langchain_core"]
-ignore_imports = ["app.agents.runtime -> langgraph", "app.agents.runtime -> langchain_core"]
+ignored_imports = ["app.agents.runtime -> langgraph", "app.agents.runtime -> langchain_core"]
 allow_indirect_imports = true
 
 @@ENDIF@@

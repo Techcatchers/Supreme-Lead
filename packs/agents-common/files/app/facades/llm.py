@@ -5,6 +5,10 @@ Each alias's model comes from the environment, `MODEL_<ALIAS>` in `.env`: any mo
 supports, as `provider/model`. Changing a model or a provider never touches code. Provider keys use
 LiteLLM's own names (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, ...), which LiteLLM reads itself.
 
+An alias can name a fallback, `MODEL_<ALIAS>_FALLBACK`, which a call goes to when its model fails
+after its retries. It's never silent: each fallback call is a warning in the log and marked on its
+span, and an alias with none set has none.
+
 `check()` runs at startup, so an unset `MODEL_` variable or a missing provider key stops the app
 there, naming it. Every call is logged with its alias, model, tokens, cost and time; never its text.
 Each call is a span too (`app/facades/tracing.py`), with the same numbers.
@@ -52,8 +56,33 @@ def _resolve(params: dict[str, Any], missing: list[str]) -> dict[str, Any]:
     return resolved
 
 
+def _fallbacks(
+    entries: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """The fallback deployments `.env` sets (`MODEL_<ALIAS>_FALLBACK`), and each alias's fallback model.
+    A fallback keeps its alias's settings, such as the timeout, but never its address."""
+    deployments: list[dict[str, Any]] = []
+    models: dict[str, str] = {}
+    for entry in entries:
+        if not (backup := entry.get("fallback")):
+            continue
+        shared = {
+            key: value
+            for key, value in entry["litellm_params"].items()
+            if key not in ("model", "api_base")
+        }
+        params = _resolve({**shared, **backup}, [])
+        if "model" in params:
+            alias = entry["model_name"]
+            deployments.append(
+                {"model_name": f"{alias}.fallback", "litellm_params": params}
+            )
+            models[alias] = params["model"]
+    return deployments, models
+
+
 @cache
-def _config() -> tuple[Router, dict[str, str]]:
+def _config() -> tuple[Router, dict[str, str], dict[str, str]]:
     load_dotenv(
         DOTENV, override=False
     )  # .env fills only what the environment doesn't set
@@ -76,10 +105,11 @@ def _config() -> tuple[Router, dict[str, str]]:
     models: dict[str, str] = {
         entry["model_name"]: entry["litellm_params"]["model"] for entry in model_list
     }
+    backups, fallbacks = _fallbacks(cast("list[dict[str, Any]]", config["model_list"]))
     keys = sorted(
         {
             key
-            for entry in model_list
+            for entry in [*model_list, *backups]
             for key in cast(
                 "list[str]",
                 _litellm.validate_environment(
@@ -93,13 +123,19 @@ def _config() -> tuple[Router, dict[str, str]]:
         raise ModelConfigError(
             f"Set {', '.join(keys)} in .env: the models it names need them."
         )
-    return Router(model_list=model_list, **config.get("router_settings", {})), models
+    router = Router(
+        model_list=[*model_list, *backups],
+        fallbacks=[{alias: [f"{alias}.fallback"]} for alias in fallbacks],
+        **config.get("router_settings", {}),
+    )
+    return router, models, fallbacks
 
 
 def check() -> None:
-    """At startup: bad config raises here. Logs what each alias resolves to."""
-    for alias, model in sorted(_config()[1].items()):
-        _log.info("llm.ready", alias=alias, model=model)
+    """At startup: bad config raises here. Logs what each alias resolves to, and its fallback."""
+    _, models, fallbacks = _config()
+    for alias, model in sorted(models.items()):
+        _log.info("llm.ready", alias=alias, model=model, fallback=fallbacks.get(alias))
 
 
 def model(alias: str) -> str:
@@ -125,20 +161,27 @@ async def acompletion(alias: str, *, own_span: bool = True, **params: Any) -> An
         usage = getattr(response, "usage", None)
         tokens_in = cast("int", getattr(usage, "prompt_tokens", 0) or 0)
         tokens_out = cast("int", getattr(usage, "completion_tokens", 0) or 0)
-        cost = cast(
-            "dict[str, Any]", getattr(response, "_hidden_params", None) or {}
-        ).get("response_cost")
+        hidden = cast("dict[str, Any]", getattr(response, "_hidden_params", None) or {})
+        cost = hidden.get("response_cost")
+        headers = cast("dict[str, Any]", hidden.get("additional_headers") or {})
+        fell_back = bool(headers.get("x-litellm-attempted-fallbacks"))
         span.usage(
             model=getattr(response, "model", None),
             tokens_in=tokens_in,
             tokens_out=tokens_out,
             cost_usd=cost,
+            fallback=fell_back,
         )
         span.output(response.choices[0].message.model_dump(exclude_none=True))
+    if fell_back:
+        served = _config()[2].get(alias)
+        _log.warning("llm.fallback", alias=alias, model=name, fallback=served)
+        name = served or name
     _log.info(
         "llm.call",
         alias=alias,
         model=name,
+        fallback=fell_back,
         tokens_in=tokens_in,
         tokens_out=tokens_out,
         cost_usd=cost,

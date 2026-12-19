@@ -1,7 +1,8 @@
 """Evals replay recorded model replies, so `make eval` needs no key, costs nothing and gives the same
 result on every run. `make eval LIVE=1` calls the models `.env` names and records their replies in
 `evals/recordings/`, one file per distinct call: review them, then commit them with the change that
-made them. A call with no recording fails, naming `make eval LIVE=1`.
+made them. A call with no recording fails, naming `make eval LIVE=1`. `make eval-compare` compares
+the last two runs.
 
 Replay goes through the model facade's own path (LiteLLM's `mock_response`), so parsing, logging
 and errors are the live ones. Each result is a line in `evals/out/<eval>.jsonl` (gitignored).
@@ -22,6 +23,9 @@ from pydantic import BaseModel
 from app.facades import llm, tracing
 
 LIVE = os.environ.get("LIVE") == "1"
+RUN = datetime.now(UTC).isoformat(
+    timespec="seconds"
+)  # this run's name, for `make eval-compare`
 HERE = Path(__file__).parent
 RECORDINGS = HERE / "recordings"
 OUT = HERE / "out"
@@ -60,7 +64,8 @@ def replay(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
         monkeypatch.setattr(llm, "DOTENV", tmp_path / "no.env")
         for alias in ("WORKHORSE", "EVERYDAY", "FAST"):
             monkeypatch.setenv(f"MODEL_{alias}", "anthropic/claude-replay")
-            monkeypatch.delenv(f"MODEL_{alias}_API_BASE", raising=False)
+            for suffix in ("_API_BASE", "_FALLBACK", "_FALLBACK_API_BASE"):
+                monkeypatch.delenv(f"MODEL_{alias}{suffix}", raising=False)
         monkeypatch.setenv("ANTHROPIC_API_KEY", "replay")
     llm._config.cache_clear()
     router: Any = llm._config()[0]
@@ -134,6 +139,7 @@ def results(request: pytest.FixtureRequest) -> Callable[..., None]:
             "dataset_version": _hash(dataset.read_text(encoding="utf-8")),
             "git_sha": sha,
             "mode": mode,
+            "run": RUN,
             "at": datetime.now(UTC).isoformat(timespec="seconds"),
         }
         OUT.mkdir(exist_ok=True)

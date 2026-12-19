@@ -216,7 +216,7 @@ LangGraph API
 | **CI jobs** | none chosen | 6 | 3 |
 | **Import contracts** | 6 | 6 | 6 |
 | **Subagents** | 4 | 6, plus Impeccable's 5 | 4 |
-| **Make targets** | 17 | 36 | 17 |
+| **Make targets** | 18 | 37 | 18 |
 | **Tokens every Claude session loads** | ≈ 1,710 | ≈ 2,210 | ≈ 1,790 |
 
 <details>
@@ -260,10 +260,10 @@ Each piece below exists somewhere. As of 19 Dec 2026, going by each project's RE
 |---|---|---|---|---|
 | **What it makes** | A full-stack AI-agent project, green on day 0 | Agent projects on Google Cloud, through skills and a CLI for your coding agent | A full-stack web app | An AI-agent backend |
 | **Agent frameworks** | ADK or LangGraph, behind one runtime | ADK (Python and Go, more in preview); LangGraph and the Claude Agent SDK through extensions | None | LangGraph |
-| **Models** | Any LiteLLM provider, per alias in `.env`, local Ollama included | Gemini, through Google Cloud or AI Studio | None | OpenAI-compatible APIs, with fallback between models |
+| **Models** | Any LiteLLM provider, per alias in `.env`, local Ollama included, with an opt-in fallback per alias | Gemini, through Google Cloud or AI Studio | None | OpenAI-compatible APIs, with fallback between models |
 | **Cloud and infrastructure** | Terraform for AWS, GCP or Azure; Docker | Google Cloud (Agent Runtime, Cloud Run, GKE); CI/CD and staging and production by command | Docker Compose with Traefik; FastAPI Cloud | Docker Compose |
 | **Frontend** | Next.js, HeroUI and a contrast-checked design system | – | React, Tailwind and shadcn/ui | – |
-| **Evals** | A fact-checked example agent; evals replayed in CI with no key | The deepest: generated datasets, LLM-as-judge rubrics, failure clustering, prompt tuning | – | An eval framework with custom metrics |
+| **Evals** | A fact-checked example agent; evals replayed in CI with no key; two runs compared for a PR | The deepest: generated datasets, LLM-as-judge rubrics, failure clustering, prompt tuning | – | An eval framework with custom metrics |
 | **Observability** | OpenTelemetry spans for every agent run, model call and tool call, to Phoenix in `make up` or any OTLP backend; every model call logged with its tokens, cost and latency | Cloud Trace | – | Langfuse, Prometheus and Grafana |
 | **App features** | – | – | JWT auth, password recovery and email | JWT auth, rate limiting, long-term memory (mem0 and pgvector), migrations |
 | **Day-0 gates** | Lint, types, tests with coverage, import contracts, a file cap, 18+ hooks, a dependency audit and an image scan | Ruff | Pytest, Playwright and GitHub Actions | – |
@@ -273,7 +273,7 @@ Each piece below exists somewhere. As of 19 Dec 2026, going by each project's RE
 
 <sub>– : not in that project's README on 19 Dec 2026. Each project moves fast; corrections are welcome in an issue.</sub>
 
-The others are ahead in places, and the roadmap says where we'll follow: Agents CLI's evals and its upgrade command, and the LangGraph template's model fallback.
+The others are ahead in places, and the roadmap says where we'll follow: Agents CLI's eval depth (generated datasets, failure clustering) and its upgrade command.
 
 ### With Superpowers and the workflow frameworks
 
@@ -618,12 +618,12 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 - [x] A dependency audit, an image scan and one list of accepted exceptions ([ADR 0003](docs/adr/0003-image-scan-and-accepted-vulnerabilities.md))
 - [x] A change log or the git history, chosen at setup ([ADR 0002](docs/adr/0002-optional-changelog.md))
 - [x] Tracing: OpenTelemetry spans for every agent run, model call and tool call, with Phoenix in `make up` and Langfuse one `.env` line away ([ADR 0005](docs/adr/0005-tracing-opentelemetry-phoenix.md))
+- [x] A fallback per model alias, opt-in and logged, and `make eval-compare` for two eval runs
 - [x] Install in one line: `uvx --from git+…/Supreme-Lead supreme-lead new`, or the Claude Code plugin's `/supreme-lead:new`. On PyPI, `uvx supreme-lead new`, once the first release is published
 - [x] **`--update <project>`:** a months-old project brought up to today's template on a `chore/template-<version>` branch to review: the template's changes merged in, the project's kept, a clash a conflict (ADR 0001, D11)
 - [ ] A provider question at setup, filling `.env.example` with that provider's model IDs and key names (ADR 0001, D4)
 - [ ] A budget on what every session loads, once a real project's `HANDOFF.md` shows the need (ADR 0001, D8)
-- [ ] **Model fallback** between aliases, through LiteLLM's router
-- [ ] **Eval tooling:** compare two runs, and generate a dataset to start from
+- [ ] **Eval tooling:** generate a dataset to start from
 - [ ] **Behaviour tests for the working rules:** how often the agent in a generated project keeps each one, published with every release
 - [ ] **An auth pack:** sign-in, sessions and password recovery
 

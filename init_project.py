@@ -129,6 +129,9 @@ def skills_for(ans: dict[str, str]) -> dict[str, str]:
 
 SKILLS_CLI = "skills@1.7.6"
 UV_VERSION = "0.14.0"  # CI and the API image pin uv to it, so a cache CI restores is in the format the image's uv reads
+# The digest of ghcr.io/astral-sh/uv:<UV_VERSION>-python3.15-trixie-slim, pinned in the API image beside the tag.
+# Bump it with UV_VERSION; the selftest checks the Dockerfile has this one.
+UV_IMAGE_DIGEST = "sha256:864fec3566dc96fed76c6cc5aeb3b7d4f508f857b9ab976f418afcc502baafcf"
 CI_FILES = {
     "github": ".github/workflows/ci.yml",
     "azure": "azure-pipelines.yml",
