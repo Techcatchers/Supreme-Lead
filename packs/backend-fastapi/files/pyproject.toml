@@ -15,7 +15,7 @@ dependencies = [
   "pyyaml",
 @@ENDIF@@
 @@IF agents=adk@@
-  "google-adk==2.16.0",
+  "google-adk==2.17.1",
 @@ENDIF@@
 @@IF agents=langgraph@@
   "langgraph==1.2.20",
