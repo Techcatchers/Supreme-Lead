@@ -41,9 +41,8 @@ jobs:
       - name: The packaged command makes the same project as the clone (uvx supreme-lead)
         run: |
           uv build --wheel --out-dir "$RUNNER_TEMP/dist"
-          flags="--name Demo --yes --no-setup --git none"
-          uvx --python 3.14 --from "$RUNNER_TEMP"/dist/*.whl supreme-lead new $flags --out "$RUNNER_TEMP/wheel"
-          uv run --no-project --python 3.14 python init_project.py $flags --out "$RUNNER_TEMP/clone"
+          uvx --python 3.14 --from "$RUNNER_TEMP"/dist/*.whl supreme-lead new --name Demo --yes --no-setup --git none --out "$RUNNER_TEMP/wheel"
+          uv run --no-project --python 3.14 python init_project.py --name Demo --yes --no-setup --git none --out "$RUNNER_TEMP/clone"
           diff -r -x .template.json "$RUNNER_TEMP/wheel" "$RUNNER_TEMP/clone"
 
   render-adk:
