@@ -28,7 +28,7 @@ evals/<agent>/   # the eval sets
 | **Runtime** | Builds @@AGENTS_FRAMEWORK@@ objects from our specs | Agent modules importing the framework |
 | **Prompts** | Versioned files plus a hash | f-string prompts in code |
 | **Tools** | Scope checks, idempotency, redaction | Agents calling HTTP or the database directly |
-| **Observability** | One span per run, model call and tool call; a run record with tokens and cost | `print`, or raw prompts in logs |
+| **Tracing** (`app/facades/tracing.py`, OpenTelemetry) | A span per agent run, model call and tool call, named by the GenAI conventions with OpenInference's kinds, carrying alias, tokens, cost and outcome. Sent to any OTLP backend set by the `OTEL_*` variables: Phoenix@@IF docker@@ in `make up` (http://localhost:6006)@@ENDIF_INLINE@@, Langfuse, or your cloud's. Unset, tracing is off. Text only with `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`, on your own machine | `opentelemetry` imports anywhere else (an import contract), prompt or reply text on a span by default, or `print` |
 
 ## 4. Contracts
 - **Inputs and outputs are pydantic models.**
@@ -46,7 +46,8 @@ evals/<agent>/   # the eval sets
 - **Long waits:** keep the state in your own database. Each ADK run handles one stage. Tool confirmation is experimental and unsupported on persistent session services. Resume runs tools at least once, so tools must be idempotent.
 - **Built-in Google tools** allow one per agent. Wrap one in a sub-agent behind `AgentTool`.
 - **Evals:** `adk eval` and `AgentEvaluator.evaluate()` from pytest; **custom metrics** for domain scores; **user simulation** (`ConversationScenario`). The simulator defaults to a Gemini model, so configure it.
-- **Deploy and trace:** `adk deploy cloud_run` or Agent Runtime; `--otel_to_cloud` for tracing.
+- **Deploy:** `adk deploy cloud_run` or Agent Runtime.
+- **Traces:** ADK's own spans (its run, each model call and each tool call) sit inside the runtime's `invoke_agent` span, and the model facade adds its alias, tokens and cost to ADK's `generate_content` span rather than opening a second one. The runtime passes ADK a `TelemetryConfig` each run, so ADK records text only when the tracing facade allows it; ADK's own default would record it.
 @@ENDIF@@
 @@IF agents=langgraph@@
 ### LangGraph (`langgraph`)
@@ -56,6 +57,7 @@ evals/<agent>/   # the eval sets
 - **Models:** nodes call the **LiteLLM facade** directly, not LangChain chat-model classes, so the provider stays a config choice, every call is logged and evals replay it. Without tools the output model goes as `response_format`, which providers enforce; with tools its schema is in the instruction and `check` holds the line.
 - **Durable runs** use a checkpointer (Postgres) and interrupts for human-in-the-loop. Nodes with side effects must be idempotent, because they replay after a resume.
 - **Evals:** pytest over the compiled graph, using dataset cases, code scorers and an optional LLM judge through the `fast` alias.
+- **Traces:** LangGraph emits no spans of its own. The runtime opens the run's `invoke_agent` span and an `execute_tool` span per tool call, and the model facade a `chat` span per call. Add a span for a node of your own with `tracing.tool` or the facade's other helpers.
 @@ENDIF@@
 
 ## 6. Definition of done

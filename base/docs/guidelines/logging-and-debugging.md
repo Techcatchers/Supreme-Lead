@@ -13,6 +13,9 @@
 - **Every line can be correlated:** `request_id` and `trace` are bound automatically, plus the domain IDs.
 - **No secrets and no personal data. Ever.** Prompts and raw model output are artifacts, not log lines.
 - **Logs go through the facade:** @@IF backend@@`app.facades.logging.get_logger`@@ENDIF_INLINE@@@@IF frontend@@ `web/lib/log.ts`@@ENDIF_INLINE@@. `print` and `console` are blocked by lint.
+@@IF agents@@
+- **Traces go through theirs:** `app/facades/tracing.py` sends OpenTelemetry spans for agent runs, model calls and tool calls to the OTLP backend that `OTEL_EXPORTER_OTLP_ENDPOINT` names@@IF docker@@ (Phoenix, in `make up`)@@ENDIF_INLINE@@, with no prompt or reply text (`docs/guidelines/agent-engineering.md` §3).
+@@ENDIF@@
 
 ## Record schema
 

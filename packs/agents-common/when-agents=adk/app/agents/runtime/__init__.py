@@ -16,13 +16,17 @@ a check that fails is a finding too, never a pass.
 ADK's model calls go through the model facade by alias, so they're logged as every call is and
 evals replay them. ADK still gets the alias's real model string, which it reads for each
 provider's quirks.
+
+Each run is an `invoke_agent` span (`app/facades/tracing.py`) around ADK's own: its runs, model
+calls (with the facade's alias, tokens and cost added) and tool calls. ADK puts prompt and reply
+text on its spans only when the tracing facade allows it.
 """
 
 from collections.abc import Callable, Sequence
 from functools import partial
 from typing import Any
 
-from google.adk.agents import LlmAgent
+from google.adk.agents import LlmAgent, RunConfig
 from google.adk.apps import App
 from google.adk.integrations.discovery_engine import (
     Fact,
@@ -35,6 +39,7 @@ from google.adk.integrations.discovery_engine import (
 from google.adk.models.lite_llm import LiteLlm, LiteLLMClient
 from google.adk.plugins.base_plugin import BasePlugin
 from google.adk.runners import InMemoryRunner
+from google.adk.telemetry import ContentCapturingMode, TelemetryConfig
 from google.genai import types
 from pydantic import BaseModel
 
@@ -54,7 +59,7 @@ from app.agents.runtime.spec import (
     unfit,
     ungrounded,
 )
-from app.facades import llm
+from app.facades import llm, tracing
 
 __all__ = ["CALLS", "GROUNDED", "Result", "Spec", "run"]
 
@@ -72,8 +77,8 @@ class _ViaFacade(LiteLLMClient):
         if self._calls >= CALLS:
             raise CallLimitError
         self._calls += 1
-        return await llm.acompletion(
-            self._alias, messages=messages, tools=tools, **kwargs
+        return await llm.acompletion(  # its span is ADK's generate_content
+            self._alias, own_span=False, messages=messages, tools=tools, **kwargs
         )
 
 
@@ -142,12 +147,23 @@ def _agent(spec: Spec[Any]) -> LlmAgent:
     )
 
 
+def _telemetry() -> RunConfig:
+    """ADK's spans carry text when the tracing facade allows it, never by ADK's own default."""
+    mode = (
+        ContentCapturingMode.SPAN_ONLY
+        if tracing.content()
+        else ContentCapturingMode.NO_CONTENT
+    )
+    return RunConfig(telemetry=TelemetryConfig(capture_message_content=mode))
+
+
 async def _reply(runner: InMemoryRunner, session_id: str, message: str) -> str:
     reply = ""
     async for event in runner.run_async(
         user_id="runtime",
         session_id=session_id,
         new_message=types.Content(role="user", parts=[types.Part(text=message)]),
+        run_config=_telemetry(),
     ):
         if event.is_final_response() and event.content and event.content.parts:
             reply = "".join(part.text or "" for part in event.content.parts)
@@ -156,6 +172,16 @@ async def _reply(runner: InMemoryRunner, session_id: str, message: str) -> str:
 
 async def run[T: BaseModel](
     spec: Spec[T], text: str, facts: Sequence[str] = ()
+) -> Result[T]:
+    with tracing.agent(spec.name, text) as span:
+        result = await _run(spec, text, facts)
+        span.result(finding=result.finding, grounding=result.grounding)
+        span.output(result.output.model_dump() if result.output else None)
+        return result
+
+
+async def _run[T: BaseModel](
+    spec: Spec[T], text: str, facts: Sequence[str]
 ) -> Result[T]:
     checks: list[GroundingResult] = []
 

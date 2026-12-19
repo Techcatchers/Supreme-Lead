@@ -204,7 +204,7 @@ LangGraph API
 | **Files it writes** (lockfiles and vendored skills aside) | 82 files, 3,409 lines | 137 files, 5,659 lines | 86 files, 3,532 lines |
 | **Pre-commit hooks** | 18 | 22 | 19 |
 | **CI jobs** | none chosen | 6 | 3 |
-| **Import contracts** | 5 | 5 | 5 |
+| **Import contracts** | 6 | 6 | 6 |
 | **Subagents** | 4 | 6, plus Impeccable's 5 | 4 |
 | **Make targets** | 17 | 36 | 17 |
 | **Tokens every Claude session loads** | ≈ 1,590 | ≈ 2,050 | ≈ 1,670 |
@@ -239,6 +239,7 @@ Each piece below exists somewhere. As of 19 Dec 2026, going by each project's RE
 - **An AI-agent app on any model provider and any of three clouds.** Each model alias is one line in `.env`, through LiteLLM, and Terraform targets AWS, GCP or Azure. Agents CLI builds for Google Cloud, and the FastAPI LangGraph Agent Template uses OpenAI-compatible models with no Terraform.
 - **The whole app, not just the agent:** a Next.js frontend with a contrast-checked design system beside the agent backend. Agents CLI and the LangGraph template are backends; the Full Stack FastAPI Template has a frontend and no AI.
 - **Evals that run in CI with no API key,** replayed from recorded model replies, so every PR checks the agent.
+- **Tracing on day 0, to any backend:** every agent run, model call and tool call is an OpenTelemetry span with its alias, tokens and cost, the same on ADK and LangGraph. `make up` runs Phoenix beside the app, and one line of `.env` sends traces to Langfuse or a cloud instead. No prompt or reply text, unless you turn it on.
 - **Day-0 gates beyond lint and tests:** import contracts, a 400-line cap per file, 18 or more pre-commit hooks, and a dependency audit and an image scan with one list of accepted exceptions.
 - **A coding-agent setup decided with you at setup:** working rules you keep, reword or switch off, subagents, path rules and a self-review, for about 1,600 to 2,100 tokens per session.
 - **A Day-0 benchmark anyone can rerun:** `bench/day0.py`.
@@ -253,7 +254,7 @@ Each piece below exists somewhere. As of 19 Dec 2026, going by each project's RE
 | **Cloud and infrastructure** | Terraform for AWS, GCP or Azure; Docker | Google Cloud (Agent Runtime, Cloud Run, GKE); CI/CD and staging and production by command | Docker Compose with Traefik; FastAPI Cloud | Docker Compose |
 | **Frontend** | Next.js, HeroUI and a contrast-checked design system | – | React, Tailwind and shadcn/ui | – |
 | **Evals** | A fact-checked example agent; evals replayed in CI with no key | The deepest: generated datasets, LLM-as-judge rubrics, failure clustering, prompt tuning | – | An eval framework with custom metrics |
-| **Observability** | Every model call logged with its tokens, cost and latency | Cloud Trace | – | Langfuse, Prometheus and Grafana |
+| **Observability** | OpenTelemetry spans for every agent run, model call and tool call, to Phoenix in `make up` or any OTLP backend; every model call logged with its tokens, cost and latency | Cloud Trace | – | Langfuse, Prometheus and Grafana |
 | **App features** | – | – | JWT auth, password recovery and email | JWT auth, rate limiting, long-term memory (mem0 and pgvector), migrations |
 | **Day-0 gates** | Lint, types, tests with coverage, import contracts, a file cap, 18+ hooks, a dependency audit and an image scan | Ruff | Pytest, Playwright and GitHub Actions | – |
 | **Coding-agent setup** | `CLAUDE.md`, `AGENTS.md`, subagents, path rules, working rules and a self-review | Skills for Claude Code, Codex and Antigravity | – | – |
@@ -262,7 +263,7 @@ Each piece below exists somewhere. As of 19 Dec 2026, going by each project's RE
 
 <sub>– : not in that project's README on 19 Dec 2026. Each project moves fast; corrections are welcome in an issue.</sub>
 
-The others are ahead in places, and the roadmap says where we'll follow: Agents CLI's evals and its upgrade command, and the LangGraph template's tracing and model fallback.
+The others are ahead in places, and the roadmap says where we'll follow: Agents CLI's evals and its upgrade command, and the LangGraph template's model fallback.
 
 ### With Superpowers and the workflow frameworks
 
@@ -606,11 +607,11 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 - [x] Evals that replay in CI with no key
 - [x] A dependency audit, an image scan and one list of accepted exceptions ([ADR 0003](docs/adr/0003-image-scan-and-accepted-vulnerabilities.md))
 - [x] A change log or the git history, chosen at setup ([ADR 0002](docs/adr/0002-optional-changelog.md))
+- [x] Tracing: OpenTelemetry spans for every agent run, model call and tool call, with Phoenix in `make up` and Langfuse one `.env` line away ([ADR 0005](docs/adr/0005-tracing-opentelemetry-phoenix.md))
 - [ ] **`init_project.py --update <project>`:** bring a months-old project up to today's template, as a PR to review (ADR 0001, D11)
 - [ ] A provider question at setup, filling `.env.example` with that provider's model IDs and key names (ADR 0001, D4)
 - [ ] A budget on what every session loads, once a real project's `HANDOFF.md` shows the need (ADR 0001, D8)
 - [ ] **Install in one line:** a Claude Code plugin, and `uvx supreme-lead new` with no clone
-- [ ] **Tracing:** an OpenTelemetry span for every model call, with Langfuse as an option
 - [ ] **Model fallback** between aliases, through LiteLLM's router
 - [ ] **Eval tooling:** compare two runs, and generate a dataset to start from
 - [ ] **Behaviour tests for the working rules:** how often the agent in a generated project keeps each one, published with every release

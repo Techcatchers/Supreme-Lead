@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from app.facades import llm
+from app.facades import llm, tracing
 
 LIVE = os.environ.get("LIVE") == "1"
 HERE = Path(__file__).parent
@@ -44,9 +44,19 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
+@pytest.fixture(scope="session", autouse=True)
+def traces() -> Iterator[None]:
+    """Each case's run goes to OTEL_EXPORTER_OTLP_ENDPOINT when `.env` sets one (Phoenix with
+    `make up`), replayed or live. Unset, as in CI, nothing is sent."""
+    tracing.configure()
+    yield
+    tracing.shutdown()
+
+
 @pytest.fixture(autouse=True)
 def replay(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
-    if not LIVE:  # stand-ins: a replay never reads .env or reaches a model
+    # Stand-ins: a replay never reads .env's models or keys, or reaches a model.
+    if not LIVE:
         monkeypatch.setattr(llm, "DOTENV", tmp_path / "no.env")
         for alias in ("WORKHORSE", "EVERYDAY", "FAST"):
             monkeypatch.setenv(f"MODEL_{alias}", "anthropic/claude-replay")
