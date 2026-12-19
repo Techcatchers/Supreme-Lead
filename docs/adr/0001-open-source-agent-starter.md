@@ -107,15 +107,17 @@ Most teams will start a project by opening Claude Code in the template. So that 
 - **`init_project.py --questions`** prints every question, option, default and condition, the working rules and their flags, as about 5,000 characters of JSON. That's instead of the agent reading about 550 lines of script.
 - **Every answer is a flag,** so the agent never drives an interactive prompt.
 
-### D11. Projects keep up with the template (proposed)
+### D11. Projects keep up with the template (built 19 Dec 2026)
 The same setup across projects, updated over time, needs a way back from the template into a project made months ago. `.template.json` already records the version, every answer and the chosen rules. **`init_project.py --update <project>`** re-renders those answers with today's template into a temporary directory and applies the difference on a `chore/template-<version>` branch in the project, for the user to review as a PR. A file the project has changed since setup comes out as a conflict to resolve, never overwritten.
+
+**As built:** the difference is a git merge. Each update commits the new render onto a `template` branch in the project, whose first commit is the setup commit (the template's output before anyone changed it), and merges that into the review branch, so git's three-way merge keeps the project's changes. What `make setup` adds (the lockfiles, the vendored skills) stays as the setup commit had it. A rule kept as worded takes today's wording. `.template.json` now records the rules switched off, so a later update can tell them from rules the template adds. Projects made before that record don't get new rules, and the update says so.
 
 ## Build order
 1. D3 with D4: the facade reading every model from `.env` (built 7 Dec) and the evals with replay, then the runtime adapter for ADK, then for LangGraph, then the example agent with its fact-check (all built 7 Dec). Each step generates a project that passes `make check` and `make eval`.
 2. D6: the template's CI (built 7 Dec), then D7's docs (built 7 Dec) and D9's check (done 7 Dec). The fresh history and the push come last.
 3. **After the public release:**
    - D4's provider question for `.env.example`;
-   - D11's project updates, once the design is accepted;
+   - D11's project updates (built 19 Dec 2026);
    - D8's cap on what every session loads, and quiet commands: deferred by the user (7 Dec), since a new project loads about 1,800 tokens and the growth shows only as a project ages. Add the cap when a project's `HANDOFF.md` shows it, and quiet output only if a measurement says it matters.
 
 ## Open questions
