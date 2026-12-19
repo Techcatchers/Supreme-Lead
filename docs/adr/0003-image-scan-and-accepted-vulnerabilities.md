@@ -14,5 +14,6 @@ Accepted vulnerabilities also lived in one place per tool: `AUDIT_ACCEPTED` in `
 
 ## Consequences
 - A new CVE in the base image fails the next `images` job, `main` included, with no file changed. Rebuilding with `--pull` usually clears it.
+  - **Since 19 Dec 2026 the base images are pinned by digest** (OpenSSF Scorecard's Pinned-Dependencies), so a rebuild takes the same base. The fix is the weekly dependency PR that moves the digest, and CI's fresh build still runs `apt-get upgrade`. The uv image's digest moves with `UV_VERSION`.
 - The list is security debt, not an allowlist: the file's header and the self-review say so, and each line names when it goes.
 - Only the API image is scanned. The web image is for local development; the site ships as a static export.

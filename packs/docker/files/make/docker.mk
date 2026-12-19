@@ -20,7 +20,7 @@ logs:
 	docker compose logs -f --tail=200
 @@IF backend@@
 # UV_SEED=<dir>: a uv cache for the build to start from (CI passes its own; uv-seed in docker/api.Dockerfile).
-# --pull takes the newest base image, so a rebuild picks up its security fixes. The image is tagged
+# --pull fetches the base images afresh. They're pinned by digest, which the weekly dependency PRs move. The image is tagged
 # latest, and from a clean tree with `git describe` too (push that one: it names the commit), so no
 # pushable tag holds uncommitted changes. It's labelled with the commit.
 images: uv.lock  ## build the production image (the web is a static export: make build-web)
