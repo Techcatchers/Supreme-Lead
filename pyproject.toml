@@ -46,6 +46,7 @@ packages = ["supreme_lead"]
 "ask.py" = "supreme_lead/ask.py"
 "rules.py" = "supreme_lead/rules.py"
 "design.py" = "supreme_lead/design.py"
+"update.py" = "supreme_lead/update.py"
 "base" = "supreme_lead/base"
 "packs" = "supreme_lead/packs"
 

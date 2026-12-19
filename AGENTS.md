@@ -9,6 +9,9 @@ This repo generates new projects: the same Day-0 setup every time, kept current 
 4. **Create it:** `python3 init_project.py --yes --name "<name>" <flags>`. It writes `~/<slug>` (or `--out <dir>`), runs `make setup` (`--no-setup` skips it) and makes the first commit: `--git init` makes the repo with no commit, `--git none` no repo.
 5. **Check it** in the new directory, `make check` and `make audit` (after `--no-setup`, run `make setup` first). Then tell the user to open Claude Code there, where its own `CLAUDE.md`, `AGENTS.md`, subagents and rules take over.
 
+## Update a project made from the template
+`python3 init_project.py --update <project>` (or `supreme-lead --update`) renders the project's answers from its `.template.json` with today's template. It commits the result onto a `template` branch in the project, starting from the setup commit, then merges that into a new `chore/template-<version>` branch. What the template changed comes in, what the project changed stays, and a file both changed is a conflict, never an overwrite. Tell the user what it printed: the template's changes, any conflicts, and the next steps (`make setup` for the lockfiles, `make check`, then a PR). `--base <commit>` names the template's output when the project's first commit isn't the template's own.
+
 ## Change the template
 - **Layout:**
   - `base/`: every project;

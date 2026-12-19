@@ -364,7 +364,11 @@ def generate(ans: dict[str, str], *, run_git: bool = True) -> Path:
     meta = {
         "template_version": TEMPLATE_VERSION,
         "generated": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
-        "answers": {**{k: v for k, v in ans.items() if k not in ("out", "rules")}, "rules": rules.chosen(ans)},
+        "answers": {
+            **{k: v for k, v in ans.items() if k not in ("out", "rules", "rules_off")},
+            "rules": rules.chosen(ans),
+            "rules_off": rules.switched_off(ans),  # so `--update` can tell a rule switched off from a new one
+        },
         "packs": packs,
     }
     (out / ".template.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
@@ -426,6 +430,14 @@ def main() -> int:
     parser.add_argument("--rule", action="append", metavar="TEXT", help="add a working rule of your own (repeatable)")
     parser.add_argument("--yes", action="store_true", help="accept defaults for anything not given as a flag")
     parser.add_argument(
+        "--update",
+        metavar="PROJECT",
+        help="bring a project made from the template up to this version, on a chore/template-<version> branch to review",
+    )
+    parser.add_argument(
+        "--base", help="with --update: the commit holding the template's output, if not the setup commit"
+    )
+    parser.add_argument(
         "--git",
         choices=list(GIT_OPTIONS),
         help="commit (default): git init and a first commit; init: git init only; none",
@@ -450,6 +462,10 @@ def main() -> int:
         import selftest  # noqa: PLC0415
 
         return selftest.run()
+    if args.update:
+        import update  # noqa: PLC0415
+
+        return update.run(Path(args.update), args.base)
     ans = ask.collect(args)
     interactive = not args.yes and sys.stdin.isatty()
     missing = [n for n in skills_for(ans) if not (Path.home() / ".claude" / "skills" / n / "SKILL.md").exists()]

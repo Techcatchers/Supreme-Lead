@@ -136,6 +136,12 @@ def chosen(ans: dict[str, str]) -> list[tuple[str, str]]:
     return [tuple(r) for r in json.loads(ans["rules"])] if "rules" in ans else defaults(ans.get("docker") == "yes")
 
 
+def switched_off(ans: dict[str, str]) -> list[str]:
+    """The template's rules the project has neither kept nor reworded."""
+    have = {key.removesuffix("-reworded") for key, _ in chosen(ans)}
+    return [key for key, _ in RULES if key not in have]
+
+
 def markdown(rules: list[tuple[str, str]]) -> str:
     return "\n".join(f"- {text}" for _, text in rules) or "- None chosen at setup."
 

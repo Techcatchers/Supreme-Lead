@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
+import shutil
 import sys
 import tempfile
 import tomllib
@@ -347,6 +349,7 @@ REPO_AREA_CASES: dict[str, set[str]] = {
     ".github/CODEOWNERS": {"workflows"},
     "pyproject.toml": {"selftest", "dependencies"},
     "supreme_lead/__init__.py": {"selftest", "ruff"},
+    "update.py": {"selftest", "ruff"},
     "plugin/skills/new/SKILL.md": {"selftest"},
     ".claude-plugin/marketplace.json": {"selftest"},
     ".github/workflows/release.yml": {"workflows", "dependencies"},
@@ -445,6 +448,60 @@ def check_plugin() -> list[str]:
     problems += [
         f"pyproject.toml doesn't package {p}" for p in ("init_project.py", "base", "packs") if p not in included
     ]
+    return problems
+
+
+def check_update(base: dict[str, str], tmp: str) -> list[str]:
+    """`--update` brings in what the template changed, added and removed, and keeps the project's changes."""
+    import contextlib  # noqa: PLC0415
+    import io  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+
+    import update  # noqa: PLC0415
+
+    out = ip.generate({**base, "frontend": "none", "backend": "fastapi", "agents": "adk", "cloud": "none",
+                       "iac": "none", "docker": "no", "ci": "none", "design": "none", "out": f"{tmp}/update"}, run_git=False)  # fmt: skip
+    changed, added, removed = out / "docs/guidelines/day0.md", out / "docs/guidelines/versioning.md", out / "OLD.md"
+    today, new = changed.read_text(encoding="utf-8"), added.read_text(encoding="utf-8")
+    changed.write_text(today + "\nA line the old template had.\n", encoding="utf-8")  # a project from an older template
+    added.unlink()
+    removed.write_text("A file the old template made.\n", encoding="utf-8")
+    identity = {
+        "GIT_AUTHOR_NAME": "t",
+        "GIT_AUTHOR_EMAIL": "t@t",
+        "GIT_COMMITTER_NAME": "t",
+        "GIT_COMMITTER_EMAIL": "t@t",
+    }
+    env = {**os.environ, **identity}
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", "chore: project setup (selftest)"]):
+        subprocess.run(["git", *args], cwd=out, env=env, check=True)  # noqa: S603, S607
+    readme = out / "README.md"
+    readme.write_text(readme.read_text(encoding="utf-8") + "\nOur own line.\n", encoding="utf-8")
+    subprocess.run(["git", "commit", "-qam", "feat: ours"], cwd=out, env=env, check=True)  # noqa: S603, S607
+    saved = {key: os.environ.get(key) for key in identity}
+    os.environ.update(identity)  # update runs git with this process's environment
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = update.run(out)
+    finally:
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+    problems = [] if code == 0 else [f"--update exited {code}"]
+    branch = subprocess.run(
+        ["git", "branch", "--show-current"], cwd=out, capture_output=True, text=True, check=True
+    ).stdout.strip()  # noqa: S603, S607
+    problems += [] if branch == f"chore/template-{ip.TEMPLATE_VERSION}" else [f"--update left the project on {branch}"]
+    if changed.read_text(encoding="utf-8") != today:
+        problems.append("--update didn't bring in a file the template changed")
+    if not added.exists() or added.read_text(encoding="utf-8") != new:
+        problems.append("--update didn't add a file the template added")
+    if removed.exists():
+        problems.append("--update kept a file the template removed")
+    if "Our own line." not in readme.read_text(encoding="utf-8"):
+        problems.append("--update lost the project's own change")
     return problems
 
 
@@ -626,6 +683,11 @@ def run() -> int:
         f"[{'ok' if not repo else 'FAIL'}] CI areas: {len(AREA_CASES)} paths for projects (in each render), {len(REPO_AREA_CASES)} for this repo, and each render's pack folders{''.join(chr(10) + '      - ' + r for r in repo)}"
     )
     with tempfile.TemporaryDirectory() as tmp:
+        upd = check_update(base, tmp) if shutil.which("git") else ["git isn't installed"]
+        failures += bool(upd)
+        print(
+            f"[{'ok' if not upd else 'FAIL'}] --update: the template's changes in, the project's kept{''.join(chr(10) + '      - ' + u for u in upd)}"
+        )
         for i, combo in enumerate(combos, 1):
             ans = {**base, **combo, "out": f"{tmp}/p{i}"}
             out = ip.generate(ans, run_git=False)

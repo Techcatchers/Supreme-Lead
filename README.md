@@ -76,6 +76,8 @@ No clone needed: `uvx` fetches the generator and runs it. **Or let Claude Code a
 /supreme-lead:new demo
 ```
 
+**Later, to take the template's improvements:** `uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead --update ~/demo` merges today's template into the project on a `chore/template-<version>` branch, for you to review as a PR. What you changed stays, and a file you and the template both changed is a conflict to resolve, never overwritten.
+
 To change the template itself, clone it and run `python3 init_project.py` with the same flags.
 
 That's a FastAPI backend with a Google ADK agent on LiteLLM, its guidelines, hooks and Claude Code setup, and a first commit. Now point the three model aliases at your local model (or put the same lines in `.env`) and ask the example agent a question:
@@ -266,7 +268,7 @@ Each piece below exists somewhere. As of 19 Dec 2026, going by each project's RE
 | **App features** | – | – | JWT auth, password recovery and email | JWT auth, rate limiting, long-term memory (mem0 and pgvector), migrations |
 | **Day-0 gates** | Lint, types, tests with coverage, import contracts, a file cap, 18+ hooks, a dependency audit and an image scan | Ruff | Pytest, Playwright and GitHub Actions | – |
 | **Coding-agent setup** | `CLAUDE.md`, `AGENTS.md`, subagents, path rules, working rules and a self-review | Skills for Claude Code, Codex and Antigravity | – | – |
-| **Updating a project later** | Planned: `--update` | `scaffold upgrade` | – | – |
+| **Updating a project later** | `--update`: today's template merged in, on a branch to review | `scaffold upgrade` | – | – |
 | **Licence** | Apache-2.0 | Apache-2.0 | MIT | MIT |
 
 <sub>– : not in that project's README on 19 Dec 2026. Each project moves fast; corrections are welcome in an issue.</sub>
@@ -617,7 +619,7 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 - [x] A change log or the git history, chosen at setup ([ADR 0002](docs/adr/0002-optional-changelog.md))
 - [x] Tracing: OpenTelemetry spans for every agent run, model call and tool call, with Phoenix in `make up` and Langfuse one `.env` line away ([ADR 0005](docs/adr/0005-tracing-opentelemetry-phoenix.md))
 - [x] Install in one line: `uvx --from git+…/Supreme-Lead supreme-lead new`, or the Claude Code plugin's `/supreme-lead:new`. On PyPI, `uvx supreme-lead new`, once the first release is published
-- [ ] **`init_project.py --update <project>`:** bring a months-old project up to today's template, as a PR to review (ADR 0001, D11)
+- [x] **`--update <project>`:** a months-old project brought up to today's template on a `chore/template-<version>` branch to review: the template's changes merged in, the project's kept, a clash a conflict (ADR 0001, D11)
 - [ ] A provider question at setup, filling `.env.example` with that provider's model IDs and key names (ADR 0001, D4)
 - [ ] A budget on what every session loads, once a real project's `HANDOFF.md` shows the need (ADR 0001, D8)
 - [ ] **Model fallback** between aliases, through LiteLLM's router
