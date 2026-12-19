@@ -1,0 +1,30 @@
+name: Bug report
+description: A new project isn't green on day 0, or init_project.py does the wrong thing.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: A security problem? Don't open an issue; report it privately (SECURITY.md).
+  - type: input
+    id: command
+    attributes:
+      label: The command you ran
+      description: The init_project.py line with its flags, or the make target.
+      placeholder: python3 init_project.py --name demo --yes --frontend none
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what you expected
+      description: Paste the failing output (trim it to the error).
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The template version (in .template.json), your OS, and the output of `python3 --version; uv --version; node --version`.
+    validations:
+      required: true

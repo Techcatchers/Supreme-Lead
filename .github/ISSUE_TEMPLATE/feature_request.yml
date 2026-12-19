@@ -1,0 +1,22 @@
+name: Feature or pack request
+description: A stack, cloud, framework or guard the template should set up.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What a new project should get
+      description: The choice (a frontend, backend, agent framework, cloud, CI...) or the guard, and why it belongs on day 0.
+    validations:
+      required: true
+  - type: textarea
+    id: bar
+    attributes:
+      label: How it meets the bar
+      description: Every pack has a formatter, a linter, a type checker and tests, the 400-line cap, a pre-commit hook, a CI job per provider and a guideline (CONTRIBUTING.md, "Adding a pack"). What would those be?
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to build it, with a review

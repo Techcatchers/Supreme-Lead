@@ -21,7 +21,13 @@ Thanks for helping. The template's promise is that what it generates is green on
 4. An agent change ships with its eval: record it on a model you can share (`make eval LIVE=1`, a local Ollama model is fine), read the recordings, and commit them in the pack.
 5. Add a `CHANGELOG.md` entry under Unreleased.
 6. A decision that spans packs gets an ADR in `docs/adr/`.
-7. Raise a PR. CI runs the selftest and renders an ADK project with Next.js and a LangGraph API project through steps 3 and 4's checks; it's green only when its jobs ran. PRs merge with a merge commit.
+7. Run `uvx ruff@0.17.4 format .` and `uvx ruff@0.17.4 check .` for the scripts beside `init_project.py` (`ruff.toml`; `packs/` and `base/` are checked through their renders).
+8. Raise a PR. `main` takes changes only by PR, and these checks must pass first:
+   - **ci:** the selftest, then an ADK project with Next.js and a LangGraph API project through steps 3 and 4's checks;
+   - **lint:** ruff (lint and format), actionlint and zizmor on the workflows;
+   - **security:** CodeQL on the Python and the workflows, dependency review, and gitleaks on every commit.
+
+   A maintainer's review is needed too, and open conversations must be resolved. PRs merge with a merge commit, and a branch that's behind `main` is updated first.
 
 ## Adding a pack
 

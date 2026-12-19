@@ -1,0 +1,9 @@
+# The template's own Python: init_project.py and the scripts beside it, and bench/. Required in CI (lint.yml).
+# packs/ and base/ hold template files with @@ markup; CI checks what they render to instead.
+line-length = 120
+target-version = "py314"
+extend-exclude = ["packs", "base"]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]  # the formatter wraps code; long strings stay as written

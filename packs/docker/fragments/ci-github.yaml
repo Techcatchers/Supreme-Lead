@@ -6,7 +6,7 @@
       # uv-seed: the python job's uv cache, so the image downloads nothing while uv.lock is unchanged.
       # On a miss this job fills it with every package, dev ones too, so whichever job saves it first
       # saves it whole. To revert: drop these two steps and UV_SEED, then build with plain `make images`.
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { version: "@@UV_VERSION@@", enable-cache: true, prune-cache: false }
       - run: uv sync --frozen
       - name: Build the api image

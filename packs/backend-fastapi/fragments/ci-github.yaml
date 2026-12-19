@@ -2,7 +2,7 @@
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "@@UV_VERSION@@"  # pinned@@IF docker@@: bump it with docker/api.Dockerfile's@@ENDIF_INLINE@@
           enable-cache: true
