@@ -17,27 +17,26 @@
 @@IF ui@@
 2. **Big UI change:** the `designer` makes an HTML artifact in `../@@PROJECT_SLUG@@-notes/design/`, outside the repo. Give the user its `file://` link first, then ask the design questions. **Stop for the user's approval.**
 @@ENDIF@@
-3. **Build:**
+3. **Build and test it in this session,** writing the tests with the code, until `make check` passes.
 @@IF frontend@@
-   - `ui-dev` works in `web/`.
+   - **A large, self-contained part of `web/`** can go to `ui-dev`@@IF backend@@, in parallel with `backend-dev` when both sides of a feature build against an agreed API contract@@ENDIF_INLINE@@.
 @@ENDIF@@
 @@IF backend@@
-   - `backend-dev` works in `app/`@@IF agents@@, `evals/`@@ENDIF_INLINE@@.
+   - **A large, self-contained part of `app/`**@@IF agents@@ or `evals/`@@ENDIF_INLINE@@ can go to `backend-dev`.
 @@ENDIF@@
-   - They can run in parallel when the work is independent.
-4. **Verify:** `qa-tester` writes and runs tests and reports defects.
-5. **Review:** `code-reviewer` produces read-only, ranked findings. Fix every blocker.
+4. **A big test pass** (end-to-end and accessibility suites, a new layer of tests, a noisy failing suite): `qa-tester`.
+5. **Review:** `code-reviewer` reads the diff with fresh eyes and gives read-only, ranked findings. Fix every blocker.
 6. **Hand over:** go through `docs/SELF_REVIEW.md` and send its handover message.
 7. **The user approves.** Only then commit on the branch@@IF changelog@@, with `CHANGELOG.md` updated@@ENDIF_INLINE@@, push it and raise a PR to `main` (`docs/guidelines/versioning.md`). It's ready when @@IF ci@@its CI is green@@ENDIF_INLINE@@@@IF !ci@@`make check` passes (no CI yet)@@ENDIF_INLINE@@. **The user merges.**@@IF rule-tidy-after-merge@@ Then run `make tidy`.@@ENDIF_INLINE@@@@IF rule-approve-commits@@ Commits, tags and pushes always prompt.@@ENDIF_INLINE@@
 
-Small changes can skip steps 1 and 2. Steps 6 and 7 are never skipped.
+Steps 1, 2 and 4 are for the changes they name. Steps 5 to 7 are never skipped, except that a docs-only change needs no review.
 
 ## Commands
 `make setup` · `make check` · `make fmt` · `make lint` · `make typecheck` · `make test` · `make audit` · `make tidy`@@IF backend@@ · `make up` (local Postgres)@@ENDIF_INLINE@@@@IF agents@@ · `make eval`@@ENDIF_INLINE@@@@IF iac@@ · `make tf-validate` · `make tf-plan`@@ENDIF_INLINE@@
 
 ## Subagents and runs
 - **Stop a stalled run early:** an agent, a test loop or a long job that spins, repeats the same failure, or makes calls with no new signal. Retry with a tighter scope.
-- **Brief subagents with the rules that apply,** such as where artifacts go. Details: `docs/guidelines/claude-code-setup.md`.
+- **Brief subagents with the rules that apply,** such as where artifacts go. When one pays, and the details: `docs/guidelines/claude-code-setup.md`.
 
 ## Gotchas
 - **`main` is protected:** changes arrive only by PR.

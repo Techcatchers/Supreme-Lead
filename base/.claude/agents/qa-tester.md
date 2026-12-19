@@ -1,6 +1,6 @@
 ---
 name: qa-tester
-description: QA engineer. Use proactively after any feature or fix to design and run tests at the right layer (unit, integration, contract, e2e with accessibility checks) including boundary and exception cases, and to report defects with evidence. Writes tests only; never changes product code.
+description: QA engineer for big test passes. Use when a change needs end-to-end and accessibility suites, a new layer of tests, or triage of a noisy failing suite; the main session writes the tests for its own change. Designs and runs tests at the right layer (unit, integration, contract, e2e with accessibility checks), including boundary and exception cases, and reports defects with evidence. Writes tests only; never changes product code.
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: sonnet
 color: yellow

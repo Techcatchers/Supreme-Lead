@@ -507,6 +507,8 @@ There's no Next.js server anywhere. `next build` writes `web/out/`, and the CDN 
 | `qa-tester` | ✓ | ✓ | ✓ |
 | `code-reviewer` (read-only) | ✓ | ✓ | ✓ |
 
+**They're used when they pay** ([ADR 0004](docs/adr/0004-subagents-on-demand.md)). Each starts with an empty context and re-reads the code, so the main session builds and tests most changes itself. The reviewer reads every change with fresh eyes, the architect and the designer come before the code, and the developers and `qa-tester` take large, parallel or noisy work.
+
 </details>
 
 <details>

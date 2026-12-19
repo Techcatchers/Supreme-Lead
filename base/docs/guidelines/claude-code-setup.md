@@ -38,13 +38,21 @@ So `CLAUDE.md` stays beside them, and `@AGENTS.md` resolves without a path.
 | `designer` | opus | HTML design artifacts for the design gate; maintaining `DESIGN.md` and `PRODUCT.md` |
 @@ENDIF@@
 @@IF frontend@@
-| `ui-dev` | opus | `web/`, built from approved designs |
+| `ui-dev` | opus | A large, self-contained part of `web/`, built from approved designs, or the web side of parallel work |
 @@ENDIF@@
 @@IF backend@@
-| `backend-dev` | opus | `app/`, tests and migrations@@IF agents@@, agents and evals@@ENDIF_INLINE@@ |
+| `backend-dev` | opus | A large, self-contained part of `app/`, its tests and migrations@@IF agents@@, agents and evals@@ENDIF_INLINE@@, or the API side of parallel work |
 @@ENDIF@@
-| `qa-tester` | sonnet | Tests and defect reports. Edits tests only. |
-| `code-reviewer` | opus | Read-only, ranked findings before every handover |
+| `qa-tester` | sonnet | Big test passes: end-to-end and accessibility suites, a new layer of tests, triaging a noisy suite. Edits tests only. |
+| `code-reviewer` | opus | Read-only, ranked findings on every change before the handover (docs-only changes aside) |
+
+**When a subagent pays.** It starts with an empty context, re-reads `AGENTS.md`, the guidelines and the code, and hands back a summary, so the user's intent thins at each handoff. Anthropic measured multi-agent work at about 15 times the tokens of a chat, and coding has fewer truly parallel tasks than research. So the main session builds and tests most changes itself, and a subagent is for:
+- **a review with fresh eyes** (`code-reviewer`): it doesn't share the author's blind spots, and it can't edit;
+- **a decision or a design** (`architect`@@IF ui@@, `designer`@@ENDIF_INLINE@@), which comes before the code;
+- **work that splits cleanly**@@IF frontend@@: both sides of a feature against an agreed API contract, in parallel@@ENDIF_INLINE@@, or a large, self-contained part;
+- **noisy output** you'd rather not keep in the main session: a big test pass, long logs, a wide search.
+
+It doesn't pay for a small change, for one change handed from role to role, or for edits that touch each other.
 
 **Models:**
 - **Every agent names its model:** Opus for architecture, design, building and review; Sonnet for routine testing.@@IF rule-subagent-models@@ The working rules in `AGENTS.md` set the limits.@@ENDIF_INLINE@@
@@ -53,7 +61,7 @@ So `CLAUDE.md` stays beside them, and `@AGENTS.md` resolves without a path.
 @@ENDIF@@
 
 **Maintaining agents:**
-- **Descriptions decide automatic delegation,** so keep them specific, starting with "Use proactively…" where that fits.
+- **Descriptions decide automatic delegation,** so keep them specific. Only the agents worth a cold start on every change they match say "Use proactively": the reviewer, the architect@@IF ui@@ and the designer@@ENDIF_INLINE@@.
 - **Agent files are code:** change them through a PR@@IF changelog@@ with a CHANGELOG entry@@ENDIF_INLINE@@.
 - **Add a new agent only** when an existing one can't cover a recurring job.
 - **Check that every skill an agent preloads exists,** after Day 0 and after every upgrade.
@@ -93,7 +101,7 @@ The project has **no skills of its own**. Rules say what must hold; guidelines s
 **Before adding a Claude hook:** it must be fast (under 5 s per edit) and deterministic, it must not write to an external system, and it needs a PR.
 
 ## Workflow
-**The flow:** architect (ADR)@@IF ui@@ → designer (artifact, then **the user approves**)@@ENDIF_INLINE@@ → the developers → `qa-tester` → `code-reviewer` → `docs/SELF_REVIEW.md` → the handover → **the user approves** → commit on the branch, push it and raise a PR to `main` → CI green → **the user merges**. The git steps are in `versioning.md`.
+**The flow:** architect (ADR)@@IF ui@@ → designer (artifact, then **the user approves**)@@ENDIF_INLINE@@ → build and test in the main session (a developer agent for a large or parallel part, `qa-tester` for a big test pass) → `code-reviewer` → `docs/SELF_REVIEW.md` → the handover → **the user approves** → commit on the branch, push it and raise a PR to `main` → CI green → **the user merges**. The git steps are in `versioning.md`.
 
 @@IF ui@@
 - **Design questions come after the link.** When an artifact is ready, put its full `file://` link at the top of the message, then the options, then the questions. Never open a question prompt before the user has the link: it hides the conversation.
