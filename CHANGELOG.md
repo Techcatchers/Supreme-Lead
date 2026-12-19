@@ -18,6 +18,14 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - **Langfuse** is documented in `.env.example` as an endpoint and a key.
   - **Guarded and tested:** an import contract keeps `opentelemetry` in the facade, and 7 tests cover the spans.
   - **Verified:** an ADK project and a LangGraph project pass `make check` and `make audit`; with Docker, `make up` brings Phoenix up and the evals' 50 spans arrived under the project's name.
+- **A fallback per model alias, opt-in and never silent.**
+  - **How:** `MODEL_<ALIAS>_FALLBACK` in `.env` names a model that a call goes to when the alias's model fails after its retries, through LiteLLM's router. An alias with none set has none, as before.
+  - **Visible:** startup checks the fallback's key and logs it (`llm.ready`). Each fallback call is a warning (`llm.fallback`), its `llm.call` names the model that answered, and its span has `app.llm.fallback`.
+- **`make eval-compare`:** each eval's last two runs side by side, as Markdown for a PR.
+  - **What it shows:** pass rates, regressions and fixes by case, and each score's mean.
+  - **Picking runs:** `BASE=` and `HEAD=` choose others; each `make eval` now names its run in `evals/out/`.
+  - **Gating:** it exits 1 on a regression.
+- **Tested:** 6 tests (3 for the fallback, 3 for the comparison). ADK and LangGraph projects pass `make check`.
 
 ### Changed
 - **Node 26**, the Active LTS since 2026-10-28 (Node 24 is in maintenance): `.nvmrc`, the web `engines` and `@types/node`, and the web dev image move together. The frontend guideline says when to move to the next LTS, and Dependabot no longer proposes Node or `@types/node` majors, which move by hand (Renovate already keeps to LTS majors).
@@ -45,12 +53,13 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - **This repo:** `.github/actions/changes` gates the selftest, both renders, ruff, the workflow lint and dependency review. CodeQL and gitleaks still run on every PR: the ruleset's code scanning rule needs a CodeQL result, and a doc can leak a secret. Docs here are `docs/`, Markdown at the root or directly in `.github/`, the issue forms, `LICENSE` and `NOTICE`; never `base/` or `packs/`.
   - **The renders are now two jobs,** using `.github/actions/render`, because a skipped matrix job may not report under the check names the ruleset requires.
   - **Selftest:** it checks each rule on 22 project paths and 18 repo paths, and that every generated job but `changes` and `commits` waits for `changes`.
-
 - **Each CI job runs only for its own area,** in generated projects and here, extending the docs-only rule.
   - **Generated projects:** `changes` sorts the changed files into python, web, images and terraform. The CI, the Makefile and `security/` run every job, and so does a new weekly run, so the audits and the image scan see new advisories.
   - **This repo:** each render runs only for the generator, `base/` and the packs it renders (a Docker, IaC or Azure pack change runs the selftest alone). Ruff runs for Python, the workflow lint for `.github/`, and the dependency review for manifests and actions.
   - **Selftest:** it checks 37 project paths and 26 repo paths, and each render's pattern against `init_project.py`'s packs for its flags.
 - **The README's Day-0 numbers, rerun** after Python 3.15, uv 0.14.0, tracing and the CI areas, with `bench/day0.py`'s method: 12 runs, all green. Day 0 now has 27 Python tests at 96% coverage (the tracing facade's OTLP path runs only with an endpoint) and 6 import contracts. Each Claude session loads about 1,710 to 2,210 tokens, up from 1,590 to 2,050 with the guard rule and the subagent guidance. Warm, the quick start reaches green in 33 s, the full stack in 63 s and the LangGraph API in 29 s.
+- **The import contracts use import-linter's `ignored_imports`,** since `ignore_imports` is deprecated.
+
 ### Fixed
 - **Azure CI read every `.md` file as docs,** agent prompts included. A PR that changed only `app/agents/answer/prompt.md` skipped the python job, so its tests and evals never ran. Markdown under `app/` is now code.
 - **The commit subject check accepts `style` and git's own `Revert "…"` and `Reapply "…"` subjects,** so a `git revert` no longer fails the `commits` job. `versioning.md` lists `style` and `revert`.

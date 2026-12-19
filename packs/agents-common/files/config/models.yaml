@@ -2,14 +2,19 @@
 # alias's model as MODEL_<ALIAS>: any model LiteLLM supports, as provider/model
 # (https://docs.litellm.ai/docs/providers). Provider keys use LiteLLM's own names. An unset MODEL_
 # variable or a missing key stops the app at startup (app/facades/llm.py).
-# No fallbacks by default (no silent fallbacks): add an explicit `fallbacks:` entry through a PR and an eval run.
+# Fallbacks: none unless `.env` sets MODEL_<ALIAS>_FALLBACK (and _FALLBACK_API_BASE if it needs one). A call
+# goes there when the alias's model fails after its retries; it's logged as a warning and marked on its span.
+# Run the evals live on the fallback model before relying on it.
 model_list:
   - model_name: workhorse   # extraction, drafting, the main reasoning steps
     litellm_params: { model: os.environ/MODEL_WORKHORSE, api_base: os.environ/MODEL_WORKHORSE_API_BASE, timeout: 120 }
+    fallback: { model: os.environ/MODEL_WORKHORSE_FALLBACK, api_base: os.environ/MODEL_WORKHORSE_FALLBACK_API_BASE }
   - model_name: everyday    # routine sub-agents, formatting, summaries
     litellm_params: { model: os.environ/MODEL_EVERYDAY, api_base: os.environ/MODEL_EVERYDAY_API_BASE, timeout: 90 }
+    fallback: { model: os.environ/MODEL_EVERYDAY_FALLBACK, api_base: os.environ/MODEL_EVERYDAY_FALLBACK_API_BASE }
   - model_name: fast        # simulators, judges, bulk drafts
     litellm_params: { model: os.environ/MODEL_FAST, api_base: os.environ/MODEL_FAST_API_BASE, timeout: 60 }
+    fallback: { model: os.environ/MODEL_FAST_FALLBACK, api_base: os.environ/MODEL_FAST_FALLBACK_API_BASE }
 @@IF cloud=aws@@
   # Bedrock in .env: MODEL_WORKHORSE=bedrock/<model-id>, with AWS_REGION_NAME and AWS credentials.
 @@ENDIF@@
