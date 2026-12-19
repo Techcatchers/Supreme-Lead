@@ -1,17 +1,36 @@
-# Whether a pull request or a push to main changes anything besides the docs. A workflow's other jobs wait for
-# it and skip when `code` is false. A job skipped by its `if` reports success, so a required check still
-# passes, where a workflow skipped by a path filter would leave it pending and block the merge.
+# Which checks a pull request or a push to main needs: each output is 'true' when a changed file is in that
+# check's area. The workflows' other jobs wait for this and skip when theirs is 'false'. A job skipped by its
+# `if` reports success, so a required check still passes, where a workflow skipped by a path filter would leave
+# it pending and block the merge.
 #
-# Docs: docs/, Markdown at the root or directly in .github/, the issue forms, LICENSE and NOTICE. base/ and
-# packs/ are never docs here: their Markdown is what projects are generated from. Any doubt (an event with no
-# diff, a commit that can't be fetched) counts as code, so the checks run.
+# - Docs (DOCS) are in no area: docs/, Markdown at the root or directly in .github/, the issue forms, LICENSE
+#   and NOTICE. base/ and packs/ are never docs here: their Markdown is what projects are generated from.
+# - Each render's area is the generator, base/ and the packs it renders (with its `when-` folders): the
+#   selftest checks that against init_project.py's own choice of packs for the render's flags.
+# - This action (ALL) is in every area, and so is any doubt: an event with no diff, or a commit that can't be
+#   fetched.
 # The caller checks out with fetch-depth 2 (a PR's merge commit and the base it merges into).
 name: changes
-description: Outputs code=false when every changed file is documentation
+description: Outputs, for each check, whether the change touches its area
 outputs:
-  code:
-    description: "'false' when every changed file is documentation, else 'true'"
-    value: ${{ steps.detect.outputs.code }}
+  selftest:
+    description: init_project.py --selftest
+    value: ${{ steps.detect.outputs.selftest }}
+  render-adk:
+    description: the ADK and Next.js render
+    value: ${{ steps.detect.outputs.render-adk }}
+  render-langgraph:
+    description: the LangGraph API render
+    value: ${{ steps.detect.outputs.render-langgraph }}
+  ruff:
+    description: ruff on the scripts beside init_project.py
+    value: ${{ steps.detect.outputs.ruff }}
+  workflows:
+    description: actionlint and zizmor
+    value: ${{ steps.detect.outputs.workflows }}
+  dependencies:
+    description: dependency review
+    value: ${{ steps.detect.outputs.dependencies }}
 runs:
   using: composite
   steps:
@@ -21,6 +40,13 @@ runs:
         EVENT: ${{ github.event_name }}
         BEFORE: ${{ github.event.before }}
         DOCS: '^(docs/.*|[^/]+\.md|\.github/[^/]+\.md|\.github/ISSUE_TEMPLATE/.+|LICENSE|NOTICE)$'
+        ALL: '^\.github/actions/changes/'
+        AREA_SELFTEST: '^(init_project|ask|rules|design|selftest)\.py$|^(base|packs)/|^\.github/workflows/ci\.yml$'
+        AREA_RENDER_ADK: '^(init_project|ask|rules|design)\.py$|^base/|^packs/(backend-fastapi|design-system|design-impeccable|ci-github|changelog)/|^packs/frontend-nextjs/(files|fragments|when-shape=app)/|^packs/agents-common/(files|fragments|when-agents=adk)/|^\.github/(workflows/ci\.yml|actions/render/)'
+        AREA_RENDER_LANGGRAPH: '^(init_project|ask|rules|design)\.py$|^base/|^packs/(backend-fastapi|ci-github)/|^packs/agents-common/(files|fragments|when-agents=langgraph)/|^\.github/(workflows/ci\.yml|actions/render/)'
+        AREA_RUFF: '^([^/]+|bench/.+|\.github/.+)\.py$|^ruff\.toml$|^\.github/workflows/lint\.yml$'
+        AREA_WORKFLOWS: '^\.github/'
+        AREA_DEPENDENCIES: '(^|/)(pyproject\.toml|uv\.lock|package(-lock)?\.json|requirements[^/]*\.txt)$|^\.github/(workflows|actions)/'
       run: |
         set -uo pipefail
         range=""
@@ -29,10 +55,14 @@ runs:
         elif [ "$EVENT" = push ] && [ -n "${BEFORE//0/}" ] && git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then
           range="$BEFORE HEAD"
         fi
-        code=true
         # shellcheck disable=SC2086 # range is two words
-        if [ -n "$range" ] && files=$(git diff --name-only $range) && [ -n "$files" ]; then
-          echo "$files"
-          grep -vE "$DOCS" <<<"$files" >/dev/null || code=false
+        if [ -z "$range" ] || ! files=$(git diff --name-only $range) || [ -z "$files" ]; then
+          files=ALL # any doubt: every area
         fi
-        echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+        echo "$files"
+        code=$(grep -vE "$DOCS" <<<"$files" || true)
+        for area in selftest render-adk render-langgraph ruff workflows dependencies; do
+          pattern="AREA_$(tr 'a-z-' 'A-Z_' <<<"$area")"
+          if [ "$files" = ALL ] || grep -E "$ALL|${!pattern}" <<<"$code" >/dev/null; then hit=true; else hit=false; fi
+          echo "$area=$hit" | tee -a "$GITHUB_OUTPUT"
+        done

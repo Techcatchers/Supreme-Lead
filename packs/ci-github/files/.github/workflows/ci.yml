@@ -3,44 +3,62 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "0 5 * * 1"  # weekly, every job: the audits and the image scan see new advisories
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # A change to the docs alone runs no checks@@IF !changelog@@ but the commit subjects@@ENDIF_INLINE@@: the other jobs wait for this one and skip
-  # when it finds no code. A job skipped by its `if` reports success, so a required check still passes; a
-  # workflow skipped by a path filter would leave it pending and block the merge.
-  # Docs: docs/, Markdown at the root or in .github/, .claude/ or infra/, LICENSE and NOTICE. Markdown anywhere
-  # else is code@@IF agents@@ (app/'s prompts are Markdown)@@ENDIF_INLINE@@, and so is any doubt: then every job runs.
+  # Each job runs only when the change touches what it checks: `changes` sorts the changed files by area
+  # (the patterns below), and a job whose area didn't change is skipped. A job skipped by its `if` reports
+  # success, so a required check still passes; a workflow skipped by a path filter would leave it pending.
+  # - Docs (DOCS) are in no area@@IF !changelog@@; the commit subjects are checked on every PR@@ENDIF_INLINE@@. Markdown outside docs/, the root,
+  #   .github/, .claude/ and infra/ is code@@IF agents@@ (app/'s prompts are Markdown)@@ENDIF_INLINE@@.
+  # - The CI, the Makefile and security/ (ALL) are in every area, as is any doubt (no diff to read).
+  # - The weekly run checks everything, for new advisories in code no one changed.
   changes:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.detect.outputs.code }}
+      python: ${{ steps.detect.outputs.python }}
+      web: ${{ steps.detect.outputs.web }}
+      images: ${{ steps.detect.outputs.images }}
+      terraform: ${{ steps.detect.outputs.terraform }}
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 2 }  # a PR's merge commit and the base it merges into
       - id: detect
-        name: Docs only?
+        name: Which areas changed?
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
           DOCS: '^(docs/.*|[^/]+\.md|\.(github|claude)/.+\.md|infra/.+\.md|LICENSE|NOTICE)$'
+          ALL: '^(Makefile|make/.+|\.github/workflows/.+|azure-pipelines\.yml|security/.+)$'
+          AREA_PYTHON: '\.py$|^(app|tests|evals|config)/|^(pyproject\.toml|uv\.lock|\.python-version)$'
+          AREA_WEB: '^web/|^\.nvmrc$|^scripts/.+\.mjs$'
+          AREA_IMAGES: '(^|/)(Dockerfile|\.dockerignore)$|\.Dockerfile$|^docker/|^docker-compose\.ya?ml$|(^|/)(pyproject\.toml|package(-lock)?\.json)$|^(uv\.lock|\.python-version|\.nvmrc)$'
+          AREA_TERRAFORM: '^infra/'
         run: |
           set -uo pipefail
           range=""
           if [ "$EVENT" = pull_request ]; then
             range="HEAD^1 HEAD"
-          elif [ -n "${BEFORE//0/}" ] && git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then
+          elif [ "$EVENT" = push ] && [ -n "${BEFORE//0/}" ] && git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then
             range="$BEFORE HEAD"  # a push: everything since main's last tip
           fi
-          code=true
           # shellcheck disable=SC2086 # range is two words
-          if [ -n "$range" ] && files=$(git diff --name-only $range) && [ -n "$files" ]; then
-            echo "$files"
-            grep -vE "$DOCS" <<<"$files" >/dev/null || code=false
+          if [ -z "$range" ] || ! files=$(git diff --name-only $range) || [ -z "$files" ]; then
+            files=ALL  # the weekly run, or any doubt: every area
           fi
-          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+          echo "$files"
+          code=$(grep -vE "$DOCS" <<<"$files" || true)
+          echo "code=$([ -n "$code" ] && echo true || echo false)" | tee -a "$GITHUB_OUTPUT"
+          for area in python web images terraform; do
+            pattern="AREA_$(tr a-z A-Z <<<"$area")"
+            if [ "$files" = ALL ] || grep -E "$ALL|${!pattern}" <<<"$code" >/dev/null; then hit=true; else hit=false; fi
+            echo "$area=$hit" | tee -a "$GITHUB_OUTPUT"
+          done
 @@IF changelog@@
 
   changelog:

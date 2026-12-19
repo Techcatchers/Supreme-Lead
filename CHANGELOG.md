@@ -46,6 +46,10 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - **The renders are now two jobs,** using `.github/actions/render`, because a skipped matrix job may not report under the check names the ruleset requires.
   - **Selftest:** it checks each rule on 22 project paths and 18 repo paths, and that every generated job but `changes` and `commits` waits for `changes`.
 
+- **Each CI job runs only for its own area,** in generated projects and here, extending the docs-only rule.
+  - **Generated projects:** `changes` sorts the changed files into python, web, images and terraform. The CI, the Makefile and `security/` run every job, and so does a new weekly run, so the audits and the image scan see new advisories.
+  - **This repo:** each render runs only for the generator, `base/` and the packs it renders (a Docker, IaC or Azure pack change runs the selftest alone). Ruff runs for Python, the workflow lint for `.github/`, and the dependency review for manifests and actions.
+  - **Selftest:** it checks 37 project paths and 26 repo paths, and each render's pattern against `init_project.py`'s packs for its flags.
 ### Fixed
 - **Azure CI read every `.md` file as docs,** agent prompts included. A PR that changed only `app/agents/answer/prompt.md` skipped the python job, so its tests and evals never ran. Markdown under `app/` is now code.
 - **The commit subject check accepts `style` and git's own `Revert "…"` and `Reapply "…"` subjects,** so a `git revert` no longer fails the `commits` job. `versioning.md` lists `style` and `revert`.
