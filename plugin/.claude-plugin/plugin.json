@@ -1,0 +1,20 @@
+{
+  "name": "supreme-lead",
+  "version": "1.0.0-beta.2",
+  "description": "Start a new AI-agent project from the Supreme Lead template: FastAPI with Google ADK or LangGraph, Next.js, Docker, Terraform, CI and a Claude Code setup, green on day 0",
+  "author": {
+    "name": "Rishabh Agrawal"
+  },
+  "homepage": "https://github.com/Techcatchers/Supreme-Lead",
+  "repository": "https://github.com/Techcatchers/Supreme-Lead",
+  "license": "Apache-2.0",
+  "keywords": [
+    "project-template",
+    "scaffold",
+    "ai-agents",
+    "google-adk",
+    "langgraph",
+    "fastapi",
+    "nextjs"
+  ]
+}

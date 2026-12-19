@@ -345,6 +345,11 @@ REPO_AREA_CASES: dict[str, set[str]] = {
     ".github/actions/changes/action.yml": EVERY_REPO,
     ".github/dependabot.yml": {"workflows"},
     ".github/CODEOWNERS": {"workflows"},
+    "pyproject.toml": {"selftest", "dependencies"},
+    "supreme_lead/__init__.py": {"selftest", "ruff"},
+    "plugin/skills/new/SKILL.md": {"selftest"},
+    ".claude-plugin/marketplace.json": {"selftest"},
+    ".github/workflows/release.yml": {"workflows", "dependencies"},
 }
 
 
@@ -412,6 +417,35 @@ def _jobs(pipeline: str, ci: str) -> list[tuple[str, str]]:
     head = r"^  ([\w-]+):$" if ci == "github" else r"^  - job: ([\w-]+)$"
     parts = re.split(head, pipeline.split("\njobs:\n", 1)[-1], flags=re.M)
     return list(zip(parts[1::2], parts[2::2], strict=True))
+
+
+def check_plugin() -> list[str]:
+    """The marketplace lists the plugin, the plugin is the template's version, and its skill runs the
+    packaged command, which pyproject.toml builds from TEMPLATE_VERSION."""
+    marketplace = json.loads((ip.HERE / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    problems = []
+    for entry in marketplace["plugins"]:
+        manifest = ip.HERE / entry["source"] / ".claude-plugin" / "plugin.json"
+        if not manifest.exists():
+            problems.append(f"marketplace.json: {entry['source']} has no .claude-plugin/plugin.json")
+            continue
+        plugin = json.loads(manifest.read_text(encoding="utf-8"))
+        if plugin["name"] != entry["name"]:
+            problems.append(f"marketplace.json names {entry['name']}, its plugin.json {plugin['name']}")
+        if plugin.get("version") != ip.TEMPLATE_VERSION:
+            problems.append(f"plugin.json is version {plugin.get('version')}, the template {ip.TEMPLATE_VERSION}")
+    skill = (ip.HERE / "plugin" / "skills" / "new" / "SKILL.md").read_text(encoding="utf-8")
+    problems += [
+        f"the new skill doesn't mention {s}" for s in ("--questions", "new --yes", "make check") if s not in skill
+    ]
+    project = tomllib.loads((ip.HERE / "pyproject.toml").read_text(encoding="utf-8"))
+    if "supreme-lead" not in project["project"]["scripts"]:
+        problems.append("pyproject.toml has no supreme-lead command")
+    included = project["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
+    problems += [
+        f"pyproject.toml doesn't package {p}" for p in ("init_project.py", "base", "packs") if p not in included
+    ]
+    return problems
 
 
 def check_ci(out: Path, packs: list[str]) -> list[str]:
@@ -572,6 +606,11 @@ def run() -> int:
     counts = ", ".join(f"{len(v)} {k or 'let through'}" for k, v in GUARD_CASES.items())
     print(
         f"[{'ok' if not guard else 'FAIL'}] destructive-command guard: {counts}{''.join(chr(10) + '      - ' + g for g in guard)}"
+    )
+    plugin = check_plugin()
+    failures += bool(plugin)
+    print(
+        f"[{'ok' if not plugin else 'FAIL'}] the plugin and the packaged command{''.join(chr(10) + '      - ' + p for p in plugin)}"
     )
     repo = (
         check_areas(

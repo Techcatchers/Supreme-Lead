@@ -1,0 +1,43 @@
+# Publishes the generator to PyPI on a version tag (`v1.0.0-beta.3`), so `uvx supreme-lead new` works with no
+# Git URL. PyPI trusts this workflow, not a token: once, add a pending publisher on PyPI for this repo,
+# workflow `release.yml` and environment `pypi`. The tag must match TEMPLATE_VERSION in init_project.py.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { version: "0.14.0", enable-cache: false } # init_project.py's UV_VERSION
+      - name: The tag is TEMPLATE_VERSION
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(sed -n 's/^TEMPLATE_VERSION = "\(.*\)"$/\1/p' init_project.py)
+          [ "$TAG" = "v$version" ] || { echo "::error::Tag $TAG isn't v$version (TEMPLATE_VERSION)"; exit 1; }
+      - run: uv build
+      - name: The wheel makes a project
+        run: uvx --from dist/*.whl supreme-lead new --name Release --yes --out "$RUNNER_TEMP/release" --no-setup --git none
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: dist, path: dist/ }
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write # trusted publishing: PyPI checks this workflow's identity
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: dist, path: dist/ }
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

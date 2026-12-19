@@ -63,12 +63,20 @@ Your agent runs a script and checks the result. It doesn't write, debug and reme
 - [Ollama](https://ollama.com), with the model pulled: `ollama pull llama3.1` (a 4.9 GB download, not counted in the five minutes).
 
 ```sh
-git clone https://github.com/Techcatchers/supreme-lead ~/supreme-lead
-python3 ~/supreme-lead/init_project.py --name demo --yes --out ~/demo \
+uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new --name demo --yes --out ~/demo \
   --frontend none --docker no --ci none --cloud none --iac none
 cd ~/demo
 make check   # lint, types, 27 tests, and the example agent's eval replayed from its recordings: no key
 ```
+
+No clone needed: `uvx` fetches the generator and runs it. **Or let Claude Code ask you the setup questions:** install the plugin in a Claude Code session (2.1.275 or later), then run its skill:
+
+```text
+/plugin install supreme-lead --marketplace Techcatchers/Supreme-Lead
+/supreme-lead:new demo
+```
+
+To change the template itself, clone it and run `python3 init_project.py` with the same flags.
 
 That's a FastAPI backend with a Google ADK agent on LiteLLM, its guidelines, hooks and Claude Code setup, and a first commit. Now point the three model aliases at your local model (or put the same lines in `.env`) and ask the example agent a question:
 
@@ -608,10 +616,10 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 - [x] A dependency audit, an image scan and one list of accepted exceptions ([ADR 0003](docs/adr/0003-image-scan-and-accepted-vulnerabilities.md))
 - [x] A change log or the git history, chosen at setup ([ADR 0002](docs/adr/0002-optional-changelog.md))
 - [x] Tracing: OpenTelemetry spans for every agent run, model call and tool call, with Phoenix in `make up` and Langfuse one `.env` line away ([ADR 0005](docs/adr/0005-tracing-opentelemetry-phoenix.md))
+- [x] Install in one line: `uvx --from git+…/Supreme-Lead supreme-lead new`, or the Claude Code plugin's `/supreme-lead:new`. On PyPI, `uvx supreme-lead new`, once the first release is published
 - [ ] **`init_project.py --update <project>`:** bring a months-old project up to today's template, as a PR to review (ADR 0001, D11)
 - [ ] A provider question at setup, filling `.env.example` with that provider's model IDs and key names (ADR 0001, D4)
 - [ ] A budget on what every session loads, once a real project's `HANDOFF.md` shows the need (ADR 0001, D8)
-- [ ] **Install in one line:** a Claude Code plugin, and `uvx supreme-lead new` with no clone
 - [ ] **Model fallback** between aliases, through LiteLLM's router
 - [ ] **Eval tooling:** compare two runs, and generate a dataset to start from
 - [ ] **Behaviour tests for the working rules:** how often the agent in a generated project keeps each one, published with every release

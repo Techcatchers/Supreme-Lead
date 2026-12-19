@@ -41,10 +41,10 @@ runs:
         BEFORE: ${{ github.event.before }}
         DOCS: '^(docs/.*|[^/]+\.md|\.github/[^/]+\.md|\.github/ISSUE_TEMPLATE/.+|LICENSE|NOTICE)$'
         ALL: '^\.github/actions/changes/'
-        AREA_SELFTEST: '^(init_project|ask|rules|design|selftest)\.py$|^(base|packs)/|^\.github/workflows/ci\.yml$'
+        AREA_SELFTEST: '^(init_project|ask|rules|design|selftest)\.py$|^(base|packs|supreme_lead|plugin|\.claude-plugin)/|^pyproject\.toml$|^\.github/workflows/ci\.yml$'
         AREA_RENDER_ADK: '^(init_project|ask|rules|design)\.py$|^base/|^packs/(backend-fastapi|design-system|design-impeccable|ci-github|changelog)/|^packs/frontend-nextjs/(files|fragments|when-shape=app)/|^packs/agents-common/(files|fragments|when-agents=adk)/|^\.github/(workflows/ci\.yml|actions/render/)'
         AREA_RENDER_LANGGRAPH: '^(init_project|ask|rules|design)\.py$|^base/|^packs/(backend-fastapi|ci-github)/|^packs/agents-common/(files|fragments|when-agents=langgraph)/|^\.github/(workflows/ci\.yml|actions/render/)'
-        AREA_RUFF: '^([^/]+|bench/.+|\.github/.+)\.py$|^ruff\.toml$|^\.github/workflows/lint\.yml$'
+        AREA_RUFF: '^([^/]+|bench/.+|supreme_lead/.+|\.github/.+)\.py$|^ruff\.toml$|^\.github/workflows/lint\.yml$'
         AREA_WORKFLOWS: '^\.github/'
         AREA_DEPENDENCIES: '(^|/)(pyproject\.toml|uv\.lock|package(-lock)?\.json|requirements[^/]*\.txt)$|^\.github/(workflows|actions)/'
       run: |

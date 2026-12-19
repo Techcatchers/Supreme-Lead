@@ -38,6 +38,13 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.14.0", enable-cache: false }  # init_project.py's UV_VERSION
       - run: uv run --no-project --python 3.14 python init_project.py --selftest
+      - name: The packaged command makes the same project as the clone (uvx supreme-lead)
+        run: |
+          uv build --wheel --out-dir "$RUNNER_TEMP/dist"
+          flags="--name Demo --yes --no-setup --git none"
+          uvx --python 3.14 --from "$RUNNER_TEMP"/dist/*.whl supreme-lead new $flags --out "$RUNNER_TEMP/wheel"
+          uv run --no-project --python 3.14 python init_project.py $flags --out "$RUNNER_TEMP/clone"
+          diff -r -x .template.json "$RUNNER_TEMP/wheel" "$RUNNER_TEMP/clone"
 
   render-adk:
     name: render (adk + nextjs)
