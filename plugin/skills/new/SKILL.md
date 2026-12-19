@@ -6,7 +6,7 @@ argument-hint: "[project name]"
 
 # Start a new project with Supreme Lead
 
-The generator is a command: `SL="uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead"`. In a clone of the template (`init_project.py` in the working directory), use `python3 init_project.py` instead, with the same flags.
+The generator is a command: `SL="uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead"` (an organization's fork puts its own URL here, as `TEMPLATE_SOURCE` in `init_project.py`). In a clone of the template (`init_project.py` in the working directory), use `python3 init_project.py` instead, with the same flags.
 
 **It needs:** uv, and git with `user.name` and `user.email` set (the first commit needs them). A frontend, and the project's skills, need Node 26 (`npx`); Terraform needs Terraform. Check what's missing before you start, and say how to install it.
 

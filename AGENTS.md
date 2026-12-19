@@ -1,4 +1,4 @@
-# AGENTS.md: project-template
+# AGENTS.md: Supreme Lead
 
 This repo generates new projects: the same Day-0 setup every time, kept current here. You'll do one of two jobs in it.
 

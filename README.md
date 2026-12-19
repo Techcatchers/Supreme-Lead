@@ -2,21 +2,22 @@
 
 # Supreme Lead
 
-### The tech lead your coding agent never had.
+### Best practices from the first commit, not the fiftieth. Organization-wide.
 
 **One command, and Claude Code (or any coding agent) starts on a full-stack AI-agent project that is already green:<br>linters, type checks, tests, evals, CI, security audits, Docker and Terraform, before a line of feature code.**
 
-[![CI](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml/badge.svg)](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml)
+[![CI](https://github.com/Techcatchers/Supreme-Lead/actions/workflows/ci.yml/badge.svg)](https://github.com/Techcatchers/Supreme-Lead/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.0--beta.2-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0-brightgreen)](CHANGELOG.md)
 ![Python 3.15](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)
 ![Node 26](https://img.shields.io/badge/node-26-5FA04E?logo=nodedotjs&logoColor=white)
 ![Agents: ADK or LangGraph](https://img.shields.io/badge/agents-ADK%20%7C%20LangGraph-7c3aed)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Techcatchers/supreme-lead/badge)](https://scorecard.dev/viewer/?uri=github.com/Techcatchers/supreme-lead)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Techcatchers/Supreme-Lead/badge)](https://scorecard.dev/viewer/?uri=github.com/Techcatchers/Supreme-Lead)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
 [**Quick start**](#quick-start-an-agent-project-in-five-minutes) ·
+[**For your organization**](#make-it-your-organizations) ·
 [**Benchmarks**](#benchmarks) ·
 [**How it compares**](#how-it-compares) ·
 [**What you get**](#what-you-get) ·
@@ -25,7 +26,9 @@
 </div>
 
 > [!TIP]
-> **The fastest way in:** clone this repo, open Claude Code in it and say *"start a new project"*. Claude reads [`AGENTS.md`](AGENTS.md), asks you about your stack, shows you the working rules to keep or change, then builds the project and checks it's green.
+> **The fastest way in:** in Claude Code, `/plugin install supreme-lead --marketplace Techcatchers/Supreme-Lead`, then `/supreme-lead:new`. It asks about your stack, shows you the working rules to keep or change, then builds the project and checks it's green.
+>
+> **Setting standards for more than one team?** [Fork it](https://github.com/Techcatchers/Supreme-Lead/fork) first, and [make it your organization's](#make-it-your-organizations): every team then starts from your standards, and keeps up with them.
 
 ## Why
 
@@ -66,7 +69,7 @@ Your agent runs a script and checks the result. It doesn't write, debug and reme
 uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new --name demo --yes --out ~/demo \
   --frontend none --docker no --ci none --cloud none --iac none
 cd ~/demo
-make check   # lint, types, 27 tests, and the example agent's eval replayed from its recordings: no key
+make check   # lint, types, 33 tests, and the example agent's eval replayed from its recordings: no key
 ```
 
 No clone needed: `uvx` fetches the generator and runs it. **Or let Claude Code ask you the setup questions:** install the plugin in a Claude Code session (2.1.275 or later), then run its skill:
@@ -102,21 +105,41 @@ Result(output=Answer(answer='The ferry leaves Pier 3 at 07:40 on weekdays.', fou
 <br>
 
 ```sh
+alias supreme-lead='uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead'
+
 # Every default: ADK agents, Next.js with HeroUI, Docker, GitHub Actions, Terraform on AWS
-python3 ~/supreme-lead/init_project.py --name acme --yes
+supreme-lead new --name acme --yes
 
 # A LangGraph API, with the git history as its change log
-python3 ~/supreme-lead/init_project.py --name acme --yes \
+supreme-lead new --name acme --yes \
   --agents langgraph --frontend none --changelog no --cloud none --iac none
 
 # A static Next.js site and nothing else
-python3 ~/supreme-lead/init_project.py --name acme --yes \
+supreme-lead new --name acme --yes \
   --backend none --cloud none --iac none --docker no
 ```
 
-Each writes `~/acme`, runs `make setup` and makes the first commit. Every question has a flag: `python3 init_project.py --help`, or `--questions` for all of them as JSON.
+Each writes `~/acme`, runs `make setup` and makes the first commit. Every question has a flag: `supreme-lead --help`, or `--questions` for all of them as JSON.
 
 </details>
+
+## Make it your organization's
+
+A tech lead sets the standard for a team; a fork of Supreme Lead sets it for every team in the organization.
+
+1. **[Fork it](https://github.com/Techcatchers/Supreme-Lead/fork).**
+2. **Write your standards in:**
+   - the working rules every project's `AGENTS.md` lists, in `rules.py`;
+   - the guidelines, in `base/docs/guidelines/` and each pack's `docs/guidelines/`;
+   - the defaults, in `init_project.py`'s questions;
+   - a pack for each stack you support, in `packs/`.
+
+   `python3 init_project.py --selftest` checks every combination still renders.
+3. **Point it at your fork:** set `TEMPLATE_SOURCE` in `init_project.py` to your fork's URL (projects' update instructions use it), and the same URL in the plugin's skill, `plugin/skills/new/SKILL.md`. The selftest fails until the two agree.
+4. **Teams start from your fork:** `uvx --from git+https://github.com/<org>/<fork> supreme-lead new`, or `/plugin install supreme-lead --marketplace <org>/<fork>` in Claude Code.
+5. **When a standard changes,** each project runs `supreme-lead --update`. It gets a branch with your change, keeps its own work, and reviews it as a PR.
+
+Sync your fork with this repo to take its fixes and new versions, and send back what other teams could use.
 
 ## Benchmarks
 
@@ -188,30 +211,30 @@ Two of the three also had no dependency audit.
 What a person (or an agent) waits for, from `init_project.py` to a project that passes `make check` and `make audit`: no model calls, so these are the floor under any agent session. Measured on 19 Dec 2026 with [`bench/day0.py`](bench/day0.py).
 
 ```text
-Seconds from init_project.py to green make check and make audit   (█ = 16 s)
+Seconds from init_project.py to green make check and make audit   (█ = 8 s)
 
 Quick start (ADK API)
-  cold caches   ███████████████████████████████████  563 s
-  warm (median) ██                                   33 s
+  cold caches   ██████████████           112 s
+  warm (median) ████                     31 s
 Full stack
-  cold caches   ████████████████████                 328 s
-  warm (median) ████                                 63 s
+  cold caches   ██████████████████████   176 s
+  warm (median) ████████                 67 s
 LangGraph API
-  cold caches   ███████                              118 s
-  warm (median) ██                                   29 s
+  cold caches   █████████████            107 s
+  warm (median) ████                     28 s
 ```
 
 | | Quick start (ADK API) | Full stack | LangGraph API |
 |---|---|---|---|
 | **The choices** | ADK agents on FastAPI, nothing else | Every default: ADK, Next.js, Impeccable, Docker, GitHub Actions, Terraform on AWS | LangGraph on FastAPI, GitHub Actions, the git history as the change log |
-| **Render alone** (`--no-setup`) | 3.7 s | 5.8 s | 6.2 s |
-| **Create**: render, `make setup`, first commit through every hook | cold 520 s · warm 9.6 to 11 s | cold 250 s · warm 32 to 55 s | cold 85 s · warm 7.6 to 9.3 s |
-| **`make check`**, warm | 22 to 27 s | 27 to 29 s | 20 to 21 s |
-| **`make audit`**, warm | 0.5 to 1.2 s | 1.0 to 1.1 s | 0.4 s |
-| **To green, cold caches** | 9.4 min | 5.5 min | 2.0 min |
-| **To green, warm** (median) | 33 s | 63 s | 29 s |
-| **Tests on day 0** | 27 Python tests at 96% coverage, and the eval replayed | The same, plus the web's lint, types and unit test | 27 Python tests at 96% coverage, and the eval replayed |
-| **Files it writes** (lockfiles and vendored skills aside) | 85 files, 4,247 lines | 140 files, 6,576 lines | 89 files, 4,412 lines |
+| **Render alone** (`--no-setup`) | 3.5 s | 4.6 s | 3.1 s |
+| **Create**: render, `make setup`, first commit through every hook | cold 80 s · warm 8.2 to 9.6 s | cold 130 s · warm 30 to 47 s | cold 75 s · warm 7.9 to 9.2 s |
+| **`make check`**, warm | 22 to 24 s | 28 to 32 s | 19 to 20 s |
+| **`make audit`**, warm | 0.4 s | 1.0 to 1.7 s | 0.4 s |
+| **To green, cold caches** | 1.9 min | 2.9 min | 1.8 min |
+| **To green, warm** (median) | 31 s | 67 s | 28 s |
+| **Tests on day 0** | 33 Python tests at 96% coverage, and the eval replayed | The same, plus the web's lint, types and unit test | 33 Python tests at 96% coverage, and the eval replayed |
+| **Files it writes** (lockfiles and vendored skills aside) | 87 files, 4,538 lines | 142 files, 6,869 lines | 91 files, 4,703 lines |
 | **Pre-commit hooks** | 18 | 22 | 19 |
 | **CI jobs** | none chosen | 6 | 3 |
 | **Import contracts** | 6 | 6 | 6 |
@@ -225,7 +248,7 @@ LangGraph API
 <br>
 
 - **The machine:** an Apple M1 Pro (10 cores, 16 GB) on macOS 27.2, with Python 3.14.7 for the generator (each project installs its own 3.15.3), uv 0.14.0, Node 26.15.1 and Terraform 1.14.4, over a home internet connection.
-- **Cold caches:** each preset's first run starts from a new, empty `HOME`, so uv, npm, pre-commit and the skills download everything, the way a first-time user starts. A cold run is mostly downloads (the quick start locks 123 Python packages, and uv fetches Python 3.15 itself) and building the hooks' environments, so it swings with the network: right after, a second cold quick start created its project in 74 s, not 520 s, and was green in 107 s. **Warm:** three more runs on the same `HOME`; the table shows their range.
+- **Cold caches:** each preset's first run starts from a new, empty `HOME`, so uv, npm, pre-commit and the skills download everything, the way a first-time user starts. A cold run is mostly downloads (the quick start locks 123 Python packages, and uv fetches Python 3.15 itself) and building the hooks' environments, so it swings with the network: on the same day, one cold quick start took 520 s to create its project and the next 74 s; the one in this table took 80 s. **Warm:** three more runs on the same `HOME`; the table shows their range.
 - **`make check`** is lint, formatting, types, the import contracts, the tests with coverage and the eval's replay, plus the web's lint, types and tests in the full stack. **`make audit`** checks the locked production dependencies for known vulnerabilities. The full stack's `make tf-validate` (offline, no credentials) also passed, in 25 s cold.
 - **Tokens every session loads** is what `CLAUDE.md` pulls in (itself, `AGENTS.md` and `docs/HANDOFF.md`), counted as characters ÷ 4.
 - **Rerun it:** `python3 bench/day0.py` (every preset, one cold and three warm runs), or `--presets quickstart --warm 1`. It prints the same table as Markdown.
@@ -326,11 +349,11 @@ The others are ahead in places, and the roadmap says where we'll follow: Agents 
 
 **1. Create it.** Either way asks the same questions and shows the working rules (below) before anything is written.
 
-- **With Claude Code (the usual way):** open Claude Code in `~/supreme-lead` and ask it to start a new project. It follows this repo's `AGENTS.md`: it reads the questions as JSON (`--questions`), asks you, shows the working rules for you to keep, change or add to, then runs the script with your answers as flags.
+- **With Claude Code (the usual way):** install the plugin (`/plugin install supreme-lead --marketplace Techcatchers/Supreme-Lead`) and run `/supreme-lead:new`, or open Claude Code in a clone of this repo and ask it to start a new project. Either way it reads the questions as JSON (`--questions`), asks you, shows the working rules for you to keep, change or add to, then runs the generator with your answers as flags.
 - **In a terminal:**
 
   ```sh
-  python3 ~/supreme-lead/init_project.py      # asks the project name first, then the rest
+  uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new   # asks the project name first, then the rest
   ```
 
 It asks the questions below, shows a summary and asks you to confirm. It then:
@@ -627,9 +650,11 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 - [ ] **Behaviour tests for the working rules:** how often the agent in a generated project keeps each one, published with every release
 - [ ] **An auth pack:** sign-in, sessions and password recovery
 
-Want something else? [Open an issue](https://github.com/Techcatchers/supreme-lead/issues), or send a pack.
+Want something else? [Open an issue](https://github.com/Techcatchers/Supreme-Lead/issues), or send a pack.
 
 ## Contributing and security
+
+**[Fork it](https://github.com/Techcatchers/Supreme-Lead/fork)**, whether you'll send a change back or keep a copy with your organization's standards ([how](#make-it-your-organizations)). A fork is where every PR starts, and the way a team makes Supreme Lead its own. If it saves you a setup, a ⭐ helps other people find it.
 
 Adding a pack, and what every change needs before its PR, is in [CONTRIBUTING.md](CONTRIBUTING.md); a coding agent reads [AGENTS.md](AGENTS.md). Report a vulnerability privately, never in a public issue: [SECURITY.md](SECURITY.md).
 

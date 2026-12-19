@@ -450,6 +450,8 @@ def check_plugin() -> list[str]:
         if plugin.get("version") != ip.TEMPLATE_VERSION:
             problems.append(f"plugin.json is version {plugin.get('version')}, the template {ip.TEMPLATE_VERSION}")
     skill = (ip.HERE / "plugin" / "skills" / "new" / "SKILL.md").read_text(encoding="utf-8")
+    if f"uvx --from {ip.TEMPLATE_SOURCE} supreme-lead" not in skill:
+        problems.append("the new skill doesn't run the template from TEMPLATE_SOURCE")
     problems += [
         f"the new skill doesn't mention {s}" for s in ("--questions", "new --yes", "make check") if s not in skill
     ]

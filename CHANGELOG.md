@@ -1,8 +1,18 @@
-# Changelog: project template
+# Changelog: Supreme Lead
 
 Every notable change to the template goes here. The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html): `0.x.y-dev.N` → `1.0.0-beta.N` → `1.0.0-rc.N` → `1.0.0`. `TEMPLATE_VERSION` in `init_project.py` matches the latest entry and is written into each project's `.template.json`.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-19
+
+The first stable release, and the first public one: a Day-0 project that is green from its first commit, kept up to date afterwards.
+- **Install:** in one line, with no clone, through `uvx` or the Claude Code plugin.
+- **Agents:** they trace to Phoenix or any OpenTelemetry backend, and each model alias can have an opt-in fallback.
+- **Projects keep up:** `--update` brings an existing project up to today's template, as a branch to review.
+- **CI** runs only what a change touches.
+- **Dependencies:** every pinned dependency is at its latest release, with base images pinned by digest.
+
 
 ### Added
 - **A `commit-msg` hook** when the git history is the change log (`--changelog no`): a subject that isn't a Conventional Commit fails as you commit, not first in CI.
@@ -39,6 +49,11 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - **Where:** `supreme-lead --update`, a line in each project's day-0 guide, and the plugin skill.
   - **Tested:** the selftest checks a template change, addition and removal against a project's own edit. A project from before tracing took its 15 files with a README edit, a new file and a config change kept, then passed `make check`. A clash was a conflict, and a second update found nothing to do.
 ### Changed
+- **The name is final: Supreme Lead** (ADR 0001), with the tagline *"Best practices from the first commit, not the fiftieth. Organization-wide."* `NOTICE`, `AGENTS.md`, this file's title, the first-commit message and the generated `Makefile`, `HANDOFF.md` and `CHANGELOG.md` no longer say `project-template`.
+- **Made for forks, so an organization can make it its own.** `TEMPLATE_SOURCE` in `init_project.py` names where projects get the template; each project's day-0 guide uses it for `--update`, and the selftest checks the plugin's skill agrees.
+  - **README:** a new "Make it your organization's" section, and a fork nudge in the tip at the top and in Contributing.
+  - **CONTRIBUTING.md** starts with a fork.
+  - **The examples** use the `supreme-lead` command instead of a clone.
 - **Node 26**, the Active LTS since 2026-10-28 (Node 24 is in maintenance): `.nvmrc`, the web `engines` and `@types/node`, and the web dev image move together. The frontend guideline says when to move to the next LTS, and Dependabot no longer proposes Node or `@types/node` majors, which move by hand (Renovate already keeps to LTS majors).
 - **`make images` tags the commit only from a clean tree.** With uncommitted changes it tags `latest` alone, so no pushable tag holds code that isn't in the commit it names.
 - **The README, for the public release, under the working name Supreme Lead** (ADR 0001): the pitch and the headline numbers first, a diagram of how a project is made, the benchmarks (the 7 Dec agent-session study, charted, and the Day-0 table), a comparison with Superpowers as a complementary tool; "How it compares": what it gives together and nowhere else (dated, from each project's README), a table against the other project generators (Agents CLI, the Full Stack FastAPI Template, the FastAPI LangGraph Agent Template), each linked, and a roadmap of where they're ahead, a feature table and a roadmap. The reference sections are folded, word for word, into collapsible sections, and the clone path is `~/supreme-lead`.
@@ -68,7 +83,7 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - **Generated projects:** `changes` sorts the changed files into python, web, images and terraform. The CI, the Makefile and `security/` run every job, and so does a new weekly run, so the audits and the image scan see new advisories.
   - **This repo:** each render runs only for the generator, `base/` and the packs it renders (a Docker, IaC or Azure pack change runs the selftest alone). Ruff runs for Python, the workflow lint for `.github/`, and the dependency review for manifests and actions.
   - **Selftest:** it checks 37 project paths and 26 repo paths, and each render's pattern against `init_project.py`'s packs for its flags.
-- **The README's Day-0 numbers, rerun** after Python 3.15, uv 0.14.0, tracing and the CI areas, with `bench/day0.py`'s method: 12 runs, all green. Day 0 now has 27 Python tests at 96% coverage (the tracing facade's OTLP path runs only with an endpoint) and 6 import contracts. Each Claude session loads about 1,710 to 2,210 tokens, up from 1,590 to 2,050 with the guard rule and the subagent guidance. Warm, the quick start reaches green in 33 s, the full stack in 63 s and the LangGraph API in 29 s.
+- **The README's Day-0 numbers, rerun for 1.0.0** with `bench/day0.py`'s method: 12 runs, all green. Day 0 now has 33 Python tests at 96% coverage (the tracing facade's OTLP path runs only with an endpoint) and 6 import contracts. Each Claude session loads about 1,710 to 2,210 tokens, up from 1,590 to 2,050 with the guard rule and the subagent guidance. Warm, the quick start reaches green in 31 s, the full stack in 67 s and the LangGraph API in 28 s; cold, in 1.9, 2.9 and 1.8 minutes.
 - **Base images pinned by digest** (OpenSSF Scorecard's Pinned-Dependencies): the API image's uv and Python stages, and the web dev image's Node.
   - **How they move:** Dependabot or Renovate moves the Python and Node digests in the weekly PRs. The uv digest moves with `UV_VERSION`, beside it in `init_project.py` as `UV_IMAGE_DIGEST`.
   - **Selftest:** it fails a `FROM` with no digest, and a uv image that isn't `UV_IMAGE_DIGEST`. ADR 0003 records that `--pull` no longer brings in a newer base.
