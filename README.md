@@ -2,21 +2,22 @@
 
 # Supreme Lead
 
-### The tech lead your coding agent never had.
+### Best practices from the first commit, not the fiftieth. Organization-wide.
 
 **One command, and Claude Code (or any coding agent) starts on a full-stack AI-agent project that is already green:<br>linters, type checks, tests, evals, CI, security audits, Docker and Terraform, before a line of feature code.**
 
-[![CI](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml/badge.svg)](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml)
+[![CI](https://github.com/Techcatchers/Supreme-Lead/actions/workflows/ci.yml/badge.svg)](https://github.com/Techcatchers/Supreme-Lead/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.0.0-brightgreen)](CHANGELOG.md)
 ![Python 3.15](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)
 ![Node 26](https://img.shields.io/badge/node-26-5FA04E?logo=nodedotjs&logoColor=white)
 ![Agents: ADK or LangGraph](https://img.shields.io/badge/agents-ADK%20%7C%20LangGraph-7c3aed)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Techcatchers/supreme-lead/badge)](https://scorecard.dev/viewer/?uri=github.com/Techcatchers/supreme-lead)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Techcatchers/Supreme-Lead/badge)](https://scorecard.dev/viewer/?uri=github.com/Techcatchers/Supreme-Lead)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
 [**Quick start**](#quick-start-an-agent-project-in-five-minutes) ·
+[**For your organization**](#make-it-your-organizations) ·
 [**Benchmarks**](#benchmarks) ·
 [**How it compares**](#how-it-compares) ·
 [**What you get**](#what-you-get) ·
@@ -25,7 +26,9 @@
 </div>
 
 > [!TIP]
-> **The fastest way in:** clone this repo, open Claude Code in it and say *"start a new project"*. Claude reads [`AGENTS.md`](AGENTS.md), asks you about your stack, shows you the working rules to keep or change, then builds the project and checks it's green.
+> **The fastest way in:** in Claude Code, `/plugin install supreme-lead --marketplace Techcatchers/Supreme-Lead`, then `/supreme-lead:new`. It asks about your stack, shows you the working rules to keep or change, then builds the project and checks it's green.
+>
+> **Setting standards for more than one team?** [Fork it](https://github.com/Techcatchers/Supreme-Lead/fork) first, and [make it your organization's](#make-it-your-organizations): every team then starts from your standards, and keeps up with them.
 
 ## Why
 
@@ -102,21 +105,41 @@ Result(output=Answer(answer='The ferry leaves Pier 3 at 07:40 on weekdays.', fou
 <br>
 
 ```sh
+alias supreme-lead='uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead'
+
 # Every default: ADK agents, Next.js with HeroUI, Docker, GitHub Actions, Terraform on AWS
-python3 ~/supreme-lead/init_project.py --name acme --yes
+supreme-lead new --name acme --yes
 
 # A LangGraph API, with the git history as its change log
-python3 ~/supreme-lead/init_project.py --name acme --yes \
+supreme-lead new --name acme --yes \
   --agents langgraph --frontend none --changelog no --cloud none --iac none
 
 # A static Next.js site and nothing else
-python3 ~/supreme-lead/init_project.py --name acme --yes \
+supreme-lead new --name acme --yes \
   --backend none --cloud none --iac none --docker no
 ```
 
-Each writes `~/acme`, runs `make setup` and makes the first commit. Every question has a flag: `python3 init_project.py --help`, or `--questions` for all of them as JSON.
+Each writes `~/acme`, runs `make setup` and makes the first commit. Every question has a flag: `supreme-lead --help`, or `--questions` for all of them as JSON.
 
 </details>
+
+## Make it your organization's
+
+A tech lead sets the standard for a team; a fork of Supreme Lead sets it for every team in the organization.
+
+1. **[Fork it](https://github.com/Techcatchers/Supreme-Lead/fork).**
+2. **Write your standards in:**
+   - the working rules every project's `AGENTS.md` lists, in `rules.py`;
+   - the guidelines, in `base/docs/guidelines/` and each pack's `docs/guidelines/`;
+   - the defaults, in `init_project.py`'s questions;
+   - a pack for each stack you support, in `packs/`.
+
+   `python3 init_project.py --selftest` checks every combination still renders.
+3. **Point it at your fork:** set `TEMPLATE_SOURCE` in `init_project.py` to your fork's URL (projects' update instructions use it), and the same URL in the plugin's skill, `plugin/skills/new/SKILL.md`. The selftest fails until the two agree.
+4. **Teams start from your fork:** `uvx --from git+https://github.com/<org>/<fork> supreme-lead new`, or `/plugin install supreme-lead --marketplace <org>/<fork>` in Claude Code.
+5. **When a standard changes,** each project runs `supreme-lead --update`. It gets a branch with your change, keeps its own work, and reviews it as a PR.
+
+Sync your fork with this repo to take its fixes and new versions, and send back what other teams could use.
 
 ## Benchmarks
 
@@ -326,11 +349,11 @@ The others are ahead in places, and the roadmap says where we'll follow: Agents 
 
 **1. Create it.** Either way asks the same questions and shows the working rules (below) before anything is written.
 
-- **With Claude Code (the usual way):** open Claude Code in `~/supreme-lead` and ask it to start a new project. It follows this repo's `AGENTS.md`: it reads the questions as JSON (`--questions`), asks you, shows the working rules for you to keep, change or add to, then runs the script with your answers as flags.
+- **With Claude Code (the usual way):** install the plugin (`/plugin install supreme-lead --marketplace Techcatchers/Supreme-Lead`) and run `/supreme-lead:new`, or open Claude Code in a clone of this repo and ask it to start a new project. Either way it reads the questions as JSON (`--questions`), asks you, shows the working rules for you to keep, change or add to, then runs the generator with your answers as flags.
 - **In a terminal:**
 
   ```sh
-  python3 ~/supreme-lead/init_project.py      # asks the project name first, then the rest
+  uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new   # asks the project name first, then the rest
   ```
 
 It asks the questions below, shows a summary and asks you to confirm. It then:
@@ -627,9 +650,11 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 - [ ] **Behaviour tests for the working rules:** how often the agent in a generated project keeps each one, published with every release
 - [ ] **An auth pack:** sign-in, sessions and password recovery
 
-Want something else? [Open an issue](https://github.com/Techcatchers/supreme-lead/issues), or send a pack.
+Want something else? [Open an issue](https://github.com/Techcatchers/Supreme-Lead/issues), or send a pack.
 
 ## Contributing and security
+
+**[Fork it](https://github.com/Techcatchers/Supreme-Lead/fork)**, whether you'll send a change back or keep a copy with your organization's standards ([how](#make-it-your-organizations)). A fork is where every PR starts, and the way a team makes Supreme Lead its own. If it saves you a setup, a ⭐ helps other people find it.
 
 Adding a pack, and what every change needs before its PR, is in [CONTRIBUTING.md](CONTRIBUTING.md); a coding agent reads [AGENTS.md](AGENTS.md). Report a vulnerability privately, never in a public issue: [SECURITY.md](SECURITY.md).
 

@@ -6,7 +6,7 @@
 [project]
 name = "supreme-lead"
 dynamic = ["version"]  # TEMPLATE_VERSION, in init_project.py
-description = "A Day-0 project generator for AI-agent apps: FastAPI with ADK or LangGraph, Next.js, Docker, Terraform, CI and a Claude Code setup"
+description = "Best practices from the first commit, not the fiftieth. Organization-wide. A project generator for AI-agent apps: FastAPI with ADK or LangGraph, Next.js, Docker, Terraform, CI and a Claude Code setup, green on day 0"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "Apache-2.0"

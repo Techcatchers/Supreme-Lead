@@ -1,6 +1,6 @@
 # Handoff: where we are
 
-**Project:** @@PROJECT_NAME@@. Generated on @@DATE@@ from project-template v@@TEMPLATE_VERSION@@.
+**Project:** @@PROJECT_NAME@@. Generated on @@DATE@@ from Supreme Lead v@@TEMPLATE_VERSION@@.
 
 **Stack:** @@CHOICES@@.
 

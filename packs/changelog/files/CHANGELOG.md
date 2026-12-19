@@ -16,6 +16,6 @@ Dev sits on `0.x` because Semantic Versioning orders pre-release labels alphabet
 ## [Unreleased]
 
 ### Added
-- Generated from project-template v@@TEMPLATE_VERSION@@ on @@DATE@@, with these choices: @@CHOICES@@.
+- Generated from Supreme Lead v@@TEMPLATE_VERSION@@ on @@DATE@@, with these choices: @@CHOICES@@.
 
 <!-- First version: 0.1.0-dev.1, released when the Day-0 checks pass (docs/guidelines/day0.md). -->

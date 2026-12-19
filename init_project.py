@@ -21,6 +21,8 @@ import sys
 from pathlib import Path
 
 TEMPLATE_VERSION = "1.0.0"
+# Where projects get the template from, for `uvx --from ... supreme-lead`: a fork for your organization sets its own.
+TEMPLATE_SOURCE = "git+https://github.com/Techcatchers/Supreme-Lead"
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # design.py and selftest.py sit next to this script (python3 -I drops it)
 import design  # noqa: E402
@@ -232,6 +234,7 @@ def tokens_for(ans: dict[str, str], extra_tasks: list[str]) -> dict[str, str]:
         "GITHUB_REPO": ans["github_repo"],
         "DATE": dt.date.today().isoformat(),
         "TEMPLATE_VERSION": TEMPLATE_VERSION,
+        "TEMPLATE_SOURCE": TEMPLATE_SOURCE,
         "UV_VERSION": UV_VERSION,
         "CHOICES": "; ".join(chosen) or "docs only",
         "AGENTS_FRAMEWORK": LABELS.get(ans["agents"], ""),
@@ -338,7 +341,7 @@ def other_adrs(ans: dict[str, str], out: Path) -> list[str]:
             f"1. Confirm the choice and its alternatives.\n2. Set up the tooling to the same standard as the other guidelines: "
             f"formatter, linter, type checker, tests, facades, the 400-line cap, pre-commit hooks, a CI job, VS Code settings, and a Claude rule and guideline.\n"
             f"3. Add `make` targets (`make/{key}.mk`) to setup, lint, typecheck and test, plus a Dockerfile and a compose service if it runs as a service.\n"
-            f"4. Consider contributing it back as `~/project-template/packs/{key}-{slugify(choice)}`.\n",
+            f"4. Consider contributing it back to Supreme Lead (or your organization's fork) as `packs/{key}-{slugify(choice)}`.\n",
             encoding="utf-8",
         )
         tasks.append(f"- **Configure {choice} ({key}):** see `docs/adr/{path.name}`.")
@@ -386,7 +389,7 @@ def first_commit(out: Path, choices: str) -> bool:
     if subprocess.run(["git", "var", "GIT_AUTHOR_IDENT"], cwd=out, capture_output=True, check=False).returncode:  # noqa: S603, S607
         print("Skipped the first commit: git has no user.name / user.email. Set them, then `git add -A && git commit`.")
         return False
-    message = f"chore: project setup (project-template v{TEMPLATE_VERSION})\n\n{choices.replace('; ', chr(10))}\n"
+    message = f"chore: project setup (Supreme Lead v{TEMPLATE_VERSION})\n\n{choices.replace('; ', chr(10))}\n"
     for _ in range(2):
         subprocess.run(["git", "add", "-A"], cwd=out, check=True)  # noqa: S603, S607
         skip = {**os.environ, "SKIP": "no-commit-to-branch"}  # the setup commit is the one commit made on main

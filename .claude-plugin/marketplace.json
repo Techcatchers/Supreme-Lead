@@ -1,6 +1,6 @@
 {
   "name": "supreme-lead",
-  "description": "Supreme Lead: a Day-0 starter for AI-agent apps, green on day 0, with its Claude Code setup",
+  "description": "Supreme Lead: best practices from the first commit, not the fiftieth. Organization-wide.",
   "owner": { "name": "Techcatchers", "url": "https://github.com/Techcatchers" },
   "plugins": [
     {
