@@ -7,7 +7,7 @@ The exact versions are locked in `uv.lock`.
 
 | Area | Choice |
 |---|---|
-| Runtime | **Python 3.14** with **uv**. Move to a newer Python only once FastAPI and the gate tools support it. |
+| Runtime | **Python 3.15** with **uv**. Move to a newer Python only once FastAPI and the gate tools support it. |
 | API | **FastAPI**, **Pydantic v2**, **pydantic-settings** |
 | Lint and format | **ruff 0.17** (lint, format, import sort) |
 | Types | **pyright 1.1.414**: strict on `app/`. VS Code's Pylance uses the same engine and config. `ty` is beta: optional in the editor, never a gate. |

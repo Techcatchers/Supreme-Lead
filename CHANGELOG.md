@@ -19,6 +19,16 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 - **ADR 0001, D9: the public repo keeps its history, rewritten** in a separate clone with the chosen identity and no internal names, instead of starting from one fresh commit (the user, 19 Dec). The name's open question records the working name.
 - **`init_project.py`, `ask.py`, `rules.py`, `design.py` and `selftest.py` are formatted with ruff:** whitespace and line wrapping only. Four renders (the full stack, the quick start, a LangGraph API on Azure CI and GCP, and a site alone) are byte-identical before and after, bar `.template.json`'s timestamp.
 - **Subagents when they pay, not a pipeline on every change** (ADR 0004). A generated project's main session builds and tests most changes itself; `code-reviewer` still reviews every change but a docs-only one. `ui-dev` and `backend-dev` take a large or parallel part, and `qa-tester` a big test pass. Their descriptions no longer invite delegation on every change, and `docs/guidelines/claude-code-setup.md` says when a subagent pays.
+- **Every pinned dependency at its latest release (19 Dec 2026).**
+  - **Python 3.15:** `.python-version`, `requires-python`, ruff's and Pyright's targets, and both API image stages (`uv:0.14.0-python3.15-trixie-slim`, `python:3.15-slim-trixie`).
+  - **uv 0.14.0** (`UV_VERSION`, from 0.9.21). Its breaking changes since 0.10 don't touch how the template uses uv.
+  - **Libraries:** `litellm` 1.114.2 and `langgraph` 1.3.5.
+  - **Gate tools:** ruff 0.17.8 (pyproject, pre-commit and this repo's lint).
+  - **Frontend:** Next.js and `eslint-config-next` 16.5.3, and the web's other packages at their latest minors. TypeScript stays on 6.0, because `typescript-eslint` and `eslint-config-next` accept TypeScript below 6.1, and TypeScript 7 is out.
+  - **Terraform:** AWS ~> 6.75, AzureRM ~> 5.16 and Google ~> 8.12; Azure CI's Terraform is 1.17.3.
+  - **Tested:** an ADK project with Next.js, Docker and Terraform on GCP, and a LangGraph API project, each pass `make setup`, `make check` and `make audit`. The first also passes `make images` and `make scan`.
+  - **Removed:** LangGraph's warning filter for `langsmith`, since 0.18 no longer calls the deprecated `asyncio.iscoroutinefunction`.
+  - **Not moved:** PostgreSQL stays on 17. It matches the managed databases in the three cloud packs, so it moves with them.
 
 ### Fixed
 - **The commit subject check accepts `style` and git's own `Revert "…"` and `Reapply "…"` subjects,** so a `git revert` no longer fails the `commits` job. `versioning.md` lists `style` and `revert`.

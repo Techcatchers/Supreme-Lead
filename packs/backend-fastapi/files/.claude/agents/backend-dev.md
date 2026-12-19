@@ -1,6 +1,6 @@
 ---
 name: backend-dev
-description: Backend engineer (Python 3.14, FastAPI, Pydantic v2, uv) for app/, tests/, scripts/@@IF agents@@, agents and evals@@ENDIF_INLINE@@. Use for a large, self-contained part of the backend@@IF frontend@@, or the API side of work split with ui-dev against an agreed contract@@ENDIF_INLINE@@; the main session makes smaller backend changes itself. Covers API routes, domain logic, facades, migrations and backend tests.
+description: Backend engineer (Python 3.15, FastAPI, Pydantic v2, uv) for app/, tests/, scripts/@@IF agents@@, agents and evals@@ENDIF_INLINE@@. Use for a large, self-contained part of the backend@@IF frontend@@, or the API side of work split with ui-dev against an agreed contract@@ENDIF_INLINE@@; the main session makes smaller backend changes itself. Covers API routes, domain logic, facades, migrations and backend tests.
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: opus
 color: green

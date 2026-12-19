@@ -27,7 +27,7 @@ This repo generates new projects: the same Day-0 setup every time, kept current 
   2. Render one real project and run `make check` and `make audit` in it.
   3. Add a `CHANGELOG.md` entry under Unreleased.
   4. A decision that spans packs gets an ADR in `docs/adr/`.
-  5. Run `uvx ruff@0.17.4 format .` and `uvx ruff@0.17.4 check .` (`ruff.toml`: the scripts beside `init_project.py`).
+  5. Run `uvx ruff@0.17.8 format .` and `uvx ruff@0.17.8 check .` (`ruff.toml`: the scripts beside `init_project.py`).
 
   CI (`.github/workflows/ci.yml`) runs steps 1 and 2 on every PR: the selftest, then an ADK project with Next.js and a LangGraph API project, each through `make setup`, `make check` and `make audit`. `lint.yml` runs step 5 and lints the workflows, and `security.yml` runs CodeQL, dependency review and gitleaks. All are required before a PR merges into `main`.
 - **Git:** work on `feature/*` or `bugfix/*` in a worktree, and ask before committing. Merges into `main` use a merge commit.

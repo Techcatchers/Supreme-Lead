@@ -7,7 +7,7 @@
 - [ ] `python3 init_project.py --selftest` passes
 - [ ] A project the change touches was rendered, and `make setup`, `make check` and `make audit` pass in it (flags: `...`)
 - [ ] An agent change: its eval was recorded on a model anyone can run, and the recordings are committed
-- [ ] `uvx ruff@0.17.4 format .` and `uvx ruff@0.17.4 check .` are clean
+- [ ] `uvx ruff@0.17.8 format .` and `uvx ruff@0.17.8 check .` are clean
 
 ## Docs
 

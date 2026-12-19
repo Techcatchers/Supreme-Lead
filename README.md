@@ -9,7 +9,7 @@
 [![CI](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml/badge.svg)](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-orange)](CHANGELOG.md)
-![Python 3.14](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
+![Python 3.15](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)
 ![Node 26](https://img.shields.io/badge/node-26-5FA04E?logo=nodedotjs&logoColor=white)
 ![Agents: ADK or LangGraph](https://img.shields.io/badge/agents-ADK%20%7C%20LangGraph-7c3aed)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
@@ -57,7 +57,7 @@ Your agent runs a script and checks the result. It doesn't write, debug and reme
 ## Quick start: an agent project in five minutes
 
 **You need:**
-- Python 3.14 with [uv](https://docs.astral.sh/uv/);
+- Python 3.14 or later with [uv](https://docs.astral.sh/uv/), which installs the project's Python 3.15;
 - Node 26;
 - git, with `user.name` and `user.email` set;
 - [Ollama](https://ollama.com), with the model pulled: `ollama pull llama3.1` (a 4.9 GB download, not counted in the five minutes).
@@ -306,7 +306,7 @@ The others are ahead in places, and the roadmap says where we'll follow: Agents 
 <br>
 
 **You need:**
-- Python 3.14 (`python3`) and [uv](https://docs.astral.sh/uv/);
+- Python 3.14 or later (`python3`) and [uv](https://docs.astral.sh/uv/), which installs the project's Python 3.15;
 - Node 26 (`nvm use` reads `.nvmrc`), for a frontend or the skills;
 - Docker, for `make up`;
 - git, with your `user.name` and `user.email` set (the first commit needs them);
@@ -388,7 +388,7 @@ Each question has a flag, so a run can be non-interactive (above).
 | Question | Options | Default |
 |---|---|---|
 | Frontend | `nextjs`: a Next.js 16 **static export** (React 19, Tailwind 4, HeroUI v3, light theme) · `none` · `other` | `nextjs` |
-| Backend | `fastapi` (Python 3.14, uv) · `none` · `other` | `fastapi` |
+| Backend | `fastapi` (Python 3.15, uv) · `none` · `other` | `fastapi` |
 | AI agents (FastAPI only) | `adk` (Google ADK) · `langgraph` · `none` · `other`. Both frameworks come with the LiteLLM model facade (models set in `.env` as `MODEL_<ALIAS>`) and evals. | `adk` |
 | Design skill (Next.js only) | `impeccable` (4.8.0, with hooks) · `none` | `impeccable` |
 | Cloud | `aws` · `gcp` · `azure` · `none` · `other` (the cloud table below shows what each creates) | `aws` |

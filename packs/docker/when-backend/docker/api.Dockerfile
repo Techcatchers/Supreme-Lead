@@ -7,7 +7,7 @@
 FROM scratch AS uv-seed
 
 # uv pinned@@IF ci@@ to CI's version@@ENDIF_INLINE@@, so a seeded cache is in the format this uv reads.
-FROM ghcr.io/astral-sh/uv:@@UV_VERSION@@-python3.14-trixie-slim AS build
+FROM ghcr.io/astral-sh/uv:@@UV_VERSION@@-python3.15-trixie-slim AS build
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=0
 # What is still downloaded waits longer and retries more than uv's defaults (30 s, 3 tries).
@@ -23,7 +23,7 @@ COPY config ./config
 @@ENDIF@@
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 
-FROM python:3.14-slim-trixie AS runtime
+FROM python:3.15-slim-trixie AS runtime
 # The base image lags Debian's security fixes, so take them now (`make images` pulls the newest base).
 # pip only installs, and uv did that in the build stage: it goes, and its vulnerabilities with it.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
