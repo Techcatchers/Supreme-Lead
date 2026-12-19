@@ -159,10 +159,13 @@ class Span:
         tokens_in: int,
         tokens_out: int,
         cost_usd: float | None,
+        fallback: bool = False,
     ) -> None:
-        """A model call's tokens and cost, by the GenAI conventions and OpenInference's."""
+        """A model call's tokens and cost, by the GenAI conventions and OpenInference's, and
+        whether the alias's fallback answered."""
         self._set(
             {
+                "app.llm.fallback": fallback,
                 "gen_ai.response.model": model,
                 "gen_ai.usage.input_tokens": tokens_in,
                 "gen_ai.usage.output_tokens": tokens_out,

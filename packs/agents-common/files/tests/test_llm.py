@@ -98,3 +98,37 @@ def test_an_address_is_used_only_when_set(monkeypatch: pytest.MonkeyPatch) -> No
     }
     assert llm._resolve(everyday, missing) == {"model": "anthropic/claude-test"}
     assert missing == []
+
+
+def test_with_no_fallback_set_an_alias_has_none() -> None:
+    assert llm._config()[2] == {}
+
+
+@pytest.mark.anyio
+async def test_a_fallback_answers_when_the_model_fails_and_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MODEL_FAST_FALLBACK", "openai/gpt-test")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    llm._config.cache_clear()
+    with capture_logs() as logs:
+        text = await llm.complete(
+            "fast",
+            [{"role": "user", "content": "x"}],
+            mock_response="from the fallback",
+            mock_testing_fallbacks=True,  # LiteLLM fails the alias's model on purpose
+        )
+    assert text == "from the fallback"
+    warning = next(log for log in logs if log["event"] == "llm.fallback")
+    assert warning["log_level"] == "warning"
+    assert warning["fallback"] == "openai/gpt-test"
+    call = next(log for log in logs if log["event"] == "llm.call")
+    assert (call["model"], call["fallback"]) == ("openai/gpt-test", True)
+
+
+def test_a_fallback_needs_its_own_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MODEL_FAST_FALLBACK", "openai/gpt-test")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    llm._config.cache_clear()
+    with pytest.raises(llm.ModelConfigError, match="OPENAI_API_KEY"):
+        llm.check()
