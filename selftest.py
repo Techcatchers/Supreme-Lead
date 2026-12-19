@@ -345,6 +345,11 @@ REPO_AREA_CASES: dict[str, set[str]] = {
     ".github/actions/changes/action.yml": EVERY_REPO,
     ".github/dependabot.yml": {"workflows"},
     ".github/CODEOWNERS": {"workflows"},
+    "pyproject.toml": {"selftest", "dependencies"},
+    "supreme_lead/__init__.py": {"selftest", "ruff"},
+    "plugin/skills/new/SKILL.md": {"selftest"},
+    ".claude-plugin/marketplace.json": {"selftest"},
+    ".github/workflows/release.yml": {"workflows", "dependencies"},
 }
 
 
@@ -423,6 +428,35 @@ def check_pins() -> list[str]:
                 problems.append(f"{dockerfile.relative_to(ip.HERE)}: {line} has no digest")
             if line.startswith("FROM ghcr.io/astral-sh/uv:") and ip.UV_IMAGE_DIGEST not in line:
                 problems.append(f"{dockerfile.relative_to(ip.HERE)}: the uv image isn't UV_IMAGE_DIGEST")
+    return problems
+
+
+def check_plugin() -> list[str]:
+    """The marketplace lists the plugin, the plugin is the template's version, and its skill runs the
+    packaged command, which pyproject.toml builds from TEMPLATE_VERSION."""
+    marketplace = json.loads((ip.HERE / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    problems = []
+    for entry in marketplace["plugins"]:
+        manifest = ip.HERE / entry["source"] / ".claude-plugin" / "plugin.json"
+        if not manifest.exists():
+            problems.append(f"marketplace.json: {entry['source']} has no .claude-plugin/plugin.json")
+            continue
+        plugin = json.loads(manifest.read_text(encoding="utf-8"))
+        if plugin["name"] != entry["name"]:
+            problems.append(f"marketplace.json names {entry['name']}, its plugin.json {plugin['name']}")
+        if plugin.get("version") != ip.TEMPLATE_VERSION:
+            problems.append(f"plugin.json is version {plugin.get('version')}, the template {ip.TEMPLATE_VERSION}")
+    skill = (ip.HERE / "plugin" / "skills" / "new" / "SKILL.md").read_text(encoding="utf-8")
+    problems += [
+        f"the new skill doesn't mention {s}" for s in ("--questions", "new --yes", "make check") if s not in skill
+    ]
+    project = tomllib.loads((ip.HERE / "pyproject.toml").read_text(encoding="utf-8"))
+    if "supreme-lead" not in project["project"]["scripts"]:
+        problems.append("pyproject.toml has no supreme-lead command")
+    included = project["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
+    problems += [
+        f"pyproject.toml doesn't package {p}" for p in ("init_project.py", "base", "packs") if p not in included
+    ]
     return problems
 
 
@@ -589,6 +623,11 @@ def run() -> int:
     failures += bool(pins)
     print(
         f"[{'ok' if not pins else 'FAIL'}] base images pinned by digest{''.join(chr(10) + '      - ' + p for p in pins)}"
+    )
+    plugin = check_plugin()
+    failures += bool(plugin)
+    print(
+        f"[{'ok' if not plugin else 'FAIL'}] the plugin and the packaged command{''.join(chr(10) + '      - ' + p for p in plugin)}"
     )
     repo = (
         check_areas(

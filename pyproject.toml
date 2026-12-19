@@ -1,0 +1,53 @@
+# The generator as a command, so a project needs no clone:
+#   uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new --name demo
+# The wheel holds init_project.py and the scripts beside it, base/ and packs/, inside the supreme_lead
+# package; the selftest and the template's own docs and CI stay in the repo. Nothing in a generated
+# project comes from this file.
+[project]
+name = "supreme-lead"
+dynamic = ["version"]  # TEMPLATE_VERSION, in init_project.py
+description = "A Day-0 project generator for AI-agent apps: FastAPI with ADK or LangGraph, Next.js, Docker, Terraform, CI and a Claude Code setup"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Rishabh Agrawal" }]
+keywords = ["project-template", "scaffold", "ai-agents", "google-adk", "langgraph", "fastapi", "nextjs", "claude-code"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Code Generators",
+]
+dependencies = []  # the standard library only
+
+[project.urls]
+Homepage = "https://github.com/Techcatchers/Supreme-Lead"
+Issues = "https://github.com/Techcatchers/Supreme-Lead/issues"
+Changelog = "https://github.com/Techcatchers/Supreme-Lead/blob/main/CHANGELOG.md"
+
+[project.scripts]
+supreme-lead = "supreme_lead:main"
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "init_project.py"
+pattern = 'TEMPLATE_VERSION = "(?P<version>[^"]+)"'
+
+[tool.hatch.build.targets.wheel]
+packages = ["supreme_lead"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"init_project.py" = "supreme_lead/init_project.py"
+"ask.py" = "supreme_lead/ask.py"
+"rules.py" = "supreme_lead/rules.py"
+"design.py" = "supreme_lead/design.py"
+"base" = "supreme_lead/base"
+"packs" = "supreme_lead/packs"
+
+[tool.hatch.build.targets.sdist]
+include = ["init_project.py", "ask.py", "rules.py", "design.py", "selftest.py", "supreme_lead", "base", "packs", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md"]

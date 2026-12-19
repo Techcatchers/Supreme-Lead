@@ -1,0 +1,12 @@
+{
+  "name": "supreme-lead",
+  "description": "Supreme Lead: a Day-0 starter for AI-agent apps, green on day 0, with its Claude Code setup",
+  "owner": { "name": "Techcatchers", "url": "https://github.com/Techcatchers" },
+  "plugins": [
+    {
+      "name": "supreme-lead",
+      "source": "./plugin",
+      "description": "Start a new project from the template: asks the setup questions, makes it, and checks it's green"
+    }
+  ]
+}
