@@ -12,6 +12,9 @@ its facts state less than `GROUNDED` of gets one retry, then is a finding; a che
 finding too, never a pass.
 
 Nodes call the facade, never LangChain's chat models, so every call is logged and evals replay it.
+
+Each run is an `invoke_agent` span (`app/facades/tracing.py`) holding the facade's model-call spans
+and one `execute_tool` span per tool call; LangGraph itself emits none.
 """
 
 import inspect
@@ -42,7 +45,7 @@ from app.agents.runtime.spec import (
     unfit,
     ungrounded,
 )
-from app.facades import llm
+from app.facades import llm, tracing
 
 __all__ = ["CALLS", "GROUNDED", "Result", "Spec", "run"]
 
@@ -103,11 +106,12 @@ def _graph(spec: Spec[Any], facts: Sequence[str]) -> Any:
     async def act(state: _State) -> dict[str, Any]:
         results: list[dict[str, Any]] = []
         for call in state["messages"][-1]["tool_calls"]:
-            value = tools[call["function"]["name"]](
-                **json.loads(call["function"]["arguments"] or "{}")
-            )
-            if inspect.isawaitable(value):
-                value = await value
+            name, arguments = call["function"]["name"], call["function"]["arguments"]
+            with tracing.tool(name, arguments) as span:
+                value = tools[name](**json.loads(arguments or "{}"))
+                if inspect.isawaitable(value):
+                    value = await value
+                span.output(value)
             results.append(
                 {
                     "role": "tool",
@@ -150,6 +154,16 @@ def _instruction(spec: Spec[Any]) -> str:
 
 async def run[T: BaseModel](
     spec: Spec[T], text: str, facts: Sequence[str] = ()
+) -> Result[T]:
+    with tracing.agent(spec.name, text) as span:
+        result = await _run(spec, text, facts)
+        span.result(finding=result.finding, grounding=result.grounding)
+        span.output(result.output.model_dump() if result.output else None)
+        return result
+
+
+async def _run[T: BaseModel](
+    spec: Spec[T], text: str, facts: Sequence[str]
 ) -> Result[T]:
     state: _State = {
         "messages": [
