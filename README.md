@@ -16,7 +16,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Techcatchers/supreme-lead/badge)](https://scorecard.dev/viewer/?uri=github.com/Techcatchers/supreme-lead)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
-[**Quick start**](#quick-start-an-agent-project-in-five-minutes-no-api-key) ·
+[**Quick start**](#quick-start-an-agent-project-in-five-minutes) ·
 [**Benchmarks**](#benchmarks) ·
 [**How it compares**](#how-it-compares) ·
 [**What you get**](#what-you-get) ·
@@ -54,7 +54,7 @@ flowchart LR
 
 Your agent runs a script and checks the result. It doesn't write, debug and remember every file, hook and CI job itself, so the setup costs a few turns and about two thousand output tokens, and it doesn't depend on what the model remembers that day.
 
-## Quick start: an agent project in five minutes, no API key
+## Quick start: an agent project in five minutes
 
 **You need:**
 - Python 3.14 with [uv](https://docs.astral.sh/uv/);
