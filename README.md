@@ -18,7 +18,7 @@
 
 [**Quick start**](#quick-start-an-agent-project-in-five-minutes-no-api-key) ·
 [**Benchmarks**](#benchmarks) ·
-[**vs Superpowers**](#supreme-lead-and-superpowers) ·
+[**How it compares**](#how-it-compares) ·
 [**What you get**](#what-you-get) ·
 [**Reference**](#reference)
 
@@ -228,9 +228,45 @@ LangGraph API
 - **CI on every pull request** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the selftest, then renders an ADK project with Next.js and a LangGraph API project and takes each through `make setup`, `make check` and `make audit`: what a new user runs on day 0. Beside it, ruff, actionlint and zizmor lint the template's own code and workflows, and CodeQL, dependency review and gitleaks check its security. All of them must pass before anything merges into `main`.
 - **Each release is validated by hand** as well, from cold caches to the gates failing when they should: [docs/validation.md](docs/validation.md).
 
-## Supreme Lead and Superpowers
+## How it compares
 
-[Superpowers](https://github.com/obra/superpowers) is the skills framework many coding-agent users start with, so it's the natural comparison. They do different jobs. **Superpowers changes how your agent works:** it brainstorms, plans, writes the test first and reviews. **Supreme Lead changes what your agent works in:** a real project whose gates, CI, agent core and guidelines exist before the first feature. Use both.
+Two kinds of tools get compared with Supreme Lead. **Workflow frameworks** ([Superpowers](https://github.com/obra/superpowers), [gstack](https://github.com/garrytan/gstack), [ECC](https://github.com/affaan-m/ECC), [Spec Kit](https://github.com/github/spec-kit), the [BMAD Method](https://github.com/bmad-code-org/BMAD-METHOD)) change how your coding agent works: plans, tests first, reviews and guards. **Project generators** ([Agents CLI](https://github.com/google/agents-cli), the [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template), the [FastAPI LangGraph Agent Template](https://github.com/wassim249/fastapi-langgraph-agent-production-ready-template)) write the code you start from. Supreme Lead is a project generator, made to be worked in by a coding agent, so it pairs with any of the frameworks.
+
+### What you get together, and nowhere else
+
+Each piece below exists somewhere. As of 19 Dec 2026, going by each project's README, no other open-source starter gives you all of them in one project:
+
+- **An AI-agent app on any model provider and any of three clouds.** Each model alias is one line in `.env`, through LiteLLM, and Terraform targets AWS, GCP or Azure. Agents CLI builds for Google Cloud, and the FastAPI LangGraph Agent Template uses OpenAI-compatible models with no Terraform.
+- **The whole app, not just the agent:** a Next.js frontend with a contrast-checked design system beside the agent backend. Agents CLI and the LangGraph template are backends; the Full Stack FastAPI Template has a frontend and no AI.
+- **Evals that run in CI with no API key,** replayed from recorded model replies, so every PR checks the agent.
+- **Day-0 gates beyond lint and tests:** import contracts, a 400-line cap per file, 18 or more pre-commit hooks, and a dependency audit and an image scan with one list of accepted exceptions.
+- **A coding-agent setup decided with you at setup:** working rules you keep, reword or switch off, subagents, path rules and a self-review, for about 1,600 to 2,100 tokens per session.
+- **A Day-0 benchmark anyone can rerun:** `bench/day0.py`.
+
+### Against the other project generators
+
+| | Supreme Lead | [Agents CLI](https://github.com/google/agents-cli) | [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template) | [FastAPI LangGraph Agent Template](https://github.com/wassim249/fastapi-langgraph-agent-production-ready-template) |
+|---|---|---|---|---|
+| **What it makes** | A full-stack AI-agent project, green on day 0 | Agent projects on Google Cloud, through skills and a CLI for your coding agent | A full-stack web app | An AI-agent backend |
+| **Agent frameworks** | ADK or LangGraph, behind one runtime | ADK (Python and Go, more in preview); LangGraph and the Claude Agent SDK through extensions | None | LangGraph |
+| **Models** | Any LiteLLM provider, per alias in `.env`, local Ollama included | Gemini, through Google Cloud or AI Studio | None | OpenAI-compatible APIs, with fallback between models |
+| **Cloud and infrastructure** | Terraform for AWS, GCP or Azure; Docker | Google Cloud (Agent Runtime, Cloud Run, GKE); CI/CD and staging and production by command | Docker Compose with Traefik; FastAPI Cloud | Docker Compose |
+| **Frontend** | Next.js, HeroUI and a contrast-checked design system | – | React, Tailwind and shadcn/ui | – |
+| **Evals** | A fact-checked example agent; evals replayed in CI with no key | The deepest: generated datasets, LLM-as-judge rubrics, failure clustering, prompt tuning | – | An eval framework with custom metrics |
+| **Observability** | Every model call logged with its tokens, cost and latency | Cloud Trace | – | Langfuse, Prometheus and Grafana |
+| **App features** | – | – | JWT auth, password recovery and email | JWT auth, rate limiting, long-term memory (mem0 and pgvector), migrations |
+| **Day-0 gates** | Lint, types, tests with coverage, import contracts, a file cap, 18+ hooks, a dependency audit and an image scan | Ruff | Pytest, Playwright and GitHub Actions | – |
+| **Coding-agent setup** | `CLAUDE.md`, `AGENTS.md`, subagents, path rules, working rules and a self-review | Skills for Claude Code, Codex and Antigravity | – | – |
+| **Updating a project later** | Planned: `--update` | `scaffold upgrade` | – | – |
+| **Licence** | Apache-2.0 | Apache-2.0 | MIT | MIT |
+
+<sub>– : not in that project's README on 19 Dec 2026. Each project moves fast; corrections are welcome in an issue.</sub>
+
+The others are ahead in places, and the roadmap says where we'll follow: Agents CLI's evals and its upgrade command, and the LangGraph template's tracing and model fallback.
+
+### With Superpowers and the workflow frameworks
+
+[Superpowers](https://github.com/obra/superpowers) is the workflow framework many coding-agent users start with, so it's the natural pairing. **Superpowers changes how your agent works:** it brainstorms, plans, writes the test first and reviews. **Supreme Lead changes what your agent works in:** a real project whose gates, CI, agent core and guidelines exist before the first feature. Use both.
 
 | | Superpowers | Supreme Lead |
 |---|---|---|
@@ -570,6 +606,12 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 - [ ] **`init_project.py --update <project>`:** bring a months-old project up to today's template, as a PR to review (ADR 0001, D11)
 - [ ] A provider question at setup, filling `.env.example` with that provider's model IDs and key names (ADR 0001, D4)
 - [ ] A budget on what every session loads, once a real project's `HANDOFF.md` shows the need (ADR 0001, D8)
+- [ ] **Install in one line:** a Claude Code plugin, and `uvx supreme-lead new` with no clone
+- [ ] **Tracing:** an OpenTelemetry span for every model call, with Langfuse as an option
+- [ ] **Model fallback** between aliases, through LiteLLM's router
+- [ ] **Eval tooling:** compare two runs, and generate a dataset to start from
+- [ ] **Behaviour tests for the working rules:** how often the agent in a generated project keeps each one, published with every release
+- [ ] **An auth pack:** sign-in, sessions and password recovery
 
 Want something else? [Open an issue](https://github.com/Techcatchers/supreme-lead/issues), or send a pack.
 
