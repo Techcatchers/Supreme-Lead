@@ -1,6 +1,6 @@
 ---
 name: ui-dev
-description: Frontend engineer for the Next.js web app. Use for implementing approved designs and any web/ change (routes, features, ui/, lib facades, client tests). Big UI changes require an approved design artifact first.
+description: Frontend engineer for the Next.js web app. Use for a large, self-contained part of web/@@IF backend@@, or the web side of work split with backend-dev against an agreed contract@@ENDIF_INLINE@@; the main session makes smaller web/ changes itself. Implements approved designs (routes, features, ui/, lib facades, client tests). Big UI changes require an approved design artifact first.
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill, WebFetch
 model: opus
 color: blue

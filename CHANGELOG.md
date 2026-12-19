@@ -17,6 +17,7 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 - **The validation log moved from the README to `docs/validation.md`,** unchanged.
 - **ADR 0001, D9: the public repo keeps its history, rewritten** in a separate clone with the chosen identity and no internal names, instead of starting from one fresh commit (the user, 19 Dec). The name's open question records the working name.
 - **`init_project.py`, `ask.py`, `rules.py`, `design.py` and `selftest.py` are formatted with ruff:** whitespace and line wrapping only. Four renders (the full stack, the quick start, a LangGraph API on Azure CI and GCP, and a site alone) are byte-identical before and after, bar `.template.json`'s timestamp.
+- **Subagents when they pay, not a pipeline on every change** (ADR 0004). A generated project's main session builds and tests most changes itself; `code-reviewer` still reviews every change but a docs-only one. `ui-dev` and `backend-dev` take a large or parallel part, and `qa-tester` a big test pass. Their descriptions no longer invite delegation on every change, and `docs/guidelines/claude-code-setup.md` says when a subagent pays.
 
 ### Fixed
 - **The commit subject check accepts `style` and git's own `Revert "…"` and `Reapply "…"` subjects,** so a `git revert` no longer fails the `commits` job. `versioning.md` lists `style` and `revert`.
