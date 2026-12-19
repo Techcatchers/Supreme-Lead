@@ -9,7 +9,7 @@
 [![CI](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml/badge.svg)](https://github.com/Techcatchers/supreme-lead/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.2-orange)](CHANGELOG.md)
-![Python 3.14](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
+![Python 3.15](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)
 ![Node 26](https://img.shields.io/badge/node-26-5FA04E?logo=nodedotjs&logoColor=white)
 ![Agents: ADK or LangGraph](https://img.shields.io/badge/agents-ADK%20%7C%20LangGraph-7c3aed)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
@@ -18,7 +18,7 @@
 
 [**Quick start**](#quick-start-an-agent-project-in-five-minutes) ·
 [**Benchmarks**](#benchmarks) ·
-[**vs Superpowers**](#supreme-lead-and-superpowers) ·
+[**How it compares**](#how-it-compares) ·
 [**What you get**](#what-you-get) ·
 [**Reference**](#reference)
 
@@ -44,7 +44,7 @@ Supreme Lead is the lead engineer who set the standards before the team arrived.
 ```mermaid
 flowchart LR
     A["You: 'start a new project'"] --> B["Your agent reads AGENTS.md<br/>and init_project.py --questions"]
-    B --> C["It asks about your stack<br/>and shows the 9 working rules"]
+    B --> C["It asks about your stack<br/>and shows the 10 working rules"]
     C --> D["init_project.py renders base/<br/>plus the packs you chose"]
     D --> E["make setup<br/>dependencies, skills, git hooks"]
     E --> F["The first commit,<br/>through every hook"]
@@ -57,7 +57,7 @@ Your agent runs a script and checks the result. It doesn't write, debug and reme
 ## Quick start: an agent project in five minutes
 
 **You need:**
-- Python 3.14 with [uv](https://docs.astral.sh/uv/);
+- Python 3.14 or later with [uv](https://docs.astral.sh/uv/), which installs the project's Python 3.15;
 - Node 26;
 - git, with `user.name` and `user.email` set;
 - [Ollama](https://ollama.com), with the model pulled: `ollama pull llama3.1` (a 4.9 GB download, not counted in the five minutes).
@@ -203,7 +203,7 @@ LangGraph API
 | **Tests on day 0** | 20 Python tests at 100% coverage, and the eval replayed | The same, plus the web's lint, types and unit test | 20 Python tests at 100% coverage, and the eval replayed |
 | **Files it writes** (lockfiles and vendored skills aside) | 82 files, 3,409 lines | 137 files, 5,659 lines | 86 files, 3,532 lines |
 | **Pre-commit hooks** | 18 | 22 | 19 |
-| **CI jobs** | none chosen | 5 | 2 |
+| **CI jobs** | none chosen | 6 | 3 |
 | **Import contracts** | 5 | 5 | 5 |
 | **Subagents** | 4 | 6, plus Impeccable's 5 | 4 |
 | **Make targets** | 17 | 36 | 17 |
@@ -225,17 +225,53 @@ LangGraph API
 ### 3. The template tests itself
 
 - **`--selftest`** renders 6 pack combinations that between them cover every pack and both CI providers, checks every palette and accent for contrast in light and dark, and checks that every pack writes a CI job for each provider. It runs in **0.4 seconds**.
-- **CI on every pull request** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the selftest, then renders an ADK project with Next.js and a LangGraph API project and takes each through `make setup`, `make check` and `make audit`: what a new user runs on day 0. Beside it, ruff, actionlint and zizmor lint the template's own code and workflows, and CodeQL, dependency review and gitleaks check its security. All of them must pass before anything merges into `main`.
+- **CI on every pull request** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the selftest, then renders an ADK project with Next.js and a LangGraph API project and takes each through `make setup`, `make check` and `make audit`: what a new user runs on day 0. Beside it, ruff, actionlint and zizmor lint the template's own code and workflows, and CodeQL, dependency review and gitleaks check its security. All of them must pass before anything merges into `main`. A docs-only PR skips everything except CodeQL and gitleaks.
 - **Each release is validated by hand** as well, from cold caches to the gates failing when they should: [docs/validation.md](docs/validation.md).
 
-## Supreme Lead and Superpowers
+## How it compares
 
-[Superpowers](https://github.com/obra/superpowers) is the skills framework many coding-agent users start with, so it's the natural comparison. They do different jobs. **Superpowers changes how your agent works:** it brainstorms, plans, writes the test first and reviews. **Supreme Lead changes what your agent works in:** a real project whose gates, CI, agent core and guidelines exist before the first feature. Use both.
+Two kinds of tools get compared with Supreme Lead. **Workflow frameworks** ([Superpowers](https://github.com/obra/superpowers), [gstack](https://github.com/garrytan/gstack), [ECC](https://github.com/affaan-m/ECC), [Spec Kit](https://github.com/github/spec-kit), the [BMAD Method](https://github.com/bmad-code-org/BMAD-METHOD)) change how your coding agent works: plans, tests first, reviews and guards. **Project generators** ([Agents CLI](https://github.com/google/agents-cli), the [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template), the [FastAPI LangGraph Agent Template](https://github.com/wassim249/fastapi-langgraph-agent-production-ready-template)) write the code you start from. Supreme Lead is a project generator, made to be worked in by a coding agent, so it pairs with any of the frameworks.
+
+### What you get together, and nowhere else
+
+Each piece below exists somewhere. As of 19 Dec 2026, going by each project's README, no other open-source starter gives you all of them in one project:
+
+- **An AI-agent app on any model provider and any of three clouds.** Each model alias is one line in `.env`, through LiteLLM, and Terraform targets AWS, GCP or Azure. Agents CLI builds for Google Cloud, and the FastAPI LangGraph Agent Template uses OpenAI-compatible models with no Terraform.
+- **The whole app, not just the agent:** a Next.js frontend with a contrast-checked design system beside the agent backend. Agents CLI and the LangGraph template are backends; the Full Stack FastAPI Template has a frontend and no AI.
+- **Evals that run in CI with no API key,** replayed from recorded model replies, so every PR checks the agent.
+- **Day-0 gates beyond lint and tests:** import contracts, a 400-line cap per file, 18 or more pre-commit hooks, and a dependency audit and an image scan with one list of accepted exceptions.
+- **A coding-agent setup decided with you at setup:** working rules you keep, reword or switch off, subagents, path rules and a self-review, for about 1,600 to 2,100 tokens per session.
+- **A Day-0 benchmark anyone can rerun:** `bench/day0.py`.
+
+### Against the other project generators
+
+| | Supreme Lead | [Agents CLI](https://github.com/google/agents-cli) | [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template) | [FastAPI LangGraph Agent Template](https://github.com/wassim249/fastapi-langgraph-agent-production-ready-template) |
+|---|---|---|---|---|
+| **What it makes** | A full-stack AI-agent project, green on day 0 | Agent projects on Google Cloud, through skills and a CLI for your coding agent | A full-stack web app | An AI-agent backend |
+| **Agent frameworks** | ADK or LangGraph, behind one runtime | ADK (Python and Go, more in preview); LangGraph and the Claude Agent SDK through extensions | None | LangGraph |
+| **Models** | Any LiteLLM provider, per alias in `.env`, local Ollama included | Gemini, through Google Cloud or AI Studio | None | OpenAI-compatible APIs, with fallback between models |
+| **Cloud and infrastructure** | Terraform for AWS, GCP or Azure; Docker | Google Cloud (Agent Runtime, Cloud Run, GKE); CI/CD and staging and production by command | Docker Compose with Traefik; FastAPI Cloud | Docker Compose |
+| **Frontend** | Next.js, HeroUI and a contrast-checked design system | – | React, Tailwind and shadcn/ui | – |
+| **Evals** | A fact-checked example agent; evals replayed in CI with no key | The deepest: generated datasets, LLM-as-judge rubrics, failure clustering, prompt tuning | – | An eval framework with custom metrics |
+| **Observability** | Every model call logged with its tokens, cost and latency | Cloud Trace | – | Langfuse, Prometheus and Grafana |
+| **App features** | – | – | JWT auth, password recovery and email | JWT auth, rate limiting, long-term memory (mem0 and pgvector), migrations |
+| **Day-0 gates** | Lint, types, tests with coverage, import contracts, a file cap, 18+ hooks, a dependency audit and an image scan | Ruff | Pytest, Playwright and GitHub Actions | – |
+| **Coding-agent setup** | `CLAUDE.md`, `AGENTS.md`, subagents, path rules, working rules and a self-review | Skills for Claude Code, Codex and Antigravity | – | – |
+| **Updating a project later** | Planned: `--update` | `scaffold upgrade` | – | – |
+| **Licence** | Apache-2.0 | Apache-2.0 | MIT | MIT |
+
+<sub>– : not in that project's README on 19 Dec 2026. Each project moves fast; corrections are welcome in an issue.</sub>
+
+The others are ahead in places, and the roadmap says where we'll follow: Agents CLI's evals and its upgrade command, and the LangGraph template's tracing and model fallback.
+
+### With Superpowers and the workflow frameworks
+
+[Superpowers](https://github.com/obra/superpowers) is the workflow framework many coding-agent users start with, so it's the natural pairing. **Superpowers changes how your agent works:** it brainstorms, plans, writes the test first and reviews. **Supreme Lead changes what your agent works in:** a real project whose gates, CI, agent core and guidelines exist before the first feature. Use both.
 
 | | Superpowers | Supreme Lead |
 |---|---|---|
 | **What it is** | A development methodology: 15 composable skills the agent must follow | A project generator: the files, gates and agent core of a new project, green on day 0 |
-| **The workflow it brings** | Brainstorm → plan → git worktree → a subagent per task → test-driven development → code review → finish the branch | 9 working rules, up to 6 subagents (architect, designer, UI and backend devs, QA, a read-only reviewer) and a self-review checklist |
+| **The workflow it brings** | Brainstorm → plan → git worktree → a subagent per task → test-driven development → code review → finish the branch | 10 working rules, up to 6 subagents (architect, designer, UI and backend devs, QA, a read-only reviewer) and a self-review checklist |
 | **Linters, type checkers, tests, coverage gates** | It runs a project's tests; setting them up isn't in its README | ✅ Ruff, Pyright (strict on `app/`), ESLint, Prettier; pytest with an 80% coverage gate, Vitest and Playwright |
 | **Git hooks, CI, dependency updates** | Not in its README | ✅ 18 or more pre-commit hooks; GitHub Actions or Azure Pipelines; Dependabot or Renovate |
 | **Security** | Not in its README | ✅ A dependency audit and an image scan, with one list of accepted exceptions |
@@ -260,7 +296,7 @@ LangGraph API
 | 🔐 **Security in the loop** | `make audit` checks the locked production dependencies and, with Docker, `make scan` scans the API image, in CI too, with one list of accepted exceptions (`security/audit-accepted.txt`); weekly dependency-update PRs |
 | 🚢 **Ready to ship** | CI on GitHub Actions or Azure Pipelines; Docker; Terraform for AWS, GCP or Azure, with a static site behind a CDN and a public API; SemVer, with a CHANGELOG or the git history as the change log |
 | 🎨 **A UI with a point of view** | Next.js 16 with HeroUI v3 and a house style in `web/ui/`; theme, density, tone and app shape decided at the start and written into `DESIGN.md`; colours checked for contrast in every theme |
-| 🧭 **A Claude Code setup** | `CLAUDE.md`, `AGENTS.md`, up to 6 subagents, path rules, guidelines, `DESIGN.md` with a frontend, and the self-review, for about 1,600 to 2,100 tokens loaded into each session |
+| 🧭 **A Claude Code setup** | `CLAUDE.md`, `AGENTS.md`, up to 6 subagents, path rules, guidelines, `DESIGN.md` with a frontend, the self-review, and a guard that asks before destructive commands, for about 1,600 to 2,100 tokens loaded into each session |
 
 ## Reference
 
@@ -270,7 +306,7 @@ LangGraph API
 <br>
 
 **You need:**
-- Python 3.14 (`python3`) and [uv](https://docs.astral.sh/uv/);
+- Python 3.14 or later (`python3`) and [uv](https://docs.astral.sh/uv/), which installs the project's Python 3.15;
 - Node 26 (`nvm use` reads `.nvmrc`), for a frontend or the skills;
 - Docker, for `make up`;
 - git, with your `user.name` and `user.email` set (the first commit needs them);
@@ -352,13 +388,13 @@ Each question has a flag, so a run can be non-interactive (above).
 | Question | Options | Default |
 |---|---|---|
 | Frontend | `nextjs`: a Next.js 16 **static export** (React 19, Tailwind 4, HeroUI v3, light theme) · `none` · `other` | `nextjs` |
-| Backend | `fastapi` (Python 3.14, uv) · `none` · `other` | `fastapi` |
+| Backend | `fastapi` (Python 3.15, uv) · `none` · `other` | `fastapi` |
 | AI agents (FastAPI only) | `adk` (Google ADK) · `langgraph` · `none` · `other`. Both frameworks come with the LiteLLM model facade (models set in `.env` as `MODEL_<ALIAS>`) and evals. | `adk` |
 | Design skill (Next.js only) | `impeccable` (4.8.0, with hooks) · `none` | `impeccable` |
 | Cloud | `aws` · `gcp` · `azure` · `none` · `other` (the cloud table below shows what each creates) | `aws` |
 | IaC (if there's a cloud) | `terraform` · `none` · `other` | `terraform` |
 | Docker | `yes`: an API image, and compose for local dev with `next dev` · `no`. It's forced on with Terraform. | `yes` |
-| CI | `github` (GitHub Actions) · `azure` (Azure Pipelines) · `none`. Only the chosen provider's files are generated. Both pin uv, restore its download cache, and build the API image from it, then scan it. The python and web jobs end with the dependency audit. | `github` |
+| CI | `github` (GitHub Actions) · `azure` (Azure Pipelines) · `none`. Only the chosen provider's files are generated. Both pin uv, restore its download cache, and build the API image from it, then scan it. The python and web jobs end with the dependency audit. A docs-only change runs no checks, skipping them at job level so required checks still pass. | `github` |
 | Change log | `yes`: keep `CHANGELOG.md`: curated release notes for users and customers who don't read commits, and CI makes every PR add its entry; it costs a step per PR, conflicts under Unreleased, and repeats the commits · `no`: the git history is the change log: nothing to keep in step, a commit-msg hook and CI check every commit is a Conventional Commit, and release notes come from `git log <last tag>..HEAD`; no curated notes, so it suits internal tools more than products with outside users | `yes` |
 
 **The look (Next.js only)** goes into `web/design-system/tokens.css`, `DESIGN.md`, the layout's font and `ATTRIBUTIONS.md`:
@@ -416,6 +452,7 @@ The defaults every project starts with. Setup shows them, and each can be kept, 
 | `check-commit` | Check `git log -1` after committing | |
 | `subagent-models` | Every subagent names its model: Opus at most, never Fable or `inherit` | `make setup` sets the design skill's subagents to Opus |
 | `vendor-neutral` | Keep the code vendor-neutral: no customer or third-party product names, real tenant URLs or real people's emails; your own branding is exempt | A pre-commit hook checks staged files against the untracked `.git/info/vendor-denylist` (no list, no check) |
+| `guard-destructive` | Destructive commands ask first | A Claude Code hook (`.claude/hooks/guard.py`) asks you before force pushes, hard resets, recursive deletes outside the project, `terraform destroy`, dropping a table or a volume, and deleting cloud resources, and refuses to delete `/` or `~`. The selftest holds it to 104 commands. |
 
 **Switched off,** a rule leaves no trace: its line, the docs that mention it and its settings go. **Reworded,** it becomes your own: the wording is yours, and what the template set for the old wording goes too (setup says what). The engineering rules (facades, the 400-line cap, tests, PRs to `main`) aren't on this list: the gates depend on them.
 
@@ -458,7 +495,7 @@ There's no Next.js server anywhere. `next build` writes `web/out/`, and the CDN 
 
 **Why they're at the root.** Claude Code would also read `.claude/CLAUDE.md`. But other coding agents read `AGENTS.md` at the root, and Impeccable reads `PRODUCT.md` and `DESIGN.md` there, so `CLAUDE.md` stays beside them.
 
-**`.claude/` is committed:** agents, rules, `settings.json`, and any vendored skills with `skills-lock.json`. Only `settings.local.json`, `CLAUDE.local.md`, `worktrees/` and Impeccable's local install are gitignored.
+**`.claude/` is committed:** agents, rules, `settings.json`, the destructive-command guard (`hooks/guard.py`), and any vendored skills with `skills-lock.json`. Only `settings.local.json`, `CLAUDE.local.md`, `worktrees/` and Impeccable's local install are gitignored.
 
 **Subagents, by project type:**
 
@@ -572,6 +609,12 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 - [ ] **`init_project.py --update <project>`:** bring a months-old project up to today's template, as a PR to review (ADR 0001, D11)
 - [ ] A provider question at setup, filling `.env.example` with that provider's model IDs and key names (ADR 0001, D4)
 - [ ] A budget on what every session loads, once a real project's `HANDOFF.md` shows the need (ADR 0001, D8)
+- [ ] **Install in one line:** a Claude Code plugin, and `uvx supreme-lead new` with no clone
+- [ ] **Tracing:** an OpenTelemetry span for every model call, with Langfuse as an option
+- [ ] **Model fallback** between aliases, through LiteLLM's router
+- [ ] **Eval tooling:** compare two runs, and generate a dataset to start from
+- [ ] **Behaviour tests for the working rules:** how often the agent in a generated project keeps each one, published with every release
+- [ ] **An auth pack:** sign-in, sessions and password recovery
 
 Want something else? [Open an issue](https://github.com/Techcatchers/supreme-lead/issues), or send a pack.
 

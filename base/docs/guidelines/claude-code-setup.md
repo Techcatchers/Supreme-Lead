@@ -96,6 +96,9 @@ The project has **no skills of its own**. Rules say what must hold; guidelines s
 @@IF design@@
 | Impeccable's design detector (`.claude/settings.json`) | At session start; after each Edit or Write to a UI file (5 s); at the end of each turn, a deeper pass (30 s) |
 @@ENDIF@@
+@@IF rule-guard-destructive@@
+| The destructive-command guard (`.claude/hooks/guard.py`) | Before every Bash command (5 s at most): asks before force pushes, hard resets, recursive deletes outside the project, `terraform destroy`, dropping a table or a volume, and deleting cloud resources; refuses to delete `/` or `~` or to write to a disk. It needs `python3`. |
+@@ENDIF@@
 | Git hooks (pre-commit) | Not Claude hooks: they run on commit and push for everyone |
 
 **Before adding a Claude hook:** it must be fast (under 5 s per edit) and deterministic, it must not write to an external system, and it needs a PR.

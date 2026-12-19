@@ -46,7 +46,7 @@ QUESTIONS: list[tuple[str, str, dict[str, str], str]] = [
         "backend",
         "Backend framework",
         {
-            "fastapi": "FastAPI (Python 3.14, uv, Pydantic v2)",
+            "fastapi": "FastAPI (Python 3.15, uv, Pydantic v2)",
             "none": "No backend",
             "other": "Something else (you'll configure it)",
         },
@@ -128,7 +128,7 @@ def skills_for(ans: dict[str, str]) -> dict[str, str]:
 
 
 SKILLS_CLI = "skills@1.7.6"
-UV_VERSION = "0.9.21"  # CI and the API image pin uv to it, so a cache CI restores is in the format the image's uv reads
+UV_VERSION = "0.14.0"  # CI and the API image pin uv to it, so a cache CI restores is in the format the image's uv reads
 CI_FILES = {
     "github": ".github/workflows/ci.yml",
     "azure": "azure-pipelines.yml",

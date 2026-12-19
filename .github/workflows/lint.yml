@@ -1,6 +1,6 @@
 # The template's own code style, required on every PR into main: ruff (lint and format) on the Python beside
 # init_project.py, and the workflows' lint (actionlint) and security lint (zizmor). packs/ and base/ are checked
-# through the projects they render to, in ci.yml.
+# through the projects they render to, in ci.yml. A change to the docs alone runs none of it (.github/actions/changes).
 name: lint
 on:
   pull_request:
@@ -13,27 +13,42 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - id: changes
+        uses: ./.github/actions/changes # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
   ruff:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }} # runs if `changes` failed
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.9.21", enable-cache: false }
+        with: { version: "0.14.0", enable-cache: false }
       - name: ruff check
-        run: uvx ruff@0.17.4 check --output-format=github .
-      - name: ruff format (fix with `uvx ruff@0.17.4 format .`)
-        run: uvx ruff@0.17.4 format --check --diff .
+        run: uvx ruff@0.17.8 check --output-format=github .
+      - name: ruff format (fix with `uvx ruff@0.17.8 format .`)
+        run: uvx ruff@0.17.8 format --check --diff .
 
   workflows:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.9.21", enable-cache: false }
+        with: { version: "0.14.0", enable-cache: false }
       - name: actionlint
         run: uvx --from actionlint-py==1.7.12.25 actionlint -color
       - name: zizmor
