@@ -27,6 +27,8 @@ Thanks for helping. The template's promise is that what it generates is green on
    - **lint:** ruff (lint and format), actionlint and zizmor on the workflows;
    - **security:** CodeQL on the Python and the workflows, dependency review, and gitleaks on every commit.
 
+   A docs-only PR (`docs/`, Markdown at the root or directly in `.github/`, the issue forms, `LICENSE` and `NOTICE`; never `base/` or `packs/`) skips everything except CodeQL and gitleaks. The skipped jobs report success, so it can still merge.
+
    A maintainer's review is needed too, and open conversations must be resolved. PRs merge with a merge commit, and a branch that's behind `main` is updated first.
 
 ## Adding a pack
@@ -37,7 +39,7 @@ Thanks for helping. The template's promise is that what it generates is green on
    - a formatter, a linter, a type checker and tests;
    - the 400-line cap;
    - facades;
-   - a pre-commit hook, and a CI job for each provider (`fragments/ci-github.yaml` and `ci-azure.yaml`);
+   - a pre-commit hook, and a CI job for each provider (`fragments/ci-github.yaml` and `ci-azure.yaml`) that waits for `changes`, so a docs-only change skips it (the selftest checks);
    - VS Code settings;
    - a `.claude/rules/` file and a `docs/guidelines/` page;
    - `make/<pack>.mk`.

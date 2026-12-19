@@ -1,5 +1,6 @@
 # The template's own CI (ADR 0001 D6): what it generates is green. The selftest renders every pack
 # combination and checks the files; then two real projects run what a new user runs on day 0.
+# A change to the docs alone runs none of it (.github/actions/changes).
 name: ci
 on:
   pull_request:
@@ -12,7 +13,20 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - id: changes
+        uses: ./.github/actions/changes # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
   selftest:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }} # runs if `changes` failed
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -22,41 +36,26 @@ jobs:
         with: { version: "0.14.0", enable-cache: false }  # init_project.py's UV_VERSION
       - run: uv run --no-project --python 3.14 python init_project.py --selftest
 
-  render:
-    name: render (${{ matrix.name }})
+  render-adk:
+    name: render (adk + nextjs)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: adk + nextjs
-            flags: --agents adk --frontend nextjs
-            node: true
-          - name: langgraph api, no changelog
-            flags: --agents langgraph --frontend none --changelog no
-            node: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.14.0"  # init_project.py's UV_VERSION
-          cache-dependency-glob: packs/**/pyproject.toml
-      - name: Render a project
-        run: >-
-          uv run --no-project --python 3.14 python init_project.py --name Demo --yes --out demo
-          --no-setup --git init --backend fastapi --docker no --ci github --cloud none --iac none
-          ${{ matrix.flags }}
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: matrix.node
-        with: { node-version-file: demo/.nvmrc }
-      - name: make setup
-        run: make setup
-        working-directory: demo
-      - name: make check (lint, types, tests, the eval's replay)
-        run: make check
-        working-directory: demo
-      - name: make audit
-        run: make audit
-        working-directory: demo
+      - uses: ./.github/actions/render # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+        with: { flags: --agents adk --frontend nextjs, node: "true" }
+
+  render-langgraph:
+    name: render (langgraph api, no changelog)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/render # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+        with: { flags: --agents langgraph --frontend none --changelog no }

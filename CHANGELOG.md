@@ -29,8 +29,17 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - **Tested:** an ADK project with Next.js, Docker and Terraform on GCP, and a LangGraph API project, each pass `make setup`, `make check` and `make audit`. The first also passes `make images` and `make scan`.
   - **Removed:** LangGraph's warning filter for `langsmith`, since 0.18 no longer calls the deprecated `asyncio.iscoroutinefunction`.
   - **Not moved:** PostgreSQL stays on 17. It matches the managed databases in the three cloud packs, so it moves with them.
+- **A docs-only change runs no CI checks,** in generated projects and in this repo.
+  - **Generated GitHub projects:** a new `changes` job reads the PR's merge commit, or a push's range since main's last tip. Every other job waits for it and skips when only docs changed. The commit-subject check still runs with `--changelog no`.
+  - **Generated Azure projects:** Azure already skipped docs-only PRs. It now uses the same docs rule, skips the CHANGELOG check too, and on `main` compares with the pipeline's last green run, so a batched run covers every merge since it.
+  - **The rule for projects:** docs are `docs/`, Markdown at the root or in `.github/`, `.claude/` or `infra/`, `LICENSE` and `NOTICE`. Markdown anywhere else is code.
+  - **Required checks still pass:** jobs skip at job level, which counts as passing. A workflow skipped by a trigger path filter would leave a required check pending and block the merge. Any doubt runs everything: an event with no diff, a commit that can't be fetched, or a builds API that doesn't answer.
+  - **This repo:** `.github/actions/changes` gates the selftest, both renders, ruff, the workflow lint and dependency review. CodeQL and gitleaks still run on every PR: the ruleset's code scanning rule needs a CodeQL result, and a doc can leak a secret. Docs here are `docs/`, Markdown at the root or directly in `.github/`, the issue forms, `LICENSE` and `NOTICE`; never `base/` or `packs/`.
+  - **The renders are now two jobs,** using `.github/actions/render`, because a skipped matrix job may not report under the check names the ruleset requires.
+  - **Selftest:** it checks each rule on 22 project paths and 18 repo paths, and that every generated job but `changes` and `commits` waits for `changes`.
 
 ### Fixed
+- **Azure CI read every `.md` file as docs,** agent prompts included. A PR that changed only `app/agents/answer/prompt.md` skipped the python job, so its tests and evals never ran. Markdown under `app/` is now code.
 - **The commit subject check accepts `style` and git's own `Revert "…"` and `Reapply "…"` subjects,** so a `git revert` no longer fails the `commits` job. `versioning.md` lists `style` and `revert`.
 - **The README's note on accepting a vulnerability** pointed to `AUDIT_ACCEPTED` in `make/backend.mk`; since 1.0.0-beta.2 it's `security/audit-accepted.txt`.
 - **A generated project's GitHub CI pinned `astral-sh/setup-uv@v10`, a tag that doesn't exist** (setup-uv publishes full versions only), so its `python` and `images` jobs would fail at their first step. They pin `v10.4.2`. The template's own CI had the same pin; it hadn't run on GitHub yet.

@@ -1,4 +1,6 @@
   web:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}  # runs if `changes` failed
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: web } }
     steps:

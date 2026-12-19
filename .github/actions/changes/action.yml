@@ -1,0 +1,38 @@
+# Whether a pull request or a push to main changes anything besides the docs. A workflow's other jobs wait for
+# it and skip when `code` is false. A job skipped by its `if` reports success, so a required check still
+# passes, where a workflow skipped by a path filter would leave it pending and block the merge.
+#
+# Docs: docs/, Markdown at the root or directly in .github/, the issue forms, LICENSE and NOTICE. base/ and
+# packs/ are never docs here: their Markdown is what projects are generated from. Any doubt (an event with no
+# diff, a commit that can't be fetched) counts as code, so the checks run.
+# The caller checks out with fetch-depth 2 (a PR's merge commit and the base it merges into).
+name: changes
+description: Outputs code=false when every changed file is documentation
+outputs:
+  code:
+    description: "'false' when every changed file is documentation, else 'true'"
+    value: ${{ steps.detect.outputs.code }}
+runs:
+  using: composite
+  steps:
+    - id: detect
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+        BEFORE: ${{ github.event.before }}
+        DOCS: '^(docs/.*|[^/]+\.md|\.github/[^/]+\.md|\.github/ISSUE_TEMPLATE/.+|LICENSE|NOTICE)$'
+      run: |
+        set -uo pipefail
+        range=""
+        if [ "$EVENT" = pull_request ]; then
+          range="HEAD^1 HEAD"
+        elif [ "$EVENT" = push ] && [ -n "${BEFORE//0/}" ] && git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then
+          range="$BEFORE HEAD"
+        fi
+        code=true
+        # shellcheck disable=SC2086 # range is two words
+        if [ -n "$range" ] && files=$(git diff --name-only $range) && [ -n "$files" ]; then
+          echo "$files"
+          grep -vE "$DOCS" <<<"$files" >/dev/null || code=false
+        fi
+        echo "code=$code" | tee -a "$GITHUB_OUTPUT"

@@ -1,0 +1,42 @@
+# One real project, as a new user makes it: render it, then make setup, make check and make audit. Each render
+# is its own job in ci.yml, not a matrix: a skipped matrix job may not report under the check names the
+# ruleset requires.
+name: render
+description: Render a project with the given flags and run make setup, check and audit in it
+inputs:
+  flags:
+    description: init_project.py flags beyond the shared ones
+    required: true
+  node:
+    description: "'true' when the project has a frontend"
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: "0.14.0" # init_project.py's UV_VERSION
+        cache-dependency-glob: packs/**/pyproject.toml
+    - name: Render a project
+      shell: bash
+      env:
+        FLAGS: ${{ inputs.flags }}
+      run: >-
+        uv run --no-project --python 3.14 python init_project.py --name Demo --yes --out demo
+        --no-setup --git init --backend fastapi --docker no --ci github --cloud none --iac none
+        $FLAGS
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      if: inputs.node == 'true'
+      with: { node-version-file: demo/.nvmrc }
+    - name: make setup
+      shell: bash
+      run: make setup
+      working-directory: demo
+    - name: make check (lint, types, tests, the eval's replay)
+      shell: bash
+      run: make check
+      working-directory: demo
+    - name: make audit
+      shell: bash
+      run: make audit
+      working-directory: demo

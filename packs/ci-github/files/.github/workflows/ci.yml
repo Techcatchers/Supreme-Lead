@@ -8,17 +8,51 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A change to the docs alone runs no checks@@IF !changelog@@ but the commit subjects@@ENDIF_INLINE@@: the other jobs wait for this one and skip
+  # when it finds no code. A job skipped by its `if` reports success, so a required check still passes; a
+  # workflow skipped by a path filter would leave it pending and block the merge.
+  # Docs: docs/, Markdown at the root or in .github/, .claude/ or infra/, LICENSE and NOTICE. Markdown anywhere
+  # else is code@@IF agents@@ (app/'s prompts are Markdown)@@ENDIF_INLINE@@, and so is any doubt: then every job runs.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }  # a PR's merge commit and the base it merges into
+      - id: detect
+        name: Docs only?
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          DOCS: '^(docs/.*|[^/]+\.md|\.(github|claude)/.+\.md|infra/.+\.md|LICENSE|NOTICE)$'
+        run: |
+          set -uo pipefail
+          range=""
+          if [ "$EVENT" = pull_request ]; then
+            range="HEAD^1 HEAD"
+          elif [ -n "${BEFORE//0/}" ] && git fetch --quiet --no-tags --depth=1 origin "$BEFORE"; then
+            range="$BEFORE HEAD"  # a push: everything since main's last tip
+          fi
+          code=true
+          # shellcheck disable=SC2086 # range is two words
+          if [ -n "$range" ] && files=$(git diff --name-only $range) && [ -n "$files" ]; then
+            echo "$files"
+            grep -vE "$DOCS" <<<"$files" >/dev/null || code=false
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
 @@IF changelog@@
+
   changelog:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - name: CHANGELOG.md updated when code changes
         run: |
-          changed=$(git diff --name-only "origin/${{ github.base_ref }}"...HEAD)
-          if echo "$changed" | grep -qvE '^(docs/|CHANGELOG\.md$)' && ! echo "$changed" | grep -qx 'CHANGELOG.md'; then
+          if ! git diff --name-only "origin/${{ github.base_ref }}"...HEAD | grep -qx 'CHANGELOG.md'; then
             echo "::error::Code changed but CHANGELOG.md has no entry under Unreleased"; exit 1
           fi
 @@ENDIF@@

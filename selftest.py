@@ -269,6 +269,84 @@ def check_guard() -> list[str]:
     return problems
 
 
+# Paths the docs-only rule must read as docs (True) and as code (False). A docs-only change runs no checks, so a
+# path read as docs by mistake ships unchecked. Projects: `DOCS` in the generated pipeline (both providers).
+DOCS_CASES: dict[bool, list[str]] = {
+    True: [
+        "README.md",
+        "CHANGELOG.md",
+        "AGENTS.md",
+        "docs/adr/0001-stack.md",
+        "docs/guidelines/day0.md",
+        ".github/pull_request_template.md",
+        ".claude/agents/ui-dev.md",
+        ".claude/rules/backend.md",
+        "infra/terraform/aws/README.md",
+        "LICENSE",
+    ],
+    False: [
+        "app/agents/answer/prompt.md",
+        "evals/README.md",
+        "web/README.md",
+        "web/src/app/page.tsx",
+        "Makefile",
+        "pyproject.toml",
+        ".github/workflows/ci.yml",
+        ".github/dependabot.yml",
+        ".claude/hooks/guard.py",
+        ".claude/settings.json",
+        "docsite/index.md",
+        "README.md.orig",
+    ],
+}
+# This repo's own rule (.github/actions/changes): base/ and packs/ are what projects are made from, never docs.
+REPO_DOCS_CASES: dict[bool, list[str]] = {
+    True: [
+        "README.md",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "docs/validation.md",
+        "docs/adr/0004-subagents-on-demand.md",
+        ".github/pull_request_template.md",
+        ".github/ISSUE_TEMPLATE/bug_report.yml",
+        "LICENSE",
+        "NOTICE",
+    ],
+    False: [
+        "base/CLAUDE.md",
+        "base/docs/guidelines/day0.md",
+        "packs/agents-common/files/app/agents/answer/prompt.md",
+        "init_project.py",
+        "bench/day0.py",
+        "ruff.toml",
+        ".github/workflows/ci.yml",
+        ".github/actions/changes/action.yml",
+        ".github/CODEOWNERS",
+    ],
+}
+
+
+def check_docs_rule(text: str, where: str, cases: dict[bool, list[str]]) -> list[str]:
+    """The `DOCS` pattern in a pipeline reads every case as the table expects."""
+    found = re.search(r"DOCS: '(.+)'", text)
+    if not found:
+        return [f"{where} has no DOCS pattern"]
+    docs = re.compile(found.group(1))
+    return [
+        f"{where} reads {path} as {'code' if want else 'docs'}"
+        for want, paths in cases.items()
+        for path in paths
+        if bool(docs.search(path)) != want
+    ]
+
+
+def _jobs(pipeline: str, ci: str) -> list[tuple[str, str]]:
+    """Each job's name and body in a GitHub workflow or an Azure pipeline."""
+    head = r"^  ([\w-]+):$" if ci == "github" else r"^  - job: ([\w-]+)$"
+    parts = re.split(head, pipeline.split("\njobs:\n", 1)[-1], flags=re.M)
+    return list(zip(parts[1::2], parts[2::2], strict=True))
+
+
 def check_ci(out: Path, packs: list[str]) -> list[str]:
     """Only the chosen provider's files exist, and each pack's jobs were merged into its pipeline."""
     ci = json.loads((out / ".template.json").read_text())["answers"]["ci"]
@@ -290,6 +368,12 @@ def check_ci(out: Path, packs: list[str]) -> list[str]:
         first = frag.read_text(encoding="utf-8").strip().splitlines()[0] if frag.exists() else ""
         if first and first not in pipeline:
             problems.append(f"{pack}'s CI job missing from {ip.CI_FILES[ci]}")
+    problems += check_docs_rule(pipeline, ip.CI_FILES[ci], DOCS_CASES)
+    problems += [  # the commit subjects are checked on every PR, docs-only ones too
+        f"{ip.CI_FILES[ci]}: the {job} job doesn't wait for `changes`, so a docs-only change runs it"
+        for job, body in _jobs(pipeline, ci)
+        if job not in {"changes", "commits"} and not re.search(r"^ +(needs|dependsOn): changes$", body, re.M)
+    ]
     return problems
 
 
@@ -421,6 +505,16 @@ def run() -> int:
     counts = ", ".join(f"{len(v)} {k or 'let through'}" for k, v in GUARD_CASES.items())
     print(
         f"[{'ok' if not guard else 'FAIL'}] destructive-command guard: {counts}{''.join(chr(10) + '      - ' + g for g in guard)}"
+    )
+    repo = check_docs_rule(
+        (ip.HERE / ".github" / "actions" / "changes" / "action.yml").read_text(encoding="utf-8"),
+        ".github/actions/changes",
+        REPO_DOCS_CASES,
+    )
+    failures += bool(repo)
+    cases = sum(map(len, DOCS_CASES.values())), sum(map(len, REPO_DOCS_CASES.values()))
+    print(
+        f"[{'ok' if not repo else 'FAIL'}] docs-only CI rule: {cases[0]} paths for projects (in each render), {cases[1]} for this repo{''.join(chr(10) + '      - ' + r for r in repo)}"
     )
     with tempfile.TemporaryDirectory() as tmp:
         for i, combo in enumerate(combos, 1):
