@@ -18,6 +18,14 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - **Langfuse** is documented in `.env.example` as an endpoint and a key.
   - **Guarded and tested:** an import contract keeps `opentelemetry` in the facade, and 7 tests cover the spans.
   - **Verified:** an ADK project and a LangGraph project pass `make check` and `make audit`; with Docker, `make up` brings Phoenix up and the evals' 50 spans arrived under the project's name.
+- **A fallback per model alias, opt-in and never silent.**
+  - **How:** `MODEL_<ALIAS>_FALLBACK` in `.env` names a model that a call goes to when the alias's model fails after its retries, through LiteLLM's router. An alias with none set has none, as before.
+  - **Visible:** startup checks the fallback's key and logs it (`llm.ready`). Each fallback call is a warning (`llm.fallback`), its `llm.call` names the model that answered, and its span has `app.llm.fallback`.
+- **`make eval-compare`:** each eval's last two runs side by side, as Markdown for a PR.
+  - **What it shows:** pass rates, regressions and fixes by case, and each score's mean.
+  - **Picking runs:** `BASE=` and `HEAD=` choose others; each `make eval` now names its run in `evals/out/`.
+  - **Gating:** it exits 1 on a regression.
+- **Tested:** 6 tests (3 for the fallback, 3 for the comparison). ADK and LangGraph projects pass `make check`.
 
 - **Install in one line, with no clone.**
   - **The command:** `uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new [flags]` runs the generator from a wheel (`pyproject.toml`, `supreme_lead/`) that holds it, the scripts beside it, `base/` and `packs/`, versioned from `TEMPLATE_VERSION`.
@@ -51,7 +59,6 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - **This repo:** `.github/actions/changes` gates the selftest, both renders, ruff, the workflow lint and dependency review. CodeQL and gitleaks still run on every PR: the ruleset's code scanning rule needs a CodeQL result, and a doc can leak a secret. Docs here are `docs/`, Markdown at the root or directly in `.github/`, the issue forms, `LICENSE` and `NOTICE`; never `base/` or `packs/`.
   - **The renders are now two jobs,** using `.github/actions/render`, because a skipped matrix job may not report under the check names the ruleset requires.
   - **Selftest:** it checks each rule on 22 project paths and 18 repo paths, and that every generated job but `changes` and `commits` waits for `changes`.
-
 - **Each CI job runs only for its own area,** in generated projects and here, extending the docs-only rule.
   - **Generated projects:** `changes` sorts the changed files into python, web, images and terraform. The CI, the Makefile and `security/` run every job, and so does a new weekly run, so the audits and the image scan see new advisories.
   - **This repo:** each render runs only for the generator, `base/` and the packs it renders (a Docker, IaC or Azure pack change runs the selftest alone). Ruff runs for Python, the workflow lint for `.github/`, and the dependency review for manifests and actions.
@@ -62,6 +69,8 @@ Every notable change to the template goes here. The format follows [Keep a Chang
   - **Selftest:** it fails a `FROM` with no digest, and a uv image that isn't `UV_IMAGE_DIGEST`. ADR 0003 records that `--pull` no longer brings in a newer base.
   - **Tested:** a full-stack render passes `make images`, `make scan` and the web image build.
 - **`SECURITY.md` links to the private report form,** and says a vulnerability is disclosed in a GitHub security advisory once a fix is released, on a date agreed with the reporter (Scorecard's Security-Policy).
+- **The import contracts use import-linter's `ignored_imports`,** since `ignore_imports` is deprecated.
+
 ### Fixed
 - **Azure CI read every `.md` file as docs,** agent prompts included. A PR that changed only `app/agents/answer/prompt.md` skipped the python job, so its tests and evals never ran. Markdown under `app/` is now code.
 - **The commit subject check accepts `style` and git's own `Revert "…"` and `Reapply "…"` subjects,** so a `git revert` no longer fails the `commits` job. `versioning.md` lists `style` and `revert`.

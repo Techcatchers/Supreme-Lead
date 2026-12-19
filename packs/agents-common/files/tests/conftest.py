@@ -37,7 +37,8 @@ def models(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     monkeypatch.setattr(tracing, "DOTENV", tmp_path / "no.env")
     for alias in ("WORKHORSE", "EVERYDAY", "FAST"):
         monkeypatch.setenv(f"MODEL_{alias}", "anthropic/claude-test")
-        monkeypatch.delenv(f"MODEL_{alias}_API_BASE", raising=False)
+        for suffix in ("_API_BASE", "_FALLBACK", "_FALLBACK_API_BASE"):
+            monkeypatch.delenv(f"MODEL_{alias}{suffix}", raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     for name in (
         "OTEL_EXPORTER_OTLP_ENDPOINT",
