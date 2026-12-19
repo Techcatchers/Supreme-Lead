@@ -1,6 +1,6 @@
   images:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}  # runs if `changes` failed
+    if: ${{ !cancelled() && needs.changes.outputs.images != 'false' }}  # runs if `changes` failed
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -1,6 +1,7 @@
 # The template's own CI (ADR 0001 D6): what it generates is green. The selftest renders every pack
 # combination and checks the files; then two real projects run what a new user runs on day 0.
-# A change to the docs alone runs none of it (.github/actions/changes).
+# Each job runs only when the change touches what it checks (.github/actions/changes): a docs-only change runs
+# none, and a change to the Docker, IaC or Azure packs runs the selftest alone.
 name: ci
 on:
   pull_request:
@@ -17,7 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      code: ${{ steps.changes.outputs.code }}
+      selftest: ${{ steps.changes.outputs.selftest }}
+      render-adk: ${{ steps.changes.outputs.render-adk }}
+      render-langgraph: ${{ steps.changes.outputs.render-langgraph }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
@@ -26,7 +29,7 @@ jobs:
 
   selftest:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }} # runs if `changes` failed
+    if: ${{ !cancelled() && needs.changes.outputs.selftest != 'false' }} # runs if `changes` failed
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,7 +42,7 @@ jobs:
   render-adk:
     name: render (adk + nextjs)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.render-adk != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -51,7 +54,7 @@ jobs:
   render-langgraph:
     name: render (langgraph api, no changelog)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.render-langgraph != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

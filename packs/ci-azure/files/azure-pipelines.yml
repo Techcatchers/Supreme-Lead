@@ -19,13 +19,20 @@ variables:
   UV_HTTP_TIMEOUT: 120 # uv's 30 s default times out on hosted agents now and then
 @@ENDIF@@
 
-# Two shortcuts keep runs short:
-# - a docs-only change runs no checks@@IF !changelog@@ but the commit subjects@@ENDIF_INLINE@@. Docs: docs/, Markdown at the root or in
-#   .github/, .claude/ or infra/, LICENSE and NOTICE. Markdown anywhere else is code@@IF agents@@ (app/'s prompts are Markdown)@@ENDIF_INLINE@@.
-#   On `main` it compares with the last green run, so a batched run covers every merge since;
-# - on a branch, images build (and are scanned) only when a Dockerfile, the Makefile, a dependency file or
-#   security/ changes. `main` builds them whenever code changed.
-# Any doubt (no green run on `main` yet, a commit that can't be found) counts as code: every job runs.
+# Each job runs only when the change touches what it checks: `changes` sorts the changed files by area (the
+# patterns below), and a job whose area didn't change is skipped.
+# - Docs (DOCS) are in no area@@IF !changelog@@; the commit subjects are checked on every PR@@ENDIF_INLINE@@. Markdown outside docs/, the root,
+#   .github/, .claude/ and infra/ is code@@IF agents@@ (app/'s prompts are Markdown)@@ENDIF_INLINE@@.
+# - The CI, the Makefile and security/ (ALL) are in every area, as is any doubt (no green run on `main` yet,
+#   a commit that can't be found).
+# - A PR compares with its target branch; `main` with this pipeline's last green run, so a batched run
+#   covers every merge since. The weekly run checks everything, for new advisories in code no one changed.
+schedules:
+  - cron: "0 5 * * 1"
+    displayName: Weekly, every job (new advisories for the audits and the image scan)
+    branches: { include: [main] }
+    always: true
+
 jobs:
   - job: changes
     displayName: What changed (decides which jobs run)
@@ -34,7 +41,9 @@ jobs:
         fetchDepth: 0
       - bash: |
           set -euo pipefail
-          if [ "$BUILD_REASON" = "PullRequest" ]; then base="origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}"
+          base=""
+          if [ "$BUILD_REASON" = "Schedule" ]; then base=""
+          elif [ "$BUILD_REASON" = "PullRequest" ]; then base="origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}"
           elif [ "$BUILD_SOURCEBRANCH" = "refs/heads/main" ]; then
             # the commit of this pipeline's last green run on main
             base=$(curl -fsS --max-time 30 -H "Authorization: Bearer $SYSTEM_ACCESSTOKEN" \
@@ -42,24 +51,26 @@ jobs:
               | python3 -c 'import json, sys; runs = json.load(sys.stdin)["value"]; print(runs[0]["sourceVersion"] if runs else "")') || base=""
             git cat-file -e "${base:-none}^{commit}" 2>/dev/null || base=""
           else base="origin/main"; fi
-          code=true; images=true
-          if [ -n "$base" ]; then
-            changed=$(git diff --name-only "$base"...HEAD)
-            echo "$changed"
-            code_files=$(echo "$changed" | grep -vE "$DOCS" || true)
-            [ -n "$code_files" ] || code=false
-            if [ "$BUILD_SOURCEBRANCH" = "refs/heads/main" ]; then images=$code
+          files=ALL # the weekly run, or any doubt: every area
+          if [ -n "$base" ] && changed=$(git diff --name-only "$base"...HEAD) && [ -n "$changed" ]; then files=$changed; fi
+          echo "$files"
+          code=$(echo "$files" | grep -vE "$DOCS" || true)
+          out() { echo "$1=$2"; echo "##vso[task.setvariable variable=$1;isOutput=true]$2"; }
+          out code "$([ -n "$code" ] && echo true || echo false)"
+          for area in python web images terraform; do
+            pattern="AREA_$(tr a-z A-Z <<<"$area")"
             # no grep -q: it can exit before echo finishes, and pipefail then reads that as no match
-            else echo "$code_files" | grep -E '(^|/)Dockerfile$|\.Dockerfile$|^docker/|(^|/)\.dockerignore$|^docker-compose\.ya?ml$|(^|/)pyproject\.toml$|^uv\.lock$|(^|/)package(-lock)?\.json$|^Makefile$|^make/|^security/' >/dev/null || images=false
-            fi
-          fi
-          echo "code=$code images=$images"
-          echo "##vso[task.setvariable variable=code;isOutput=true]$code"
-          echo "##vso[task.setvariable variable=images;isOutput=true]$images"
+            if [ "$files" = ALL ] || echo "$code" | grep -E "$ALL|${!pattern}" >/dev/null; then out "$area" true; else out "$area" false; fi
+          done
         name: detect
         displayName: Compare with the target branch, or with main's last green run
         env:
           DOCS: '^(docs/.*|[^/]+\.md|\.(github|claude)/.+\.md|infra/.+\.md|LICENSE|NOTICE)$'
+          ALL: '^(Makefile|make/.+|\.github/workflows/.+|azure-pipelines\.yml|security/.+)$'
+          AREA_PYTHON: '\.py$|^(app|tests|evals|config)/|^(pyproject\.toml|uv\.lock|\.python-version)$'
+          AREA_WEB: '^web/|^\.nvmrc$|^scripts/.+\.mjs$'
+          AREA_IMAGES: '(^|/)(Dockerfile|\.dockerignore)$|\.Dockerfile$|^docker/|^docker-compose\.ya?ml$|(^|/)(pyproject\.toml|package(-lock)?\.json)$|^(uv\.lock|\.python-version|\.nvmrc)$'
+          AREA_TERRAFORM: '^infra/'
           SYSTEM_ACCESSTOKEN: $(System.AccessToken) # reads this pipeline's runs; nothing else
 
 @@IF changelog@@

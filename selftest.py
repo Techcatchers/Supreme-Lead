@@ -269,75 +269,142 @@ def check_guard() -> list[str]:
     return problems
 
 
-# Paths the docs-only rule must read as docs (True) and as code (False). A docs-only change runs no checks, so a
-# path read as docs by mistake ships unchecked. Projects: `DOCS` in the generated pipeline (both providers).
-DOCS_CASES: dict[bool, list[str]] = {
-    True: [
-        "README.md",
-        "CHANGELOG.md",
-        "AGENTS.md",
-        "docs/adr/0001-stack.md",
-        "docs/guidelines/day0.md",
-        ".github/pull_request_template.md",
-        ".claude/agents/ui-dev.md",
-        ".claude/rules/backend.md",
-        "infra/terraform/aws/README.md",
-        "LICENSE",
-    ],
-    False: [
-        "app/agents/answer/prompt.md",
-        "evals/README.md",
-        "web/README.md",
-        "web/src/app/page.tsx",
-        "Makefile",
-        "pyproject.toml",
-        ".github/workflows/ci.yml",
-        ".github/dependabot.yml",
-        ".claude/hooks/guard.py",
-        ".claude/settings.json",
-        "docsite/index.md",
-        "README.md.orig",
-    ],
+# The CI's areas: each path, and the checks it must run (empty: docs, which run none). A path that misses an
+# area it belongs to ships unchecked; one in an area it doesn't belong to wastes a run.
+# Projects: the patterns in the generated pipeline (both providers); `code` is any change but docs.
+PROJECT_AREAS = ("code", "python", "web", "images", "terraform")
+EVERY = set(PROJECT_AREAS)
+AREA_CASES: dict[str, set[str]] = {
+    "README.md": set(),
+    "CHANGELOG.md": set(),
+    "AGENTS.md": set(),
+    "docs/adr/0001-stack.md": set(),
+    ".github/pull_request_template.md": set(),
+    ".claude/agents/ui-dev.md": set(),
+    "infra/terraform/aws/README.md": set(),
+    "LICENSE": set(),
+    "app/agents/answer/prompt.md": {"code", "python"},
+    "app/api/main.py": {"code", "python"},
+    "evals/recordings/0c01f4ca25ed4079.json": {"code", "python"},
+    "evals/README.md": {"code", "python"},
+    "config/models.yaml": {"code", "python"},
+    ".claude/hooks/guard.py": {"code", "python"},
+    "scripts/check_py_module_length.py": {"code", "python"},
+    "pyproject.toml": {"code", "python", "images"},
+    "uv.lock": {"code", "python", "images"},
+    ".python-version": {"code", "python", "images"},
+    "web/src/app/page.tsx": {"code", "web"},
+    "web/README.md": {"code", "web"},
+    "web/package-lock.json": {"code", "web", "images"},
+    "web/Dockerfile": {"code", "web", "images"},
+    ".nvmrc": {"code", "web", "images"},
+    "scripts/npm_audit_gate.mjs": {"code", "web"},
+    "docker/api.Dockerfile": {"code", "images"},
+    "docker-compose.yml": {"code", "images"},
+    "infra/terraform/aws/main.tf": {"code", "terraform"},
+    "Makefile": EVERY,
+    "make/backend.mk": EVERY,
+    "security/audit-accepted.txt": EVERY,
+    ".github/workflows/ci.yml": EVERY,
+    "azure-pipelines.yml": EVERY,
+    ".github/dependabot.yml": {"code"},
+    ".vscode/settings.json": {"code"},
+    ".claude/settings.json": {"code"},
+    "docsite/index.md": {"code"},
+    "README.md.orig": {"code"},
 }
-# This repo's own rule (.github/actions/changes): base/ and packs/ are what projects are made from, never docs.
-REPO_DOCS_CASES: dict[bool, list[str]] = {
-    True: [
-        "README.md",
-        "CHANGELOG.md",
-        "CONTRIBUTING.md",
-        "docs/validation.md",
-        "docs/adr/0004-subagents-on-demand.md",
-        ".github/pull_request_template.md",
-        ".github/ISSUE_TEMPLATE/bug_report.yml",
-        "LICENSE",
-        "NOTICE",
-    ],
-    False: [
-        "base/CLAUDE.md",
-        "base/docs/guidelines/day0.md",
-        "packs/agents-common/files/app/agents/answer/prompt.md",
-        "init_project.py",
-        "bench/day0.py",
-        "ruff.toml",
-        ".github/workflows/ci.yml",
-        ".github/actions/changes/action.yml",
-        ".github/CODEOWNERS",
-    ],
+# This repo's own areas (.github/actions/changes). The renders' pack folders are also checked against
+# init_project.py's choice of packs, in check_render_areas.
+REPO_AREAS = ("selftest", "render-adk", "render-langgraph", "ruff", "workflows", "dependencies")
+EVERY_REPO = set(REPO_AREAS)
+RENDERS = {"selftest", "render-adk", "render-langgraph"}
+REPO_AREA_CASES: dict[str, set[str]] = {
+    "README.md": set(),
+    "CHANGELOG.md": set(),
+    "docs/validation.md": set(),
+    ".github/pull_request_template.md": set(),
+    ".github/ISSUE_TEMPLATE/bug_report.yml": set(),
+    "NOTICE": set(),
+    "init_project.py": RENDERS | {"ruff"},
+    "selftest.py": {"selftest", "ruff"},
+    "bench/day0.py": {"ruff"},
+    "ruff.toml": {"ruff"},
+    "base/CLAUDE.md": RENDERS,
+    "packs/agents-common/files/app/agents/answer/prompt.md": RENDERS,
+    "packs/agents-common/when-agents=adk/app/agents/runtime/__init__.py": {"selftest", "render-adk"},
+    "packs/agents-common/when-agents=langgraph/app/agents/runtime/__init__.py": {"selftest", "render-langgraph"},
+    "packs/frontend-nextjs/files/web/package.json": {"selftest", "render-adk", "dependencies"},
+    "packs/backend-fastapi/files/pyproject.toml": RENDERS | {"dependencies"},
+    "packs/docker/files/docker-compose.yml": {"selftest"},
+    "packs/ci-azure/files/azure-pipelines.yml": {"selftest"},
+    "packs/iac-terraform-gcp/files/infra/terraform/gcp/main.tf": {"selftest"},
+    ".github/workflows/ci.yml": RENDERS | {"workflows", "dependencies"},
+    ".github/workflows/lint.yml": {"ruff", "workflows", "dependencies"},
+    ".github/workflows/security.yml": {"workflows", "dependencies"},
+    ".github/actions/render/action.yml": {"render-adk", "render-langgraph", "workflows", "dependencies"},
+    ".github/actions/changes/action.yml": EVERY_REPO,
+    ".github/dependabot.yml": {"workflows"},
+    ".github/CODEOWNERS": {"workflows"},
 }
 
 
-def check_docs_rule(text: str, where: str, cases: dict[bool, list[str]]) -> list[str]:
-    """The `DOCS` pattern in a pipeline reads every case as the table expects."""
-    found = re.search(r"DOCS: '(.+)'", text)
-    if not found:
-        return [f"{where} has no DOCS pattern"]
-    docs = re.compile(found.group(1))
+def _patterns(text: str) -> dict[str, re.Pattern[str]]:
+    return {k: re.compile(v) for k, v in re.findall(r"^ +(DOCS|ALL|AREA_\w+): '(.+)'", text, re.M)}
+
+
+def areas_of(patterns: dict[str, re.Pattern[str]], path: str, areas: tuple[str, ...]) -> set[str]:
+    """The checks a change to `path` runs, as the CI's `changes` job decides."""
+    if patterns["DOCS"].search(path):
+        return set()
+    every = "ALL" in patterns and patterns["ALL"].search(path)
+    return {a for a in areas if a == "code" or every or patterns[f"AREA_{a.upper().replace('-', '_')}"].search(path)}
+
+
+def check_areas(text: str, where: str, areas: tuple[str, ...], cases: dict[str, set[str]]) -> list[str]:
+    """The pipeline's patterns send every case to the checks the table expects."""
+    patterns = _patterns(text)
+    if missing := [
+        k for k in ("DOCS", *(f"AREA_{a.upper().replace('-', '_')}" for a in areas if a != "code")) if k not in patterns
+    ]:
+        return [f"{where} has no {', '.join(missing)}"]
     return [
-        f"{where} reads {path} as {'code' if want else 'docs'}"
-        for want, paths in cases.items()
-        for path in paths
-        if bool(docs.search(path)) != want
+        f"{where}: {path} runs {sorted(got) or 'nothing'}, expected {sorted(want) or 'nothing'}"
+        for path, want in cases.items()
+        if (got := areas_of(patterns, path, areas)) != want
     ]
+
+
+def _render_answers(flags: str) -> dict[str, str]:
+    """A render's answers, as `init_project.py --yes` makes them from these flags."""
+    words = flags.split()
+    given = dict(zip(words[::2], words[1::2], strict=False))
+    ans: dict[str, str] = {}
+    for key, _, _, default in ip.QUESTIONS:
+        ans[key] = given.get(f"--{key}", default) if ip.applicable(key, ans) else ("no" if key == "docker" else "none")
+    for key, _, _, default in design.QUESTIONS:
+        ans[key] = given.get(f"--{key}", default)
+    return ans
+
+
+def check_render_areas() -> list[str]:
+    """Each CI render runs for a change to every pack folder it renders, and to no other."""
+    ci = (ip.HERE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    action = (ip.HERE / ".github" / "actions" / "render" / "action.yml").read_text(encoding="utf-8")
+    patterns = _patterns((ip.HERE / ".github" / "actions" / "changes" / "action.yml").read_text(encoding="utf-8"))
+    shared = " ".join(re.findall(r"(--\w[\w-]* \w+)", action.split("Render a project", 1)[1].split("setup-node", 1)[0]))
+    renders = re.findall(r"^  (render-[\w-]+):\n(?:.*\n)*?.*flags: ([^,}]+)", ci, re.M)
+    if not renders:
+        return ["no render jobs found in .github/workflows/ci.yml"]
+    problems = []
+    for job, flags in renders:
+        ans = _render_answers(f"{shared} {flags}")
+        packs, flags_on = set(ip.packs_for(ans)), ip.flags_for(ans)
+        for folder in sorted(p for p in (ip.HERE / "packs").glob("*/*") if p.is_dir()):
+            pack, sub = folder.parent.name, folder.name
+            want = pack in packs and (not sub.startswith("when-") or sub.removeprefix("when-") in flags_on)
+            if bool(patterns[f"AREA_{job.upper().replace('-', '_')}"].search(f"packs/{pack}/{sub}/x")) != want:
+                problems.append(f"{job} {'misses' if want else 'runs for'} packs/{pack}/{sub}/")
+    return problems
 
 
 def _jobs(pipeline: str, ci: str) -> list[tuple[str, str]]:
@@ -368,7 +435,7 @@ def check_ci(out: Path, packs: list[str]) -> list[str]:
         first = frag.read_text(encoding="utf-8").strip().splitlines()[0] if frag.exists() else ""
         if first and first not in pipeline:
             problems.append(f"{pack}'s CI job missing from {ip.CI_FILES[ci]}")
-    problems += check_docs_rule(pipeline, ip.CI_FILES[ci], DOCS_CASES)
+    problems += check_areas(pipeline, ip.CI_FILES[ci], PROJECT_AREAS, AREA_CASES)
     problems += [  # the commit subjects are checked on every PR, docs-only ones too
         f"{ip.CI_FILES[ci]}: the {job} job doesn't wait for `changes`, so a docs-only change runs it"
         for job, body in _jobs(pipeline, ci)
@@ -506,15 +573,18 @@ def run() -> int:
     print(
         f"[{'ok' if not guard else 'FAIL'}] destructive-command guard: {counts}{''.join(chr(10) + '      - ' + g for g in guard)}"
     )
-    repo = check_docs_rule(
-        (ip.HERE / ".github" / "actions" / "changes" / "action.yml").read_text(encoding="utf-8"),
-        ".github/actions/changes",
-        REPO_DOCS_CASES,
+    repo = (
+        check_areas(
+            (ip.HERE / ".github" / "actions" / "changes" / "action.yml").read_text(encoding="utf-8"),
+            ".github/actions/changes",
+            REPO_AREAS,
+            REPO_AREA_CASES,
+        )
+        + check_render_areas()
     )
     failures += bool(repo)
-    cases = sum(map(len, DOCS_CASES.values())), sum(map(len, REPO_DOCS_CASES.values()))
     print(
-        f"[{'ok' if not repo else 'FAIL'}] docs-only CI rule: {cases[0]} paths for projects (in each render), {cases[1]} for this repo{''.join(chr(10) + '      - ' + r for r in repo)}"
+        f"[{'ok' if not repo else 'FAIL'}] CI areas: {len(AREA_CASES)} paths for projects (in each render), {len(REPO_AREA_CASES)} for this repo, and each render's pack folders{''.join(chr(10) + '      - ' + r for r in repo)}"
     )
     with tempfile.TemporaryDirectory() as tmp:
         for i, combo in enumerate(combos, 1):

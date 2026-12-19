@@ -1,7 +1,7 @@
   - job: terraform
     displayName: terraform (fmt and validate)
     dependsOn: changes
-    condition: and(succeeded(), eq(dependencies.changes.outputs['detect.code'], 'true'))
+    condition: and(succeeded(), eq(dependencies.changes.outputs['detect.terraform'], 'true'))
     variables: { TERRAFORM_VERSION: 1.17.3 }
     steps:
       - bash: |
