@@ -4,7 +4,7 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-19
+## [1.0.0] - 2026-12-20
 
 The first stable release, and the first public one: a Day-0 project that is green from its first commit, kept up to date afterwards.
 - **Install:** in one line, with no clone, through `uvx` or the Claude Code plugin.
@@ -38,10 +38,10 @@ The first stable release, and the first public one: a Day-0 project that is gree
 - **Tested:** 6 tests (3 for the fallback, 3 for the comparison). ADK and LangGraph projects pass `make check`.
 
 - **Install in one line, with no clone.**
-  - **The command:** `uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new [flags]` runs the generator from a wheel (`pyproject.toml`, `supreme_lead/`) that holds it, the scripts beside it, `base/` and `packs/`, versioned from `TEMPLATE_VERSION`.
+  - **The command:** `uvx supreme-lead new [flags]`, or `uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new` for what's on `main`, runs the generator from a wheel (`pyproject.toml`, `supreme_lead/`) that holds it, the scripts beside it, `base/` and `packs/`, versioned from `TEMPLATE_VERSION`.
   - **The Claude Code plugin:** `/plugin install supreme-lead --marketplace Techcatchers/Supreme-Lead`. Its `/supreme-lead:new` skill asks the setup questions, makes the project and checks it, as `AGENTS.md`'s steps do. It adds about 83 tokens to a session.
-  - **PyPI:** `release.yml` publishes to PyPI on a `v<TEMPLATE_VERSION>` tag, through trusted publishing, once a pending publisher is set up there.
-  - **Checks:** CI builds the wheel and checks it makes the same project as the clone, file for file. The selftest checks the plugin's version and the packaging.
+  - **PyPI:** `release.yml` publishes to PyPI on a `v<TEMPLATE_VERSION>` tag, through trusted publishing. On PyPI's page, the README's links to files in the repo point at that version's on GitHub.
+  - **Checks:** CI builds the wheel from the sdist, as the release does, and checks it makes the same project as the clone, file for file. The selftest checks the plugin's version and the packaging.
   - **Tested:** the quick start, made through `uvx` and the wheel, passes `make check` and `make audit`. `claude plugin validate` passes, and the plugin installs in a throwaway HOME.
 - **`--update <project>`: a project brought up to today's template, as a branch to review** (ADR 0001, D11).
   - **How:** it renders the project's answers with today's template onto a `template` branch in the project, starting from the setup commit, and merges that into `chore/template-<version>`. The template's changes come in, the project's stay, and a file both changed is a conflict, never overwritten.

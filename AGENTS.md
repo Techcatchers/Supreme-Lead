@@ -23,7 +23,7 @@ This repo generates new projects: the same Day-0 setup every time, kept current 
   - `selftest.py`: the checks.
 
   Root files, `docs/` included, are never copied into a project.
-- **The packaged command** (`pyproject.toml`, `supreme_lead/`): `uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new` runs `init_project.py` from a wheel that holds it, the scripts beside it, `base/` and `packs/`. A new script the generator imports goes in `pyproject.toml`'s `force-include` too. CI checks that the wheel makes the same project as the clone.
+- **The packaged command** (`pyproject.toml`, `supreme_lead/`): `uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new` runs `init_project.py` from a wheel that holds it, the scripts beside it, `base/` and `packs/`. A new script the generator imports goes in `pyproject.toml`'s `force-include` and its sdist `include` too. CI checks that the wheel makes the same project as the clone.
 - **The Claude Code plugin** (`.claude-plugin/marketplace.json`, `plugin/`): its `/supreme-lead:new` skill runs the packaged command, with the same steps as "Start a new project" above. Change both together. Check it with `claude plugin validate .`.
 - **Markers:** `@@IF flag@@` … `@@ENDIF@@` around lines, `@@IF flag@@…@@ENDIF_INLINE@@` within a line, and `@@TOKEN@@`. The flags are each answer (`agents`, `agents=adk`, `ci=github`), `ui`, and `rule-<key>` for each working rule kept as worded.
 - **A working rule** is written once, in `rules.py`'s `RULES`: it becomes the project's `AGENTS.md` list. Other docs point there, or test `rule-<key>`.
