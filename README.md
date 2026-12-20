@@ -255,7 +255,14 @@ LangGraph API
 
 ## How it compares
 
-Two kinds of tools get compared with Supreme Lead. **Workflow frameworks** ([Superpowers](https://github.com/obra/superpowers), [gstack](https://github.com/garrytan/gstack), [ECC](https://github.com/affaan-m/ECC), [Spec Kit](https://github.com/github/spec-kit), the [BMAD Method](https://github.com/bmad-code-org/BMAD-METHOD)) change how your coding agent works: plans, tests first, reviews and guards. **Project generators** ([Agents CLI](https://github.com/google/agents-cli), the [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template), the [FastAPI LangGraph Agent Template](https://github.com/wassim249/fastapi-langgraph-agent-production-ready-template)) write the code you start from. Supreme Lead is a project generator, made to be worked in by a coding agent, so it pairs with any of the frameworks.
+Four kinds of tools get compared with Supreme Lead:
+
+- **Workflow frameworks** change how your coding agent works, with specs, plans, tasks, reviews and guards: [Superpowers](https://github.com/obra/superpowers), [Spec Kit](https://github.com/github/spec-kit), [OpenSpec](https://github.com/Fission-AI/OpenSpec), [gstack](https://github.com/garrytan/gstack), [ECC](https://github.com/affaan-m/ECC), the [BMAD Method](https://github.com/bmad-code-org/BMAD-METHOD), [Task Master](https://github.com/eyaltoledano/claude-task-master), [SuperClaude](https://github.com/SuperClaude-Org/SuperClaude_Framework) and [Ruflo](https://github.com/ruvnet/ruflo).
+- **Project generators** write the code you start from: [Agents CLI](https://github.com/google/agents-cli), the [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template), the [FastAPI LangGraph Agent Template](https://github.com/wassim249/fastapi-langgraph-agent-production-ready-template), [create-t3-app](https://github.com/t3-oss/create-t3-app) and [Cookiecutter Django](https://github.com/cookiecutter/cookiecutter-django).
+- **Template tools** make projects from a template you write: [Cookiecutter](https://github.com/cookiecutter/cookiecutter), [Copier](https://github.com/copier-org/copier) and [cruft](https://github.com/cruft/cruft).
+- **Agent frameworks** run your app's agents, or put them in front of users: ADK and LangGraph here, and elsewhere [Agno](https://github.com/agno-agi/agno), [Mastra](https://github.com/mastra-ai/mastra) and [CopilotKit](https://github.com/CopilotKit/CopilotKit).
+
+Supreme Lead is a project generator, made to be worked in by a coding agent, so it pairs with the workflow frameworks. [Which to use with it, and which instead](#use-it-with-these-or-pick-one-instead), is below.
 
 ### What you get together, and nowhere else
 
@@ -311,6 +318,23 @@ The others are ahead in places, and the roadmap says where we'll follow: Agents 
 
 > [!NOTE]
 > **Better together.** Superpowers' worktree step "runs project setup" and "verifies a clean test baseline", and Supreme Lead hands it one on day 0: green `make check`, the hooks in place and the gates in CI. Its test-driven development then has a test runner, a coverage gate and import contracts to work against.
+
+### Use it with these, or pick one instead
+
+| | What it brings | With Supreme Lead, or instead? |
+|---|---|---|
+| [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Specs before code: each change gets a proposal, requirements, a design and a task list | **With.** It settles what to build; your project's gates check how it's built |
+| [Task Master](https://github.com/eyaltoledano/claude-task-master) | A task list your coding agent works through, over MCP or a CLI | **With.** Supreme Lead doesn't track tasks |
+| [SuperClaude](https://github.com/SuperClaude-Org/SuperClaude_Framework) | 30 slash commands, 20 agents and 7 modes for Claude Code | **With,** but both bring subagents, so choose which set does the work |
+| [Ruflo](https://github.com/ruvnet/ruflo) | An agent harness for Claude Code and Codex: 98 agents, hooks, memory and an MCP server | **With care.** Its `init` writes `.claude/` and `CLAUDE.md`, which your project already has: run it on a clean tree and review the diff |
+| [CopilotKit](https://github.com/CopilotKit/CopilotKit) | Chat, generative UI and human-in-the-loop in front of an agent you've built | **With.** Supreme Lead's frontend has no chat page yet |
+| [create-t3-app](https://github.com/t3-oss/create-t3-app) | A typesafe Next.js app, with your pick of tRPC, Tailwind CSS, Prisma or Drizzle, and NextAuth.js | **Instead,** for a TypeScript web app with no AI agents |
+| [Cookiecutter Django](https://github.com/cookiecutter/cookiecutter-django) | A production-ready Django project: registration, Docker, optional Celery and Sentry, and 100% starting test coverage | **Instead,** when you want Django |
+| [Mastra](https://github.com/mastra-ai/mastra) | A TypeScript framework for agents and workflows, with evals and observability built in | **Instead,** when your agents are in TypeScript: Supreme Lead's are in Python |
+| [Agno](https://github.com/agno-agi/agno) | An agent platform: a Python SDK, a runtime and a control plane, with starters for Docker, Railway, AWS, GCP and Azure | **Instead,** to run your company's agents on one platform, not to ship an app with agents in it |
+| [Cookiecutter](https://github.com/cookiecutter/cookiecutter), [Copier](https://github.com/copier-org/copier), [cruft](https://github.com/cruft/cruft) | Projects from a template you write; Copier and cruft also update them later | **Instead,** to write a template from scratch. Supreme Lead is one already written, with updates built in (`--update`), and [yours to fork](#make-it-your-organizations) |
+
+<sub>From each project's README on 20 Dec 2026. The pairings follow from what each one does; we haven't tested them together. Corrections are welcome: open an issue.</sub>
 
 ## What you get
 

@@ -4,6 +4,9 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+- **The README compares more tools, and says when another one fits better:** OpenSpec, Task Master, SuperClaude, Ruflo, CopilotKit, create-t3-app, Cookiecutter Django, Mastra, Agno, Cookiecutter, Copier and cruft, each from its own README, as something to use with Supreme Lead or instead of it.
+
 ## [1.0.1] - 2026-12-20
 
 ### Fixed
