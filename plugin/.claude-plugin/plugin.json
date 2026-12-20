@@ -1,6 +1,6 @@
 {
   "name": "supreme-lead",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Best practices from the first commit, not the fiftieth. Organization-wide. Start an AI-agent project from Supreme Lead: FastAPI with Google ADK or LangGraph, Next.js, Docker, Terraform, CI and a Claude Code setup, green on day 0",
   "author": {
     "name": "Rishabh Agrawal"

@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/Techcatchers/Supreme-Lead/actions/workflows/ci.yml/badge.svg)](https://github.com/Techcatchers/Supreme-Lead/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.0-brightgreen)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.1-brightgreen)](CHANGELOG.md)
 ![Python 3.15](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)
 ![Node 26](https://img.shields.io/badge/node-26-5FA04E?logo=nodedotjs&logoColor=white)
 ![Agents: ADK or LangGraph](https://img.shields.io/badge/agents-ADK%20%7C%20LangGraph-7c3aed)
@@ -45,16 +45,7 @@ Supreme Lead is the lead engineer who set the standards before the team arrived.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A["You: 'start a new project'"] --> B["Your agent reads AGENTS.md<br/>and init_project.py --questions"]
-    B --> C["It asks about your stack<br/>and shows the 10 working rules"]
-    C --> D["init_project.py renders base/<br/>plus the packs you chose"]
-    D --> E["make setup<br/>dependencies, skills, git hooks"]
-    E --> F["The first commit,<br/>through every hook"]
-    F --> G["make check ✅<br/>make audit ✅"]
-    G --> H["Your agent builds features<br/>inside the guardrails"]
-```
+![How Supreme Lead makes a project: you ask, your agent reads the questions and asks you, init_project.py renders your choices, make setup and the first commit run, make check and make audit pass, and your agent builds features](docs/images/how-it-works.svg)
 
 Your agent runs a script and checks the result. It doesn't write, debug and remember every file, hook and CI job itself, so the setup costs a few turns and about two thousand output tokens, and it doesn't depend on what the model remembers that day.
 
@@ -571,16 +562,7 @@ The subagents preload these skills:
 
 <br>
 
-```mermaid
-flowchart TB
-    Q["ask.py<br/>the questions"] --> I["init_project.py"]
-    R["rules.py<br/>the working rules"] --> I
-    T["design.py<br/>the design tokens"] --> I
-    B["base/<br/>every project"] --> I
-    P["packs/*/<br/>files, when-flag, fragments"] --> I
-    I --> N["your new project"]
-    S["selftest.py"] -.->|renders and checks every combination| I
-```
+![How the generator is built: ask.py, rules.py, design.py, base/ and the packs feed init_project.py, which makes your new project; selftest.py renders combinations of the answers and checks them](docs/images/how-its-built.svg)
 
 ```
 base/                     always copied (docs, Claude setup, Makefile, hooks, CI, VS Code)
