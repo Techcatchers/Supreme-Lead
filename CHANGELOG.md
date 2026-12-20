@@ -4,6 +4,11 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-20
+
+### Fixed
+- **The README's two diagrams show on PyPI.** They were Mermaid, which GitHub draws and PyPI shows as code. They're now images, in `docs/images/`, with a text description for screen readers, and the package's copy of the README links them at its own version. Generated projects don't change.
+
 ## [1.0.0] - 2026-12-20
 
 The first stable release, and the first public one: a Day-0 project that is green from its first commit, kept up to date afterwards.

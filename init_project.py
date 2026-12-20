@@ -20,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-TEMPLATE_VERSION = "1.0.0"
+TEMPLATE_VERSION = "1.0.1"
 # Where projects get the template from, for `uvx --from ... supreme-lead`: a fork for your organization sets its own.
 TEMPLATE_SOURCE = "git+https://github.com/Techcatchers/Supreme-Lead"
 HERE = Path(__file__).resolve().parent
