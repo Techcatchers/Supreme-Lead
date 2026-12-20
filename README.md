@@ -14,6 +14,7 @@
 ![Agents: ADK or LangGraph](https://img.shields.io/badge/agents-ADK%20%7C%20LangGraph-7c3aed)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Techcatchers/Supreme-Lead/badge)](https://scorecard.dev/viewer/?uri=github.com/Techcatchers/Supreme-Lead)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18423/badge)](https://www.bestpractices.dev/projects/18423)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
 [**Quick start**](#quick-start-an-agent-project-in-five-minutes) ·
@@ -60,13 +61,13 @@ Your agent runs a script and checks the result. It doesn't write, debug and reme
 ## Quick start: an agent project in five minutes
 
 **You need:**
-- Python 3.14 or later with [uv](https://docs.astral.sh/uv/), which installs the project's Python 3.15;
+- Python 3.14 or later with a recent [uv](https://docs.astral.sh/uv/) (tested with 0.14.0; `make audit` fails on one as old as 0.5), which installs the project's Python 3.15;
 - Node 26;
 - git, with `user.name` and `user.email` set;
 - [Ollama](https://ollama.com), with the model pulled: `ollama pull llama3.1` (a 4.9 GB download, not counted in the five minutes).
 
 ```sh
-uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new --name demo --yes --out ~/demo \
+uvx supreme-lead new --name demo --yes --out ~/demo \
   --frontend none --docker no --ci none --cloud none --iac none
 cd ~/demo
 make check   # lint, types, 33 tests, and the example agent's eval replayed from its recordings: no key
@@ -79,7 +80,7 @@ No clone needed: `uvx` fetches the generator and runs it. **Or let Claude Code a
 /supreme-lead:new demo
 ```
 
-**Later, to take the template's improvements:** `uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead --update ~/demo` merges today's template into the project on a `chore/template-<version>` branch, for you to review as a PR. What you changed stays, and a file you and the template both changed is a conflict to resolve, never overwritten.
+**Later, to take the template's improvements:** `uvx supreme-lead@latest --update ~/demo` merges today's template into the project on a `chore/template-<version>` branch, for you to review as a PR. What you changed stays, and a file you and the template both changed is a conflict to resolve, never overwritten.
 
 To change the template itself, clone it and run `python3 init_project.py` with the same flags.
 
@@ -105,7 +106,7 @@ Result(output=Answer(answer='The ferry leaves Pier 3 at 07:40 on weekdays.', fou
 <br>
 
 ```sh
-alias supreme-lead='uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead'
+alias supreme-lead='uvx supreme-lead@latest'
 
 # Every default: ADK agents, Next.js with HeroUI, Docker, GitHub Actions, Terraform on AWS
 supreme-lead new --name acme --yes
@@ -353,7 +354,7 @@ The others are ahead in places, and the roadmap says where we'll follow: Agents 
 - **In a terminal:**
 
   ```sh
-  uvx --from git+https://github.com/Techcatchers/Supreme-Lead supreme-lead new   # asks the project name first, then the rest
+  uvx supreme-lead new   # asks the project name first, then the rest
   ```
 
 It asks the questions below, shows a summary and asks you to confirm. It then:
@@ -642,7 +643,7 @@ Flags are a choice key (`frontend`) or key=value (`agents=adk`, `cloud=gcp`, `ci
 - [x] A change log or the git history, chosen at setup ([ADR 0002](docs/adr/0002-optional-changelog.md))
 - [x] Tracing: OpenTelemetry spans for every agent run, model call and tool call, with Phoenix in `make up` and Langfuse one `.env` line away ([ADR 0005](docs/adr/0005-tracing-opentelemetry-phoenix.md))
 - [x] A fallback per model alias, opt-in and logged, and `make eval-compare` for two eval runs
-- [x] Install in one line: `uvx --from git+…/Supreme-Lead supreme-lead new`, or the Claude Code plugin's `/supreme-lead:new`. On PyPI, `uvx supreme-lead new`, once the first release is published
+- [x] Install in one line: `uvx supreme-lead new`, from PyPI, or the Claude Code plugin's `/supreme-lead:new`. `uvx --from git+…/Supreme-Lead supreme-lead new` runs what's on `main`
 - [x] **`--update <project>`:** a months-old project brought up to today's template on a `chore/template-<version>` branch to review: the template's changes merged in, the project's kept, a clash a conflict (ADR 0001, D11)
 - [ ] A provider question at setup, filling `.env.example` with that provider's model IDs and key names (ADR 0001, D4)
 - [ ] A budget on what every session loads, once a real project's `HANDOFF.md` shows the need (ADR 0001, D8)

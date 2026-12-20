@@ -5,9 +5,8 @@
 # project comes from this file.
 [project]
 name = "supreme-lead"
-dynamic = ["version"]  # TEMPLATE_VERSION, in init_project.py
+dynamic = ["version", "readme"]  # TEMPLATE_VERSION, in init_project.py; the README, below
 description = "Best practices from the first commit, not the fiftieth. Organization-wide. A project generator for AI-agent apps: FastAPI with ADK or LangGraph, Next.js, Docker, Terraform, CI and a Claude Code setup, green on day 0"
-readme = "README.md"
 requires-python = ">=3.14"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -31,7 +30,7 @@ Changelog = "https://github.com/Techcatchers/Supreme-Lead/blob/main/CHANGELOG.md
 supreme-lead = "supreme_lead:main"
 
 [build-system]
-requires = ["hatchling==1.33.0"]
+requires = ["hatchling==1.33.0", "hatch-fancy-pypi-readme==25.1.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
@@ -51,4 +50,13 @@ packages = ["supreme_lead"]
 "packs" = "supreme_lead/packs"
 
 [tool.hatch.build.targets.sdist]
-include = ["init_project.py", "ask.py", "rules.py", "design.py", "selftest.py", "supreme_lead", "base", "packs", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md"]
+include = ["init_project.py", "ask.py", "rules.py", "design.py", "update.py", "selftest.py", "supreme_lead", "base", "packs", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md"]
+
+# PyPI has no repo around the README, so its links to files there (`](docs/…)`) point at this version's on GitHub.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+fragments = [{ path = "README.md" }]
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|#)([^)\s]+)\)'
+replacement = '](https://github.com/Techcatchers/Supreme-Lead/blob/v$HFPR_VERSION/\1)'

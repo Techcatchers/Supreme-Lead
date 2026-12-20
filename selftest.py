@@ -462,6 +462,9 @@ def check_plugin() -> list[str]:
     problems += [
         f"pyproject.toml doesn't package {p}" for p in ("init_project.py", "base", "packs") if p not in included
     ]
+    # `uv build`, as release.yml runs it, makes the wheel from the sdist: a source missing there stops the release.
+    sdist = project["tool"]["hatch"]["build"]["targets"]["sdist"]["include"]
+    problems += [f"pyproject.toml's sdist lacks {p}, which the wheel packages" for p in included if p not in sdist]
     return problems
 
 

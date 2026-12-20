@@ -1,4 +1,4 @@
-# Publishes the generator to PyPI on a version tag (`v1.0.0-beta.3`), so `uvx supreme-lead new` works with no
+# Publishes the generator to PyPI on a version tag (`v1.0.0`), so `uvx supreme-lead new` works with no
 # Git URL. PyPI trusts this workflow, not a token: once, add a pending publisher on PyPI for this repo,
 # workflow `release.yml` and environment `pypi`. The tag must match TEMPLATE_VERSION in init_project.py.
 name: release
