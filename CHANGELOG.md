@@ -7,6 +7,9 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 ### Changed
 - **The README compares more tools, and says when another one fits better:** OpenSpec, Task Master, SuperClaude, Ruflo, CopilotKit, create-t3-app, Cookiecutter Django, Mastra, Agno, Cookiecutter, Copier and cruft, each from its own README, as something to use with Supreme Lead or instead of it.
 
+### Fixed
+- **Moving a code file into `docs/` runs its checks.** CI saw only the file's new path and took the move for a docs-only change, so code that still used the file wasn't tested. This repo's CI and both of a project's, GitHub Actions and Azure Pipelines, now count both paths.
+
 ## [1.0.1] - 2026-12-20
 
 ### Fixed

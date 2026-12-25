@@ -369,12 +369,14 @@ def areas_of(patterns: dict[str, re.Pattern[str]], path: str, areas: tuple[str, 
 
 
 def check_areas(text: str, where: str, areas: tuple[str, ...], cases: dict[str, set[str]]) -> list[str]:
-    """The pipeline's patterns send every case to the checks the table expects."""
+    """The pipeline's patterns send every case to the checks the table expects, and a move counts at both paths."""
     patterns = _patterns(text)
     if missing := [
         k for k in ("DOCS", *(f"AREA_{a.upper().replace('-', '_')}" for a in areas if a != "code")) if k not in patterns
     ]:
         return [f"{where} has no {', '.join(missing)}"]
+    if "=$(git diff --no-renames --name-only " not in text:
+        return [f"{where}: the diff needs --no-renames, or code moved into docs/ looks like a docs-only change"]
     return [
         f"{where}: {path} runs {sorted(got) or 'nothing'}, expected {sorted(want) or 'nothing'}"
         for path, want in cases.items()
