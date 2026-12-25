@@ -12,12 +12,13 @@ OpenTelemetry's own variables (`OTEL_*`) in `.env` or the environment:
 
 A span holds names, models, tokens, cost and timings, never prompt, reply or tool text, unless
 `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`: that's for debugging on your own
-machine, never for production, where traces leave the app.
+machine, never for production, where traces leave the app. An error's message can quote any of
+them, so a failed span keeps only the error's type.
 """
 
 import json
 import os
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, overload
@@ -26,13 +27,15 @@ from dotenv import dotenv_values
 from opentelemetry import context, trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.resources import SERVICE_NAME, Resource
-from opentelemetry.sdk.trace import ReadableSpan, SpanProcessor, TracerProvider
+from opentelemetry.sdk.trace import Event, ReadableSpan, SpanProcessor, TracerProvider
 from opentelemetry.sdk.trace import Span as SdkSpan
 from opentelemetry.sdk.trace.export import (
     BatchSpanProcessor,
     SimpleSpanProcessor,
     SpanExporter,
+    SpanExportResult,
 )
+from opentelemetry.trace import Status
 
 from app.facades.logging import get_logger
 
@@ -41,6 +44,7 @@ DOTENV = ROOT / ".env"
 SERVICE = "@@PROJECT_SLUG@@"
 CONTENT = "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"
 _CONTENT_ON = frozenset({"1", "true", "span_only", "span_and_event"})
+_ERROR_TYPE = "exception.type"
 # OpenInference's span kind for each GenAI operation, by the span name's first word, so a
 # framework's own spans (ADK's) get a kind too.
 _KINDS = {
@@ -75,6 +79,52 @@ def content() -> bool:
     return os.environ.get(CONTENT, "").strip().lower() in _CONTENT_ON
 
 
+def _without_error_text(span: ReadableSpan) -> ReadableSpan:
+    """The span as it was, with a failure's type but not its message or stack trace."""
+    return ReadableSpan(
+        name=span.name,
+        context=span.context,
+        parent=span.parent,
+        resource=span.resource,
+        attributes=span.attributes,
+        events=[
+            Event(
+                event.name,
+                {k: v for k, v in (event.attributes or {}).items() if k == _ERROR_TYPE},
+                event.timestamp,
+            )
+            if event.name == "exception"
+            else event
+            for event in span.events
+        ],
+        links=span.links,
+        kind=span.kind,
+        status=Status(span.status.status_code),  # its description is the message
+        start_time=span.start_time,
+        end_time=span.end_time,
+        instrumentation_scope=span.instrumentation_scope,
+    )
+
+
+class _NoErrorText(SpanExporter):
+    """Stands before the exporter, so no span leaves with an error's text unless `content()`
+    allows it: ours, or one the framework opened (ADK's)."""
+
+    def __init__(self, exporter: SpanExporter) -> None:
+        self._exporter = exporter
+
+    def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
+        if not content():
+            spans = [_without_error_text(span) for span in spans]
+        return self._exporter.export(spans)
+
+    def shutdown(self) -> None:
+        self._exporter.shutdown()
+
+    def force_flush(self, timeout_millis: int = 30000) -> bool:
+        return self._exporter.force_flush(timeout_millis)
+
+
 @overload
 def provider(exporter: None = None) -> TracerProvider | None: ...
 @overload
@@ -97,9 +147,9 @@ def provider(exporter: SpanExporter | None = None) -> TracerProvider | None:
     made = TracerProvider(resource=resource)
     made.add_span_processor(_Kinds())
     made.add_span_processor(
-        SimpleSpanProcessor(exporter)
+        SimpleSpanProcessor(_NoErrorText(exporter))
         if exporter
-        else BatchSpanProcessor(OTLPSpanExporter())
+        else BatchSpanProcessor(_NoErrorText(OTLPSpanExporter()))
     )
     return made
 
@@ -149,7 +199,8 @@ class Span:
             self._set({f"{which}.value": text, f"{which}.mime_type": mime})
 
     def output(self, value: Any) -> None:
-        """What came back: a reply, a tool's result or an agent's output (text: see `content`)."""
+        """What came back: a reply, a tool's result, or an agent's output or finding (text: see
+        `content`)."""
         self._io("output", value)
 
     def usage(
@@ -177,7 +228,8 @@ class Span:
         )
 
     def result(self, *, finding: str | None, grounding: float | None) -> None:
-        """An agent run's outcome: an output, or a finding and why (our words, never the reply's)."""
+        """An agent run's outcome: an output, or a finding by its kind (`Result.reason`). Why goes
+        to `output`: it can quote the reply."""
         self._set(
             {
                 "app.agent.outcome": "finding" if finding else "output",
@@ -191,7 +243,8 @@ class Span:
 def _span(
     name: str, attributes: dict[str, Value | None], given: Any
 ) -> Generator[Span]:
-    # start_as_current_span records an exception that escapes, and marks the span an error.
+    # start_as_current_span records an exception that escapes, and marks the span an error;
+    # `_NoErrorText` keeps its message from leaving.
     with _tracer.start_as_current_span(name) as raw:
         yield Span(raw, attributes, given)
 

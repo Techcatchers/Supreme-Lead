@@ -177,7 +177,7 @@ async def test_a_second_ungrounded_reply_is_a_finding(
     with capture_logs() as logs:
         result = await runtime.run(TOLD, "When?", facts=[SOURCE])
     assert result == runtime.Result(
-        finding="No Time: its sources state 0% of it after 2 tries"
+        finding="No Time: its sources state 0% of it after 2 tries", reason="ungrounded"
     )
     assert [log["reason"] for log in logs if log["event"] == "agents.finding"] == [
         "ungrounded"

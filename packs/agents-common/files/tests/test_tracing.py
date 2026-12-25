@@ -1,16 +1,25 @@
 """Tracing: a span for each agent run, model call and tool call, the same on every framework, with
 no prompt, reply or tool text unless it's switched on."""
 
-import json
 from typing import Any
 
 import pytest
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.trace import StatusCode
 
 from app.agents import runtime
 from app.facades import llm, tracing
-from tests.test_runtime import SPEC, Label, clock, replies, tool_call
+from tests.test_runtime import (
+    SAID,
+    SOURCE,
+    SPEC,
+    TOLD,
+    Label,
+    clock,
+    replies,
+    tool_call,
+)
 
 SECRET = "What is the secret plan?"
 
@@ -20,8 +29,8 @@ def attributes(span: ReadableSpan) -> dict[str, Any]:
 
 
 def text(spans: InMemorySpanExporter) -> str:
-    """Every attribute of every span, as one string to search."""
-    return json.dumps([attributes(s) for s in spans.get_finished_spans()], default=str)
+    """All that every span holds (attributes, events, status), as one string to search."""
+    return "".join(s.to_json() for s in spans.get_finished_spans())
 
 
 def root(spans: InMemorySpanExporter) -> ReadableSpan:
@@ -94,9 +103,9 @@ async def test_a_finding_is_on_the_run_span(
     spans: InMemorySpanExporter, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     replies(monkeypatch, "not json", "still not json")
-    result = await runtime.run(SPEC, "x")
+    await runtime.run(SPEC, "x")
     assert attributes(root(spans))["app.agent.outcome"] == "finding"
-    assert attributes(root(spans))["app.agent.finding"] == result.finding
+    assert attributes(root(spans))["app.agent.finding"] == "output_unfit"
 
 
 @pytest.mark.anyio
@@ -116,6 +125,64 @@ async def test_a_tool_call_is_a_span_in_the_run(
     assert attributes(tool)["openinference.span.kind"] == "TOOL"
     assert trace_of(tool) == trace_of(root(spans))
     assert "Oslo" not in text(spans)
+
+
+def lookup(customer: str) -> str:
+    """A customer's record."""
+    raise LookupError(f"no customer called {customer}")
+
+
+async def failed_call(monkeypatch: pytest.MonkeyPatch) -> None:
+    replies(monkeypatch, ConnectionError(f"could not send: {SECRET}"))
+    with pytest.raises(Exception, match="secret plan"):
+        await runtime.run(SPEC, SECRET)
+
+
+async def failed_tool(monkeypatch: pytest.MonkeyPatch) -> None:
+    spec = runtime.Spec(
+        name="finder", alias="fast", instruction="Find.", output=Label, tools=[lookup]
+    )
+    replies(monkeypatch, tool_call("lookup", customer=SECRET))
+    with pytest.raises(LookupError, match="secret plan"):
+        await runtime.run(spec, "Who?")
+
+
+async def failed_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    replies(monkeypatch, SAID, f'{{"sentences": "{SECRET}"}}')
+    result = await runtime.run(TOLD, "When?", facts=[SOURCE])
+    assert SECRET in (result.finding or "")  # the caller still gets the whole reason
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("fail", [failed_call, failed_tool, failed_check])
+async def test_a_failure_leaves_no_text_on_any_span(
+    spans: InMemorySpanExporter, monkeypatch: pytest.MonkeyPatch, fail: Any
+) -> None:
+    """An error's message can quote the prompt, the reply or a tool's input. The framework's
+    own spans count too."""
+    await fail(monkeypatch)
+    assert spans.get_finished_spans()
+    assert SECRET not in text(spans)
+
+
+@pytest.mark.anyio
+async def test_a_failed_span_keeps_the_errors_type(
+    spans: InMemorySpanExporter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await failed_tool(monkeypatch)
+    run = root(spans)
+    assert run.status.status_code is StatusCode.ERROR
+    (event,) = run.events
+    assert dict(event.attributes or {}) == {"exception.type": "LookupError"}
+
+
+@pytest.mark.anyio
+async def test_with_content_on_a_failed_span_says_why(
+    spans: InMemorySpanExporter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(tracing.CONTENT, "true")
+    await failed_tool(monkeypatch)
+    assert SECRET in (root(spans).status.description or "")
 
 
 def test_with_no_endpoint_tracing_is_off() -> None:
