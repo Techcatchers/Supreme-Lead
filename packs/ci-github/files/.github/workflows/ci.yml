@@ -48,7 +48,7 @@ jobs:
             range="$BEFORE HEAD"  # a push: everything since main's last tip
           fi
           # shellcheck disable=SC2086 # range is two words
-          if [ -z "$range" ] || ! files=$(git diff --name-only $range) || [ -z "$files" ]; then
+          if [ -z "$range" ] || ! files=$(git diff --no-renames --name-only $range) || [ -z "$files" ]; then
             files=ALL  # the weekly run, or any doubt: every area
           fi
           echo "$files"

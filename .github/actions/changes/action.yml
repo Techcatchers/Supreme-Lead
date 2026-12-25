@@ -9,6 +9,7 @@
 #   selftest checks that against init_project.py's own choice of packs for the render's flags.
 # - This action (ALL) is in every area, and so is any doubt: an event with no diff, or a commit that can't be
 #   fetched.
+# - A moved file counts at both its paths (--no-renames), so code moved into docs/ still runs its checks.
 # The caller checks out with fetch-depth 2 (a PR's merge commit and the base it merges into).
 name: changes
 description: Outputs, for each check, whether the change touches its area
@@ -56,7 +57,7 @@ runs:
           range="$BEFORE HEAD"
         fi
         # shellcheck disable=SC2086 # range is two words
-        if [ -z "$range" ] || ! files=$(git diff --name-only $range) || [ -z "$files" ]; then
+        if [ -z "$range" ] || ! files=$(git diff --no-renames --name-only $range) || [ -z "$files" ]; then
           files=ALL # any doubt: every area
         fi
         echo "$files"
