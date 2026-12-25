@@ -157,8 +157,8 @@ async def run[T: BaseModel](
 ) -> Result[T]:
     with tracing.agent(spec.name, text) as span:
         result = await _run(spec, text, facts)
-        span.result(finding=result.finding, grounding=result.grounding)
-        span.output(result.output.model_dump() if result.output else None)
+        span.result(finding=result.reason, grounding=result.grounding)
+        span.output(result.output.model_dump() if result.output else result.finding)
         return result
 
 

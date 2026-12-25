@@ -18,6 +18,7 @@ Both read OpenTelemetry (OTLP). So do most clouds' tracing (Cloud Trace, X-Ray, 
   - **Our own attributes:** the alias, the cost, and the run's outcome (an output or a finding).
 - **The backend is configuration.** OpenTelemetry's own variables in `.env` choose it: `OTEL_EXPORTER_OTLP_ENDPOINT`, plus `OTEL_EXPORTER_OTLP_HEADERS` for a key. With no endpoint set, tracing is off, so day 0 still needs nothing.
 - **No text by default.** Spans hold names, numbers and timings. Prompt, reply and tool text goes on only with the conventions' own switch, `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`. ADK would record text by default, so the runtime passes it a `TelemetryConfig` on every run.
+  - **Errors too (25 Dec 2026):** a failure's message can quote the prompt, the reply or a tool's input, and both our spans and ADK's recorded it. A filter before the exporter now leaves only the error's type, and a finding goes on the run by its kind (`output_unfit`).
 - **The same spans on both frameworks.**
   - **ADK** emits spans of its own; the facade adds its attributes to ADK's model-call span rather than opening a second one, so tokens aren't counted twice.
   - **LangGraph** emits none, so the runtime opens the run's and the tools' spans.

@@ -9,6 +9,7 @@ Every notable change to the template goes here. The format follows [Keep a Chang
 
 ### Fixed
 - **Moving a code file into `docs/` runs its checks.** CI saw only the file's new path and took the move for a docs-only change, so code that still used the file wasn't tested. This repo's CI and both of a project's, GitHub Actions and Azure Pipelines, now count both paths.
+- **A failed call's trace no longer holds the error's text,** which can quote the prompt, the reply or a tool's input, a customer's details included. A failed span keeps the error's type, on ADK's own spans too, and a finding goes on its run by its kind, such as `output_unfit`. The whole message still reaches your code. `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true` puts the text back, for debugging on your own machine.
 
 ## [1.0.1] - 2026-12-20
 

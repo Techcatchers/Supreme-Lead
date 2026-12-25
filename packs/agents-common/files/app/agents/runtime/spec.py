@@ -28,7 +28,10 @@ class Spec[T: BaseModel]:
 @dataclass(frozen=True)
 class Result[T: BaseModel]:
     output: T | None = None
-    finding: str | None = None  # why there's no output
+    finding: str | None = None  # why there's no output; it can quote the reply
+    reason: str | None = (
+        None  # the finding's kind, such as `output_unfit`: never quotes
+    )
     grounding: float | None = (
         None  # the share of the output its facts state, when it had some
     )
@@ -88,4 +91,4 @@ def unchecked(spec: Spec[Any], why: str) -> Result[Any]:
 def _finding(spec: Spec[Any], why: str, reason: str) -> Result[Any]:
     """No output: logged, and returned for the caller to store, never raised."""
     _log.warning("agents.finding", agent=spec.name, reason=reason)
-    return Result(finding=f"No {spec.output.__name__}: {why}")
+    return Result(finding=f"No {spec.output.__name__}: {why}", reason=reason)

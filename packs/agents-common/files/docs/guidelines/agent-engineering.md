@@ -28,7 +28,7 @@ evals/<agent>/   # the eval sets
 | **Runtime** | Builds @@AGENTS_FRAMEWORK@@ objects from our specs | Agent modules importing the framework |
 | **Prompts** | Versioned files plus a hash | f-string prompts in code |
 | **Tools** | Scope checks, idempotency, redaction | Agents calling HTTP or the database directly |
-| **Tracing** (`app/facades/tracing.py`, OpenTelemetry) | A span per agent run, model call and tool call, named by the GenAI conventions with OpenInference's kinds, carrying alias, tokens, cost and outcome. Sent to any OTLP backend set by the `OTEL_*` variables: Phoenix@@IF docker@@ in `make up` (http://localhost:6006)@@ENDIF_INLINE@@, Langfuse, or your cloud's. Unset, tracing is off. Text only with `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`, on your own machine | `opentelemetry` imports anywhere else (an import contract), prompt or reply text on a span by default, or `print` |
+| **Tracing** (`app/facades/tracing.py`, OpenTelemetry) | A span per agent run, model call and tool call, named by the GenAI conventions with OpenInference's kinds, carrying alias, tokens, cost and outcome. A failed span has the error's type, never its message. Sent to any OTLP backend set by the `OTEL_*` variables: Phoenix@@IF docker@@ in `make up` (http://localhost:6006)@@ENDIF_INLINE@@, Langfuse, or your cloud's. Unset, tracing is off. Text only with `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`, on your own machine | `opentelemetry` imports anywhere else (an import contract), prompt or reply text on a span by default, or `print` |
 
 ## 4. Contracts
 - **Inputs and outputs are pydantic models.**
