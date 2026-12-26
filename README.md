@@ -665,6 +665,10 @@ Want something else? [Open an issue](https://github.com/Techcatchers/Supreme-Lea
 
 Adding a pack, and what every change needs before its PR, is in [CONTRIBUTING.md](CONTRIBUTING.md); a coding agent reads [AGENTS.md](AGENTS.md). Report a vulnerability privately, never in a public issue: [SECURITY.md](SECURITY.md).
 
+## Author
+
+Built and maintained by [Rishabh Agrawal](https://techcatchers.github.io/), a senior backend and applied AI engineer. You'll find my other projects and articles in [my portfolio](https://techcatchers.github.io/).
+
 ## Licence
 
 Apache-2.0: see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). The skills a project fetches keep their own licences (the Skills table above).
